@@ -1,0 +1,6 @@
+{
+  "name": "Comanda 360 — Gestión",
+  "description": "Sistema integral de gestión para restaurante con vistas sincronizadas en vivo para cliente QR, caja, cocina táctil y resumen del dueño.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
