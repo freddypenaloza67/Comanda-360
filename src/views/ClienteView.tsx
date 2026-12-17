@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
+  Banknote,
   Check,
   CheckCircle2,
   Clock,
@@ -8,6 +9,7 @@ import {
   CreditCard,
   Minus,
   Plus,
+  Send,
   ShoppingBag,
   Smartphone,
   Store,
@@ -19,12 +21,20 @@ import { DishMedia } from '../components/DishMedia';
 import { useRestaurantStore } from '../store/restaurantStore';
 import { CategoriaMenu, MenuItem, MetodoPago, PedidoItem } from '../types/restaurant';
 import {
-  calcularDesgloseIva,
+  AREA_DESPACHO_CORTA,
+  AREA_DESPACHO_LABELS,
+  calcularDesgloseIvaDual,
   CATEGORIAS_LABELS,
   ESTADO_PEDIDO_LABELS,
   formatBs,
   formatHora,
+  formatTasaBcv,
+  formatUsd,
+  getNombreMesa,
+  getValorUsdSeguro,
   METODO_PAGO_LABELS,
+  resolveAreaDespacho,
+  usdToBs,
 } from '../utils/formatters';
 
 interface ClienteViewProps {
@@ -46,6 +56,7 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
     state,
     crearPedido,
     seleccionarMetodoPago,
+    notificarPagoMovil,
   } = useRestaurantStore();
 
   const [categoriaActiva, setCategoriaActiva] = useState<'todas' | CategoriaMenu>('todas');
@@ -53,6 +64,7 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
   const [drawerMovilAbierto, setDrawerMovilAbierto] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copiadoCampo, setCopiadoCampo] = useState<string | null>(null);
+  const [referenciaPagoMovil, setReferenciaPagoMovil] = useState('');
   const [ultimoPedidoConfirmadoId, setUltimoPedidoConfirmadoId] = useState<string | null>(null);
 
   const mesa = useMemo(
@@ -87,22 +99,27 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
     return state.menu.filter((item) => item.categoria === categoriaActiva);
   }, [state.menu, categoriaActiva]);
 
+  const tasaBcv = state.cotizacionBcv?.tasaBsPorUsd || 1;
+
   const itemsCarrito: PedidoItem[] = useMemo(() => {
     const list: PedidoItem[] = [];
     for (const dish of state.menu) {
       const entry = carrito[dish.id];
       if (entry && entry.cantidad > 0 && !dish.agotado) {
+        const unitUsd = dish.precioUsd;
         list.push({
           menuItemId: dish.id,
           nombre: dish.nombre,
-          precioUnitarioBs: dish.precioBs,
+          areaDespacho: dish.areaDespacho,
+          precioUnitarioUsd: unitUsd,
+          precioUnitarioBs: usdToBs(unitUsd, tasaBcv),
           cantidad: entry.cantidad,
           nota: entry.nota,
         });
       }
     }
     return list;
-  }, [state.menu, carrito]);
+  }, [state.menu, carrito, tasaBcv]);
 
   const totalItemsCarrito = useMemo(
     () => itemsCarrito.reduce((acc, item) => acc + item.cantidad, 0),
@@ -110,12 +127,12 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
   );
 
   const desgloseCarrito = useMemo(() => {
-    const total = itemsCarrito.reduce(
-      (acc, item) => acc + item.precioUnitarioBs * item.cantidad,
+    const totalUsd = itemsCarrito.reduce(
+      (acc, item) => acc + (item.precioUnitarioUsd ?? 0) * item.cantidad,
       0
     );
-    return calcularDesgloseIva(total);
-  }, [itemsCarrito]);
+    return calcularDesgloseIvaDual(totalUsd, tasaBcv);
+  }, [itemsCarrito, tasaBcv]);
 
   const ajustarCantidad = (dish: MenuItem, delta: number) => {
     if (dish.agotado || tienePedidoAbierto || state.jornadaCerrada) return;
@@ -170,19 +187,20 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
   };
 
   if (!mesa) {
+    const primeraMesa = state.mesas[0]?.numero ?? 1;
     return (
       <div className="min-h-screen bg-[#FAF9F6] flex items-center justify-center p-6">
         <div className="max-w-md w-full bg-white border border-[#E4E0D8] rounded-2xl p-6 text-center space-y-4">
           <h1 className="text-2xl font-bold text-[#1C1917]">Mesa no encontrada</h1>
           <p className="text-sm text-[#57534E]">
-            La Mesa {mesaNumero} no está registrada. Escanea un código QR válido del salón (Mesas 1 a 10).
+            La Mesa {mesaNumero} no está registrada. Escanea un código QR válido del salón.
           </p>
           {onNavigate && (
             <button
-              onClick={() => onNavigate('/mesa/1')}
+              onClick={() => onNavigate(`/mesa/${primeraMesa}`)}
               className="px-4 py-2.5 bg-[#B45309] text-white text-sm font-medium rounded-xl hover:bg-[#92400E] transition-colors whitespace-nowrap"
             >
-              Ir a Mesa 1
+              Ir a {getNombreMesa(primeraMesa, state.mesas)}
             </button>
           )}
         </div>
@@ -224,7 +242,7 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
           </div>
 
           <div className="flex items-center gap-3 text-sm text-[#57534E] whitespace-nowrap shrink-0">
-            <span className="font-semibold text-[#1C1917]">Mesa {mesa.numero}</span>
+            <span className="font-semibold text-[#1C1917]">{getNombreMesa(mesa)}</span>
             <span aria-hidden="true">·</span>
             <span className="hidden sm:inline">{mesa.zona}</span>
           </div>
@@ -254,7 +272,7 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                     {pedidoEnMesa.codigo}
                   </span>
                   <span aria-hidden="true">·</span>
-                  <span>Mesa {pedidoEnMesa.mesaNumero}</span>
+                  <span>{getNombreMesa(pedidoEnMesa.mesaNumero, state.mesas)}</span>
                   <span aria-hidden="true">·</span>
                   <span>{formatHora(pedidoEnMesa.creadoEn)}</span>
                 </div>
@@ -269,7 +287,16 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
 
               <div className="text-right">
                 <span className="block text-xs text-[#78716C]">Total de la orden</span>
-                <span className="font-mono-tabular text-xl font-bold text-[#1C1917]">
+                <span className="font-mono-tabular text-xl font-bold text-[#1C1917] block">
+                  {formatUsd(
+                    getValorUsdSeguro(
+                      pedidoEnMesa.totalUsd,
+                      pedidoEnMesa.totalBs,
+                      pedidoEnMesa.tasaBcvAplicada ?? tasaBcv
+                    )
+                  )}
+                </span>
+                <span className="font-mono-tabular text-xs font-medium text-[#57534E]">
                   {formatBs(pedidoEnMesa.totalBs)}
                 </span>
               </div>
@@ -337,38 +364,85 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                   <div className="lg:col-span-6 space-y-2.5">
                     <h3 className="text-sm font-semibold text-[#1C1917]">Detalle de tu pedido</h3>
                     <div className="divide-y divide-[#EFECE6] border border-[#E4E0D8] rounded-xl bg-[#FAF9F6]/60">
-                      {pedidoEnMesa.items.map((it, i) => (
-                        <div key={`${it.menuItemId}-${i}`} className="px-4 py-3 flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <p className="text-sm font-medium text-[#1C1917]">
-                              <span className="font-mono-tabular font-semibold">{it.cantidad}×</span>{' '}
-                              {it.nombre}
-                            </p>
-                            {it.nota && (
-                              <p className="text-xs text-[#78716C] mt-0.5">Nota: {it.nota}</p>
-                            )}
+                      {pedidoEnMesa.items.map((it, i) => {
+                        const area = resolveAreaDespacho(it, state.menu);
+                        const unitUsd = getValorUsdSeguro(
+                          it.precioUnitarioUsd,
+                          it.precioUnitarioBs,
+                          pedidoEnMesa.tasaBcvAplicada ?? tasaBcv
+                        );
+                        return (
+                          <div key={`${it.menuItemId}-${i}`} className="px-4 py-3 flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                              <p className="text-sm font-medium text-[#1C1917]">
+                                <span className="font-mono-tabular font-semibold">{it.cantidad}×</span>{' '}
+                                {it.nombre}
+                              </p>
+                              <div className="flex flex-wrap items-center gap-2 mt-0.5">
+                                <span className="text-[11px] font-medium text-[#78716C]">
+                                  {AREA_DESPACHO_LABELS[area]}
+                                </span>
+                                {it.nota && (
+                                  <span className="text-xs text-[#B45309]">· Nota: {it.nota}</span>
+                                )}
+                              </div>
+                            </div>
+                            <div className="text-right shrink-0">
+                              <span className="font-mono-tabular text-sm font-semibold text-[#1C1917] block">
+                                {formatUsd(unitUsd * it.cantidad)}
+                              </span>
+                              <span className="font-mono-tabular text-[11px] text-[#78716C]">
+                                {formatBs(it.precioUnitarioBs * it.cantidad)}
+                              </span>
+                            </div>
                           </div>
-                          <span className="font-mono-tabular text-sm font-medium text-[#1C1917] shrink-0">
-                            {formatBs(it.precioUnitarioBs * it.cantidad)}
-                          </span>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
 
-                    <div className="px-4 py-3 bg-[#FAF9F6] border border-[#E4E0D8] rounded-xl space-y-1.5 text-xs">
-                      <div className="flex justify-between text-[#57534E]">
-                        <span>Base imponible</span>
-                        <span className="font-mono-tabular">{formatBs(pedidoEnMesa.baseImponibleBs)}</span>
-                      </div>
-                      <div className="flex justify-between text-[#57534E]">
-                        <span>IVA (16% incluido)</span>
-                        <span className="font-mono-tabular">{formatBs(pedidoEnMesa.ivaBs)}</span>
-                      </div>
-                      <div className="flex justify-between text-sm font-bold text-[#1C1917] pt-1.5 border-t border-[#E4E0D8]">
-                        <span>Total</span>
-                        <span className="font-mono-tabular">{formatBs(pedidoEnMesa.totalBs)}</span>
-                      </div>
-                    </div>
+                    {(() => {
+                      const tasaOrden = pedidoEnMesa.tasaBcvAplicada ?? tasaBcv;
+                      const baseUsd = getValorUsdSeguro(
+                        pedidoEnMesa.baseImponibleUsd,
+                        pedidoEnMesa.baseImponibleBs,
+                        tasaOrden
+                      );
+                      const ivaUsd = getValorUsdSeguro(
+                        pedidoEnMesa.ivaUsd,
+                        pedidoEnMesa.ivaBs,
+                        tasaOrden
+                      );
+                      const totalUsd = getValorUsdSeguro(
+                        pedidoEnMesa.totalUsd,
+                        pedidoEnMesa.totalBs,
+                        tasaOrden
+                      );
+                      return (
+                        <div className="px-4 py-3 bg-[#FAF9F6] border border-[#E4E0D8] rounded-xl space-y-1.5 text-xs">
+                          <div className="flex justify-between text-[#57534E]">
+                            <span>Base imponible</span>
+                            <span className="font-mono-tabular">
+                              {formatUsd(baseUsd)} · {formatBs(pedidoEnMesa.baseImponibleBs)}
+                            </span>
+                          </div>
+                          <div className="flex justify-between text-[#57534E]">
+                            <span>IVA (16% incluido)</span>
+                            <span className="font-mono-tabular">
+                              {formatUsd(ivaUsd)} · {formatBs(pedidoEnMesa.ivaBs)}
+                            </span>
+                          </div>
+                          <div className="flex justify-between items-baseline text-sm font-bold text-[#1C1917] pt-1.5 border-t border-[#E4E0D8]">
+                            <span>Total</span>
+                            <div className="text-right">
+                              <span className="font-mono-tabular block">{formatUsd(totalUsd)}</span>
+                              <span className="font-mono-tabular text-xs font-medium text-[#57534E]">
+                                {formatBs(pedidoEnMesa.totalBs)}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </div>
 
                   {/* Sección de Pago (habilitada cuando está listo para entregar o pagado) */}
@@ -390,7 +464,7 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
 
                     {pedidoEnMesa.estado !== 'listo' && pedidoEnMesa.estado !== 'pagado' ? (
                       <div className="border border-[#E4E0D8] rounded-xl p-4 bg-[#FAF9F6] text-sm text-[#57534E]">
-                        Podrás elegir tu método de pago (Pago Móvil, Tarjeta o Biopago) apenas cocina marque tu pedido como <strong>Listo para entregar</strong>.
+                        Podrás elegir tu método de pago (Pago Móvil, Tarjeta, Biopago o Efectivo) apenas cocina marque tu pedido como <strong>Listo para entregar</strong>.
                       </div>
                     ) : pedidoEnMesa.estado === 'pagado' ? (
                       <div className="border border-[#BBF7D0] bg-[#F0FDF4] rounded-xl p-5 space-y-3">
@@ -404,7 +478,7 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                           </span>
                         </div>
                         <p className="text-xs text-[#166534]">
-                          La Mesa {mesa.numero} ha quedado libre. ¡Gracias por preferir {state.nombreRestaurante}!
+                          {getNombreMesa(mesa)} ha quedado libre. ¡Gracias por preferir {state.nombreRestaurante}!
                         </p>
                         <button
                           onClick={() => setUltimoPedidoConfirmadoId(null)}
@@ -419,12 +493,13 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                           Tu pedido está listo. Selecciona cómo deseas pagar para notificar a caja:
                         </p>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div className="grid grid-cols-2 gap-2.5">
                           {(
                             [
                               { id: 'pago_movil', label: 'Pago Móvil', icon: Smartphone },
                               { id: 'tarjeta', label: 'Tarjeta', icon: CreditCard },
                               { id: 'biopago', label: 'Biopago', icon: Store },
+                              { id: 'efectivo', label: 'Efectivo', icon: Banknote },
                             ] as const
                           ).map((opt) => {
                             const Icon = opt.icon;
@@ -504,8 +579,18 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                               <div className="bg-white border border-[#E4E0D8] rounded-lg px-3 py-2 flex items-center justify-between gap-2">
                                 <div>
                                   <span className="block text-[#78716C]">Monto exacto</span>
-                                  <span className="font-mono-tabular font-bold text-[#B45309]">
+                                  <span className="font-mono-tabular font-bold text-[#B45309] block">
                                     {formatBs(pedidoEnMesa.totalBs)}
+                                  </span>
+                                  <span className="font-mono-tabular text-[11px] text-[#78716C]">
+                                    Ref.{' '}
+                                    {formatUsd(
+                                      getValorUsdSeguro(
+                                        pedidoEnMesa.totalUsd,
+                                        pedidoEnMesa.totalBs,
+                                        pedidoEnMesa.tasaBcvAplicada ?? tasaBcv
+                                      )
+                                    )}
                                   </span>
                                 </div>
                                 <button
@@ -522,32 +607,116 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                                 </button>
                               </div>
                             </div>
-                            <p className="text-xs text-[#57534E]">
-                              Al realizar la transferencia, caja confirmará tu pago y liberará la mesa.
-                            </p>
+                            {pedidoEnMesa.pagoMovilNotificado ? (
+                              <div className="mt-2 bg-[#F0FDF4] border border-[#86EFAC] rounded-xl p-3.5 space-y-1.5 text-xs text-[#166534]">
+                                <div className="flex items-center gap-2 font-bold">
+                                  <CheckCircle2 className="w-4 h-4 text-[#15803D] shrink-0" />
+                                  <span>
+                                    ¡Pago Móvil notificado a caja!
+                                    {pedidoEnMesa.pagoMovilNotificadoEn
+                                      ? ` · ${formatHora(pedidoEnMesa.pagoMovilNotificadoEn)}`
+                                      : ''}
+                                  </span>
+                                </div>
+                                {pedidoEnMesa.pagoMovilReferencia && (
+                                  <p className="font-mono-tabular font-semibold pl-6">
+                                    Referencia informada: #{pedidoEnMesa.pagoMovilReferencia}
+                                  </p>
+                                )}
+                                <p className="pl-6 text-[#15803D]">
+                                  Caja ya recibió el aviso y está verificando tu transferencia para confirmar el cobro y liberar la mesa.
+                                </p>
+                              </div>
+                            ) : (
+                              <div className="pt-2 border-t border-[#E4E0D8] space-y-2.5">
+                                <div>
+                                  <label
+                                    htmlFor={`ref-pm-${pedidoEnMesa.id}`}
+                                    className="block text-[11px] font-medium text-[#57534E] mb-1"
+                                  >
+                                    Últimos dígitos o Nro. de referencia (opcional)
+                                  </label>
+                                  <input
+                                    id={`ref-pm-${pedidoEnMesa.id}`}
+                                    type="text"
+                                    inputMode="numeric"
+                                    maxLength={20}
+                                    value={referenciaPagoMovil}
+                                    onChange={(e) => setReferenciaPagoMovil(e.target.value)}
+                                    placeholder="Ej: 482910"
+                                    className="w-full text-xs font-mono-tabular px-3 py-2.5 rounded-lg border border-[#E4E0D8] bg-white text-[#1C1917] placeholder:text-[#A8A29E] focus:outline-none focus:border-[#B45309]"
+                                  />
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    notificarPagoMovil(pedidoEnMesa.id, referenciaPagoMovil);
+                                  }}
+                                  className="w-full min-h-[46px] px-4 py-2.5 bg-[#15803D] text-white text-xs font-semibold rounded-xl hover:bg-[#166534] transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
+                                >
+                                  <Send className="w-4 h-4 shrink-0" />
+                                  <span>Notificar pago móvil realizado</span>
+                                </button>
+                              </div>
+                            )}
                           </div>
                         )}
 
                         {pedidoEnMesa.metodoPago === 'tarjeta' && (
-                          <div className="border border-[#E4E0D8] bg-[#FAF9F6] rounded-xl p-4 text-xs text-[#44403C]">
-                            <p className="font-semibold text-[#1C1917] mb-1">
+                          <div className="border border-amber-300 bg-amber-50 rounded-xl p-4 text-xs text-amber-950">
+                            <p className="font-semibold mb-1">
                               Punto de venta en camino
                             </p>
                             <p>
-                              Ya avisamos a caja: un mesonero llevará el punto de venta inalámbrico a tu Mesa {mesa.numero} para cobrar {formatBs(pedidoEnMesa.totalBs)}.
+                              Ya avisamos a caja: un mesonero llevará el punto de venta inalámbrico a {getNombreMesa(mesa)} para cobrar{' '}
+                              {formatUsd(
+                                getValorUsdSeguro(
+                                  pedidoEnMesa.totalUsd,
+                                  pedidoEnMesa.totalBs,
+                                  pedidoEnMesa.tasaBcvAplicada ?? tasaBcv
+                                )
+                              )}{' '}
+                              ({formatBs(pedidoEnMesa.totalBs)}).
                             </p>
                           </div>
                         )}
 
                         {pedidoEnMesa.metodoPago === 'biopago' && (
-                          <div className="border border-[#E4E0D8] bg-[#FAF9F6] rounded-xl p-4 text-xs text-[#44403C]">
-                            <p className="font-semibold text-[#1C1917] mb-1">
+                          <div className="border border-amber-300 bg-amber-50 rounded-xl p-4 text-xs text-amber-950">
+                            <p className="font-semibold mb-1">
                               Pago con Biopago en Caja
                             </p>
                             <p>
-                              Cuando gustes, acércate al mostrador de caja indicando tu código{' '}
+                              Ya notificamos a caja. Acércate al mostrador indicando tu código{' '}
                               <span className="font-mono-tabular font-semibold">{pedidoEnMesa.codigo}</span>{' '}
-                              para completar tu pago biométrico.
+                              para completar tu pago biométrico por {formatBs(pedidoEnMesa.totalBs)} (
+                              {formatUsd(
+                                getValorUsdSeguro(
+                                  pedidoEnMesa.totalUsd,
+                                  pedidoEnMesa.totalBs,
+                                  pedidoEnMesa.tasaBcvAplicada ?? tasaBcv
+                                )
+                              )}
+                              ).
+                            </p>
+                          </div>
+                        )}
+
+                        {pedidoEnMesa.metodoPago === 'efectivo' && (
+                          <div className="border border-amber-300 bg-amber-50 rounded-xl p-4 text-xs text-amber-950">
+                            <p className="font-semibold mb-1">
+                              Pago en Efectivo notificado
+                            </p>
+                            <p>
+                              Ya avisamos a caja que pagarás{' '}
+                              {formatUsd(
+                                getValorUsdSeguro(
+                                  pedidoEnMesa.totalUsd,
+                                  pedidoEnMesa.totalBs,
+                                  pedidoEnMesa.tasaBcvAplicada ?? tasaBcv
+                                )
+                              )}{' '}
+                              ({formatBs(pedidoEnMesa.totalBs)}) en efectivo. Un mesonero se acercará a {getNombreMesa(mesa)} o puedes cancelar en caja.
                             </p>
                           </div>
                         )}
@@ -570,7 +739,10 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                   Nuestra Carta Criolla
                 </h1>
                 <p className="text-sm text-[#57534E] mt-1">
-                  Precios finales en bolívares con IVA incluido · Cocina hecha al momento
+                  Precios en dólares (IVA incluido) con equivalente al cambio BCV:{' '}
+                  <strong className="font-mono-tabular text-[#1C1917]">
+                    {formatTasaBcv(tasaBcv)} / $
+                  </strong>
                 </p>
               </div>
             </div>
@@ -599,7 +771,7 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
 
             {tienePedidoAbierto && (
               <div className="bg-amber-50/70 border border-amber-200 rounded-xl px-4 py-3 text-xs text-amber-900">
-                La Mesa {mesa.numero} ya tiene un pedido activo ({pedidoEnMesa?.codigo}). Podrás realizar un nuevo pedido cuando este sea cobrado.
+                {getNombreMesa(mesa)} ya tiene un pedido activo ({pedidoEnMesa?.codigo}). Podrás realizar un nuevo pedido cuando este sea cobrado.
               </div>
             )}
 
@@ -623,7 +795,12 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                       <div>
                         <div className="flex items-center justify-between gap-2 text-xs text-[#78716C] mb-1">
                           <span>
-                            {CATEGORIAS_LABELS[dish.categoria]} · ~{dish.tiempoPrepMin} min
+                            {CATEGORIAS_LABELS[dish.categoria]} ·{' '}
+                            {dish.areaDespacho === 'nevera'
+                              ? 'Nevera autoservicio'
+                              : dish.areaDespacho === 'mostrador'
+                                ? `Mostrador · ~${dish.tiempoPrepMin} min`
+                                : `${AREA_DESPACHO_CORTA.cocina} · ~${dish.tiempoPrepMin} min`}
                           </span>
                           {dish.agotado && (
                             <span className="font-semibold text-[#DC2626]">Agotado</span>
@@ -639,9 +816,14 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
 
                       <div className="space-y-3 pt-2 border-t border-[#F3F1EC]">
                         <div className="flex items-center justify-between gap-3">
-                          <span className="font-mono-tabular text-base font-bold text-[#1C1917]">
-                            {formatBs(dish.precioBs)}
-                          </span>
+                          <div>
+                            <span className="font-mono-tabular text-lg font-bold text-[#1C1917] block leading-tight">
+                              {formatUsd(dish.precioUsd)}
+                            </span>
+                            <span className="font-mono-tabular text-xs font-medium text-[#78716C]">
+                              {formatBs(usdToBs(dish.precioUsd, tasaBcv))}
+                            </span>
+                          </div>
 
                           {dish.agotado ? (
                             <span className="text-xs font-semibold text-[#DC2626] px-3 py-2 border border-red-200 bg-red-50 rounded-xl whitespace-nowrap">
@@ -705,7 +887,7 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
             <div className="bg-white border border-[#E4E0D8] rounded-2xl p-5 space-y-5">
               <div className="flex items-center justify-between pb-3 border-b border-[#EFECE6]">
                 <div>
-                  <h2 className="text-lg font-bold text-[#1C1917]">Tu Pedido · Mesa {mesa.numero}</h2>
+                  <h2 className="text-lg font-bold text-[#1C1917]">Tu Pedido · {getNombreMesa(mesa)}</h2>
                   <p className="text-xs text-[#78716C]">
                     {totalItemsCarrito === 0
                       ? 'Sin platos seleccionados'
@@ -722,53 +904,71 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
               ) : (
                 <>
                   <div className="space-y-3 max-h-[340px] overflow-y-auto pr-1 divide-y divide-[#F3F1EC]">
-                    {itemsCarrito.map((item) => (
-                      <div key={item.menuItemId} className="pt-3 first:pt-0 space-y-1.5">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <p className="text-sm font-semibold text-[#1C1917] leading-snug">
-                              {item.nombre}
-                            </p>
-                            <p className="text-xs font-mono-tabular text-[#78716C]">
-                              {item.cantidad} × {formatBs(item.precioUnitarioBs)}
-                            </p>
+                    {itemsCarrito.map((item) => {
+                      const unitUsd = item.precioUnitarioUsd ?? 0;
+                      const unitBs = usdToBs(unitUsd, tasaBcv);
+                      return (
+                        <div key={item.menuItemId} className="pt-3 first:pt-0 space-y-1.5">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="text-sm font-semibold text-[#1C1917] leading-snug">
+                                {item.nombre}
+                              </p>
+                              <p className="text-xs font-mono-tabular text-[#78716C]">
+                                {item.cantidad} × {formatUsd(unitUsd)} ({formatBs(unitBs)})
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <div className="text-right">
+                                <span className="font-mono-tabular text-sm font-bold text-[#1C1917] block">
+                                  {formatUsd(unitUsd * item.cantidad)}
+                                </span>
+                                <span className="font-mono-tabular text-[11px] text-[#78716C]">
+                                  {formatBs(unitBs * item.cantidad)}
+                                </span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const dish = state.menu.find((m) => m.id === item.menuItemId);
+                                  if (dish) ajustarCantidad(dish, -item.cantidad);
+                                }}
+                                className="p-1 text-[#A8A29E] hover:text-[#DC2626]"
+                                aria-label={`Eliminar ${item.nombre}`}
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
                           </div>
-                          <div className="flex items-center gap-2 shrink-0">
-                            <span className="font-mono-tabular text-sm font-bold text-[#1C1917]">
-                              {formatBs(item.precioUnitarioBs * item.cantidad)}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const dish = state.menu.find((m) => m.id === item.menuItemId);
-                                if (dish) ajustarCantidad(dish, -item.cantidad);
-                              }}
-                              className="p-1 text-[#A8A29E] hover:text-[#DC2626]"
-                              aria-label={`Eliminar ${item.nombre}`}
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
+                          {item.nota && (
+                            <p className="text-xs text-[#B45309]">Nota: {item.nota}</p>
+                          )}
                         </div>
-                        {item.nota && (
-                          <p className="text-xs text-[#B45309]">Nota: {item.nota}</p>
-                        )}
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
 
                   <div className="pt-3 border-t border-[#E4E0D8] space-y-1.5 text-xs">
                     <div className="flex justify-between text-[#57534E]">
                       <span>Base imponible</span>
-                      <span className="font-mono-tabular">{formatBs(desgloseCarrito.baseImponibleBs)}</span>
+                      <span className="font-mono-tabular">
+                        {formatUsd(desgloseCarrito.baseImponibleUsd)} · {formatBs(desgloseCarrito.baseImponibleBs)}
+                      </span>
                     </div>
                     <div className="flex justify-between text-[#57534E]">
                       <span>IVA (16% incluido)</span>
-                      <span className="font-mono-tabular">{formatBs(desgloseCarrito.ivaBs)}</span>
+                      <span className="font-mono-tabular">
+                        {formatUsd(desgloseCarrito.ivaUsd)} · {formatBs(desgloseCarrito.ivaBs)}
+                      </span>
                     </div>
-                    <div className="flex justify-between text-base font-bold text-[#1C1917] pt-2 border-t border-[#EFECE6]">
+                    <div className="flex justify-between items-baseline text-base font-bold text-[#1C1917] pt-2 border-t border-[#EFECE6]">
                       <span>Total a pagar</span>
-                      <span className="font-mono-tabular">{formatBs(desgloseCarrito.totalBs)}</span>
+                      <div className="text-right">
+                        <span className="font-mono-tabular block">{formatUsd(desgloseCarrito.totalUsd)}</span>
+                        <span className="font-mono-tabular text-xs font-medium text-[#57534E]">
+                          {formatBs(desgloseCarrito.totalBs)}
+                        </span>
+                      </div>
                     </div>
                   </div>
 
@@ -799,10 +999,10 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
           <div className="max-w-lg mx-auto flex items-center justify-between gap-3">
             <div>
               <span className="block text-[11px] text-[#78716C]">
-                {totalItemsCarrito} {totalItemsCarrito === 1 ? 'plato' : 'platos'} · IVA inc.
+                {totalItemsCarrito} {totalItemsCarrito === 1 ? 'plato' : 'platos'} · {formatBs(desgloseCarrito.totalBs)}
               </span>
               <span className="font-mono-tabular text-base font-bold text-[#1C1917]">
-                {formatBs(desgloseCarrito.totalBs)}
+                {formatUsd(desgloseCarrito.totalUsd)}
               </span>
             </div>
             <button
@@ -822,7 +1022,7 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
           <div className="w-full bg-white rounded-t-3xl max-h-[85vh] flex flex-col">
             <div className="px-5 pt-3 pb-4 border-b border-[#EFECE6] flex items-center justify-between">
               <div>
-                <h2 className="text-lg font-bold text-[#1C1917]">Resumen · Mesa {mesa.numero}</h2>
+                <h2 className="text-lg font-bold text-[#1C1917]">Resumen · {getNombreMesa(mesa)}</h2>
                 <p className="text-xs text-[#78716C]">Revisa tus notas y el desglose antes de enviar</p>
               </div>
               <button
@@ -838,18 +1038,25 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
             <div className="p-5 overflow-y-auto space-y-4">
               {itemsCarrito.map((item) => {
                 const dish = state.menu.find((m) => m.id === item.menuItemId);
+                const unitUsd = item.precioUnitarioUsd ?? 0;
+                const unitBs = usdToBs(unitUsd, tasaBcv);
                 return (
                   <div key={item.menuItemId} className="pb-3 border-b border-[#F3F1EC] space-y-2">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-[#1C1917]">{item.nombre}</p>
                         <p className="text-xs font-mono-tabular text-[#78716C]">
-                          {formatBs(item.precioUnitarioBs)} c/u
+                          {formatUsd(unitUsd)} ({formatBs(unitBs)}) c/u
                         </p>
                       </div>
-                      <span className="font-mono-tabular text-sm font-bold text-[#1C1917] shrink-0">
-                        {formatBs(item.precioUnitarioBs * item.cantidad)}
-                      </span>
+                      <div className="text-right shrink-0">
+                        <span className="font-mono-tabular text-sm font-bold text-[#1C1917] block">
+                          {formatUsd(unitUsd * item.cantidad)}
+                        </span>
+                        <span className="font-mono-tabular text-[11px] text-[#78716C]">
+                          {formatBs(unitBs * item.cantidad)}
+                        </span>
+                      </div>
                     </div>
 
                     <div className="flex items-center gap-3">
@@ -889,15 +1096,24 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
               <div className="bg-[#FAF9F6] border border-[#E4E0D8] rounded-xl p-4 space-y-1.5 text-xs">
                 <div className="flex justify-between text-[#57534E]">
                   <span>Base imponible</span>
-                  <span className="font-mono-tabular">{formatBs(desgloseCarrito.baseImponibleBs)}</span>
+                  <span className="font-mono-tabular">
+                    {formatUsd(desgloseCarrito.baseImponibleUsd)} · {formatBs(desgloseCarrito.baseImponibleBs)}
+                  </span>
                 </div>
                 <div className="flex justify-between text-[#57534E]">
                   <span>IVA (16% incluido)</span>
-                  <span className="font-mono-tabular">{formatBs(desgloseCarrito.ivaBs)}</span>
+                  <span className="font-mono-tabular">
+                    {formatUsd(desgloseCarrito.ivaUsd)} · {formatBs(desgloseCarrito.ivaBs)}
+                  </span>
                 </div>
-                <div className="flex justify-between text-base font-bold text-[#1C1917] pt-2 border-t border-[#E4E0D8]">
+                <div className="flex justify-between items-baseline text-base font-bold text-[#1C1917] pt-2 border-t border-[#E4E0D8]">
                   <span>Total a pagar</span>
-                  <span className="font-mono-tabular">{formatBs(desgloseCarrito.totalBs)}</span>
+                  <div className="text-right">
+                    <span className="font-mono-tabular block">{formatUsd(desgloseCarrito.totalUsd)}</span>
+                    <span className="font-mono-tabular text-xs font-medium text-[#57534E]">
+                      {formatBs(desgloseCarrito.totalBs)}
+                    </span>
+                  </div>
                 </div>
               </div>
 
@@ -915,7 +1131,7 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                 onClick={handleConfirmarPedido}
                 className="w-full min-h-[48px] bg-[#B45309] text-white text-sm font-semibold rounded-xl hover:bg-[#92400E] transition-colors whitespace-nowrap"
               >
-                Confirmar pedido · {formatBs(desgloseCarrito.totalBs)}
+                Confirmar pedido · {formatUsd(desgloseCarrito.totalUsd)} ({formatBs(desgloseCarrito.totalBs)})
               </button>
             </div>
           </div>

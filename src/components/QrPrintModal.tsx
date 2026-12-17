@@ -1,6 +1,7 @@
 import { Printer, X } from 'lucide-react';
 import { QrCodeSvg } from './QrCodeSvg';
 import { Mesa } from '../types/restaurant';
+import { getNombreMesa } from '../utils/formatters';
 
 interface QrPrintModalProps {
   mesas: Mesa[];
@@ -47,10 +48,10 @@ export function QrPrintModal({
               }}
               className="text-xs px-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6] text-[#1C1917] font-medium"
             >
-              <option value="todas">Todas las mesas (10)</option>
+              <option value="todas">Todas las mesas ({mesas.length})</option>
               {mesas.map((m) => (
                 <option key={m.numero} value={m.numero}>
-                  Solo Mesa {m.numero} ({m.zona})
+                  {getNombreMesa(m)} ({m.zona})
                 </option>
               ))}
             </select>
@@ -104,7 +105,7 @@ export function QrPrintModal({
 
                   <div>
                     <p className="font-display text-xl font-bold text-[#1C1917]">
-                      Mesa {mesa.numero}
+                      {getNombreMesa(mesa)}
                     </p>
                     <p className="text-xs text-[#57534E] mt-0.5">
                       Escanea para ver la carta y ordenar

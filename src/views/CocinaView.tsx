@@ -2,7 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Clock, Flame, UtensilsCrossed } from 'lucide-react';
 import { OperationalHeader } from '../components/OperationalHeader';
 import { useRestaurantStore } from '../store/restaurantStore';
-import { formatHora, formatTiempoTranscurrido } from '../utils/formatters';
+import {
+  AREA_DESPACHO_CORTA,
+  formatHora,
+  formatTiempoTranscurrido,
+  getNombreMesa,
+  resolveAreaDespacho,
+} from '../utils/formatters';
 
 interface CocinaViewProps {
   onNavigate: (path: string) => void;
@@ -19,13 +25,17 @@ export function CocinaView({ onNavigate }: CocinaViewProps) {
     return () => window.clearInterval(id);
   }, []);
 
-  // Solo comandas aprobadas por caja en orden estricto de llegada (FIFO)
+  // Solo comandas aprobadas por caja que tengan al menos 1 producto de Cocina (FIFO)
   const comandasActivas = useMemo(
     () =>
       state.pedidos
-        .filter((p) => p.estado === 'aprobado' || p.estado === 'en_preparacion')
+        .filter(
+          (p) =>
+            (p.estado === 'aprobado' || p.estado === 'en_preparacion') &&
+            p.items.some((it) => resolveAreaDespacho(it, state.menu) === 'cocina')
+        )
         .sort((a, b) => (a.aprobadoEn ?? a.creadoEn) - (b.aprobadoEn ?? b.creadoEn)),
-    [state.pedidos]
+    [state.pedidos, state.menu]
   );
 
   const conteoPorIniciar = useMemo(
@@ -41,9 +51,13 @@ export function CocinaView({ onNavigate }: CocinaViewProps) {
   const listosRecientes = useMemo(
     () =>
       state.pedidos
-        .filter((p) => p.estado === 'listo')
+        .filter(
+          (p) =>
+            p.estado === 'listo' &&
+            p.items.some((it) => resolveAreaDespacho(it, state.menu) === 'cocina')
+        )
         .sort((a, b) => (b.listoEn ?? b.creadoEn) - (a.listoEn ?? a.creadoEn)),
-    [state.pedidos]
+    [state.pedidos, state.menu]
   );
 
   return (
@@ -64,7 +78,7 @@ export function CocinaView({ onNavigate }: CocinaViewProps) {
               Pantalla de Cocina (KDS)
             </h1>
             <p className="text-sm text-[#94A3B8] mt-0.5">
-              Comandas aprobadas en orden de llegada · Pantalla táctil horizontal
+              Solo platos categorizados en Cocina · Mostrador y Neveras no pasan por aquí
             </p>
           </div>
 
@@ -98,7 +112,7 @@ export function CocinaView({ onNavigate }: CocinaViewProps) {
             <UtensilsCrossed className="w-10 h-10 text-[#475569] mx-auto" />
             <h2 className="text-xl font-bold text-white">Cocina al día</h2>
             <p className="text-sm text-[#94A3B8] max-w-md mx-auto">
-              Cuando caja apruebe un pedido entrante, aparecerá aquí automáticamente en orden de llegada.
+              Cuando caja apruebe un pedido con platos de cocina, aparecerá aquí automáticamente en orden de llegada.
             </p>
           </div>
         ) : (
@@ -109,6 +123,13 @@ export function CocinaView({ onNavigate }: CocinaViewProps) {
               const tiempo = formatTiempoTranscurrido(desde, ahoraMs);
               const demoraAlta = tiempo.minutos >= 18;
               const demoraMedia = tiempo.minutos >= 10 && tiempo.minutos < 18;
+
+              const itemsCocina = comanda.items.filter(
+                (it) => resolveAreaDespacho(it, state.menu) === 'cocina'
+              );
+              const itemsExternos = comanda.items.filter(
+                (it) => resolveAreaDespacho(it, state.menu) !== 'cocina'
+              );
 
               return (
                 <article
@@ -131,7 +152,7 @@ export function CocinaView({ onNavigate }: CocinaViewProps) {
                           <span>{formatHora(desde)}</span>
                         </div>
                         <h2 className="text-2xl font-bold text-white tracking-wide">
-                          Mesa {comanda.mesaNumero}
+                          {getNombreMesa(comanda.mesaNumero, state.mesas)}
                         </h2>
                       </div>
 
@@ -154,9 +175,9 @@ export function CocinaView({ onNavigate }: CocinaViewProps) {
                       </div>
                     </div>
 
-                    {/* Lista de platos y notas */}
+                    {/* Lista de platos de cocina y notas */}
                     <ul className="divide-y divide-[#334155]/70 px-5 py-2">
-                      {comanda.items.map((item, idx) => (
+                      {itemsCocina.map((item, idx) => (
                         <li key={`${item.menuItemId}-${idx}`} className="py-3 space-y-1.5">
                           <div className="flex items-start gap-3">
                             <span className="font-mono-tabular text-lg font-bold text-[#FBBF24] shrink-0 leading-tight">
@@ -174,6 +195,18 @@ export function CocinaView({ onNavigate }: CocinaViewProps) {
                         </li>
                       ))}
                     </ul>
+
+                    {itemsExternos.length > 0 && (
+                      <div className="mx-5 mb-3 px-3 py-2 rounded-lg bg-[#0F172A]/80 border border-[#334155] text-[11px] text-[#94A3B8]">
+                        <span className="font-semibold text-[#CBD5E1]">Despacho fuera de cocina:</span>{' '}
+                        {itemsExternos
+                          .map(
+                            (it) =>
+                              `${it.cantidad}× ${it.nombre} (${AREA_DESPACHO_CORTA[resolveAreaDespacho(it, state.menu)]})`
+                          )
+                          .join(' · ')}
+                      </div>
+                    )}
                   </div>
 
                   {/* Botones táctiles grandes de acción */}
@@ -211,23 +244,30 @@ export function CocinaView({ onNavigate }: CocinaViewProps) {
               Listos para entregar (notificados a caja y cliente)
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {listosRecientes.map((p) => (
-                <div
-                  key={p.id}
-                  className="bg-[#111827] border border-[#22C55E]/40 rounded-xl px-4 py-3 flex items-center justify-between gap-3"
-                >
-                  <div>
-                    <p className="font-display font-bold text-white">Mesa {p.mesaNumero}</p>
-                    <p className="text-xs text-[#94A3B8]">
-                      {p.codigo} · {p.items.reduce((s, i) => s + i.cantidad, 0)} platos
-                    </p>
+              {listosRecientes.map((p) => {
+                const countCocina = p.items
+                  .filter((it) => resolveAreaDespacho(it, state.menu) === 'cocina')
+                  .reduce((s, i) => s + i.cantidad, 0);
+                return (
+                  <div
+                    key={p.id}
+                    className="bg-[#111827] border border-[#22C55E]/40 rounded-xl px-4 py-3 flex items-center justify-between gap-3"
+                  >
+                    <div>
+                      <p className="font-display font-bold text-white">
+                        {getNombreMesa(p.mesaNumero, state.mesas)}
+                      </p>
+                      <p className="text-xs text-[#94A3B8]">
+                        {p.codigo} · {countCocina} de cocina
+                      </p>
+                    </div>
+                    <span className="text-xs font-semibold text-[#4ADE80] inline-flex items-center gap-1">
+                      <CheckCircle2 className="w-4 h-4" />
+                      <span>Listo</span>
+                    </span>
                   </div>
-                  <span className="text-xs font-semibold text-[#4ADE80] inline-flex items-center gap-1">
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>Listo</span>
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </section>
         )}

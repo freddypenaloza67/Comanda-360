@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MenuItem } from '../types/restaurant';
 
 interface DishMediaProps {
@@ -7,7 +7,31 @@ interface DishMediaProps {
 }
 
 function EditorialIllustration({ item }: { item: MenuItem }) {
-  const key = item.ilustracionKey;
+  const key =
+    item.ilustracionKey ??
+    (item.categoria === 'entradas'
+      ? 'empanadas'
+      : item.categoria === 'postres'
+        ? 'tres_leches'
+        : item.categoria === 'platos_fuertes'
+          ? 'plato_fuerte'
+          : 'chicha');
+
+  if (key === 'plato_fuerte') {
+    return (
+      <div className="w-full h-full bg-[#F4EFE6] flex items-center justify-center relative overflow-hidden">
+        <svg viewBox="0 0 240 180" className="w-4/5 h-4/5" aria-hidden="true">
+          <ellipse cx="120" cy="142" rx="84" ry="16" fill="#E3D9C8" />
+          <circle cx="120" cy="96" r="58" fill="#FAF7F2" stroke="#D6CCB8" strokeWidth="2" />
+          <circle cx="120" cy="96" r="42" fill="#F6F2EA" stroke="#E7DFD1" strokeWidth="1.5" />
+          <ellipse cx="116" cy="98" rx="28" ry="18" fill="#B45309" />
+          <path d="M98 92 Q116 84 134 94" stroke="#FDE68A" strokeWidth="3" fill="none" strokeLinecap="round" />
+          <circle cx="144" cy="84" r="9" fill="#16A34A" opacity="0.82" />
+          <circle cx="94" cy="110" r="8" fill="#EAB308" opacity="0.9" />
+        </svg>
+      </div>
+    );
+  }
 
   if (key === 'empanadas') {
     return (
@@ -111,10 +135,15 @@ function EditorialIllustration({ item }: { item: MenuItem }) {
 export function DishMedia({ item, className = '' }: DishMediaProps) {
   const [imgError, setImgError] = useState(false);
 
+  useEffect(() => {
+    setImgError(false);
+  }, [item.imagenUrl]);
+
   if (item.imagenUrl && !imgError) {
     return (
       <div className={`relative overflow-hidden bg-[#EFECE6] ${className}`}>
         <img
+          key={item.imagenUrl}
           src={item.imagenUrl}
           alt={item.nombre}
           referrerPolicy="no-referrer"

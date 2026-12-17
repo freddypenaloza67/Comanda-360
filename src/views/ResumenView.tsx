@@ -1,13 +1,17 @@
 import { useMemo, useState } from 'react';
-import { RotateCcw } from 'lucide-react';
+import { Download, RotateCcw, Trash2 } from 'lucide-react';
 import { OperationalHeader } from '../components/OperationalHeader';
+import { useAuth } from '../store/authStore';
 import { useRestaurantStore } from '../store/restaurantStore';
 import { MetodoPago } from '../types/restaurant';
 import {
   formatBs,
-  formatBsCompact,
   formatFechaCorta,
+  formatUsd,
+  formatUsdCompact,
   getFechaHoyISO,
+  getNombreMesa,
+  getValorUsdSeguro,
   METODO_PAGO_LABELS,
 } from '../utils/formatters';
 
@@ -16,60 +20,94 @@ interface ResumenViewProps {
 }
 
 export function ResumenView({ onNavigate }: ResumenViewProps) {
-  const { state, restablecerDemo } = useRestaurantStore();
-  const [confirmandoReset, setConfirmandoReset] = useState(false);
+  const { state, restablecerDemo, reiniciarSistemaDesdeCero } = useRestaurantStore();
+  const { downloadBackup } = useAuth();
+  const [confirmandoReset, setConfirmandoReset] = useState<'cero' | 'demo' | null>(null);
+  const [descargandoBackup, setDescargandoBackup] = useState(false);
 
   const hoyCerradoEnHistorial = useMemo(
     () => state.cierres.some((c) => c.fechaISO === state.fechaJornadaISO),
     [state.cierres, state.fechaJornadaISO]
   );
 
+  const tasaBcv = state.cotizacionBcv?.tasaBsPorUsd || 1;
+
   // Datos vivos de hoy (si aún no se han cerrado en el historial)
   const ventasHoyLive = useMemo(() => {
     const pagados = state.pedidos.filter((p) => p.estado === 'pagado');
     const totalBs = pagados.reduce((s, p) => s + p.totalBs, 0);
+    const totalUsd = pagados.reduce(
+      (s, p) => s + getValorUsdSeguro(p.totalUsd, p.totalBs, p.tasaBcvAplicada ?? tasaBcv),
+      0
+    );
     const cantidad = pagados.length;
-    const ticketProm = cantidad > 0 ? totalBs / cantidad : 0;
+    const ticketPromBs = cantidad > 0 ? totalBs / cantidad : 0;
+    const ticketPromUsd = cantidad > 0 ? totalUsd / cantidad : 0;
 
-    const desglose: Record<MetodoPago, number> = {
+    const desgloseBs: Record<MetodoPago, number> = {
       pago_movil: 0,
       tarjeta: 0,
       biopago: 0,
+      efectivo: 0,
     };
-    const platos = new Map<string, { nombre: string; cantidad: number; totalBs: number }>();
+    const desgloseUsd: Record<MetodoPago, number> = {
+      pago_movil: 0,
+      tarjeta: 0,
+      biopago: 0,
+      efectivo: 0,
+    };
+    const platos = new Map<
+      string,
+      { nombre: string; cantidad: number; totalUsd: number; totalBs: number }
+    >();
     const mesas: Record<number, number> = {};
 
     for (const p of pagados) {
       const m = p.metodoPago ?? 'pago_movil';
-      desglose[m] += p.totalBs;
+      const tasaP = p.tasaBcvAplicada ?? tasaBcv;
+      const pUsd = getValorUsdSeguro(p.totalUsd, p.totalBs, tasaP);
+      desgloseBs[m] = (desgloseBs[m] ?? 0) + p.totalBs;
+      desgloseUsd[m] = (desgloseUsd[m] ?? 0) + pUsd;
       mesas[p.mesaNumero] = (mesas[p.mesaNumero] ?? 0) + 1;
       for (const it of p.items) {
         const cur = platos.get(it.menuItemId);
-        const sub = it.precioUnitarioBs * it.cantidad;
+        const subBs = it.precioUnitarioBs * it.cantidad;
+        const subUsd =
+          getValorUsdSeguro(it.precioUnitarioUsd, it.precioUnitarioBs, tasaP) * it.cantidad;
         if (cur) {
           cur.cantidad += it.cantidad;
-          cur.totalBs += sub;
+          cur.totalBs += subBs;
+          cur.totalUsd += subUsd;
         } else {
-          platos.set(it.menuItemId, { nombre: it.nombre, cantidad: it.cantidad, totalBs: sub });
+          platos.set(it.menuItemId, {
+            nombre: it.nombre,
+            cantidad: it.cantidad,
+            totalUsd: subUsd,
+            totalBs: subBs,
+          });
         }
       }
     }
 
     return {
       totalBs,
+      totalUsd,
       cantidad,
-      ticketProm,
-      desglose,
+      ticketPromBs,
+      ticketPromUsd,
+      desgloseBs,
+      desgloseUsd,
       platos,
       mesas,
     };
-  }, [state.pedidos]);
+  }, [state.pedidos, tasaBcv]);
 
   // Serie de los últimos 7 días para el gráfico
   const serie7Dias = useMemo(() => {
     const dias: {
       fechaISO: string;
       etiqueta: string;
+      totalUsd: number;
       totalBs: number;
       pedidos: number;
       esHoy: boolean;
@@ -84,6 +122,11 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
         dias.push({
           fechaISO: iso,
           etiqueta: formatFechaCorta(iso),
+          totalUsd: getValorUsdSeguro(
+            cierre.totalVentasUsd,
+            cierre.totalVentasBs,
+            cierre.tasaBcvCierre ?? tasaBcv
+          ),
           totalBs: cierre.totalVentasBs,
           pedidos: cierre.cantidadPedidos,
           esHoy,
@@ -92,6 +135,7 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
         dias.push({
           fechaISO: iso,
           etiqueta: 'Hoy (vivo)',
+          totalUsd: ventasHoyLive.totalUsd,
           totalBs: ventasHoyLive.totalBs,
           pedidos: ventasHoyLive.cantidad,
           esHoy: true,
@@ -100,6 +144,7 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
         dias.push({
           fechaISO: iso,
           etiqueta: formatFechaCorta(iso),
+          totalUsd: 0,
           totalBs: 0,
           pedidos: 0,
           esHoy: false,
@@ -108,32 +153,51 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
     }
 
     return dias;
-  }, [state.cierres, ventasHoyLive]);
+  }, [state.cierres, ventasHoyLive, tasaBcv]);
 
-  const total7Dias = useMemo(
+  const total7DiasUsd = useMemo(
+    () => serie7Dias.reduce((s, d) => s + d.totalUsd, 0),
+    [serie7Dias]
+  );
+
+  const total7DiasBs = useMemo(
     () => serie7Dias.reduce((s, d) => s + d.totalBs, 0),
     [serie7Dias]
   );
 
-  const maxVentaGrafico = useMemo(
-    () => Math.max(...serie7Dias.map((d) => d.totalBs), 1000),
+  const maxVentaGraficoUsd = useMemo(
+    () => Math.max(...serie7Dias.map((d) => d.totalUsd), 50),
     [serie7Dias]
   );
 
   // Agregados: platos más vendidos, mesas con más rotación y métodos de pago
   const agregados = useMemo(() => {
-    const platosMap = new Map<string, { nombre: string; cantidad: number; totalBs: number }>();
+    const platosMap = new Map<
+      string,
+      { nombre: string; cantidad: number; totalUsd: number; totalBs: number }
+    >();
     const mesasMap: Record<number, number> = {};
-    const metodosMap: Record<MetodoPago, number> = {
+    const metodosMapUsd: Record<MetodoPago, number> = {
       pago_movil: 0,
       tarjeta: 0,
       biopago: 0,
+      efectivo: 0,
+    };
+    const metodosMapBs: Record<MetodoPago, number> = {
+      pago_movil: 0,
+      tarjeta: 0,
+      biopago: 0,
+      efectivo: 0,
     };
 
     for (const cierre of state.cierres) {
-      metodosMap.pago_movil += cierre.desgloseMetodos.pago_movil;
-      metodosMap.tarjeta += cierre.desgloseMetodos.tarjeta;
-      metodosMap.biopago += cierre.desgloseMetodos.biopago;
+      const tasaC = cierre.tasaBcvCierre ?? tasaBcv;
+      for (const m of ['pago_movil', 'tarjeta', 'biopago', 'efectivo'] as MetodoPago[]) {
+        const bsVal = cierre.desgloseMetodos[m] ?? 0;
+        const usdVal = getValorUsdSeguro(cierre.desgloseMetodosUsd?.[m], bsVal, tasaC);
+        metodosMapBs[m] += bsVal;
+        metodosMapUsd[m] += usdVal;
+      }
 
       for (const [mesaStr, count] of Object.entries(cierre.mesasAtendidas)) {
         const num = Number(mesaStr);
@@ -142,13 +206,16 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
 
       for (const pl of cierre.platosVendidos) {
         const cur = platosMap.get(pl.menuItemId);
+        const plUsd = getValorUsdSeguro(pl.totalUsd, pl.totalBs, tasaC);
         if (cur) {
           cur.cantidad += pl.cantidad;
           cur.totalBs += pl.totalBs;
+          cur.totalUsd += plUsd;
         } else {
           platosMap.set(pl.menuItemId, {
             nombre: pl.nombre,
             cantidad: pl.cantidad,
+            totalUsd: plUsd,
             totalBs: pl.totalBs,
           });
         }
@@ -157,9 +224,10 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
 
     // Sumar ventas vivas de hoy si hoy aún no está en cierres
     if (!hoyCerradoEnHistorial) {
-      metodosMap.pago_movil += ventasHoyLive.desglose.pago_movil;
-      metodosMap.tarjeta += ventasHoyLive.desglose.tarjeta;
-      metodosMap.biopago += ventasHoyLive.desglose.biopago;
+      for (const m of ['pago_movil', 'tarjeta', 'biopago', 'efectivo'] as MetodoPago[]) {
+        metodosMapBs[m] += ventasHoyLive.desgloseBs[m];
+        metodosMapUsd[m] += ventasHoyLive.desgloseUsd[m];
+      }
 
       for (const [mesaStr, count] of Object.entries(ventasHoyLive.mesas)) {
         const num = Number(mesaStr);
@@ -171,6 +239,7 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
         if (cur) {
           cur.cantidad += pl.cantidad;
           cur.totalBs += pl.totalBs;
+          cur.totalUsd += pl.totalUsd;
         } else {
           platosMap.set(id, { ...pl });
         }
@@ -186,16 +255,20 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
       .sort((a, b) => b.ordenes - a.ordenes)
       .slice(0, 5);
 
-    const totalMetodos =
-      metodosMap.pago_movil + metodosMap.tarjeta + metodosMap.biopago || 1;
+    const totalMetodosUsd =
+      metodosMapUsd.pago_movil +
+        metodosMapUsd.tarjeta +
+        metodosMapUsd.biopago +
+        metodosMapUsd.efectivo || 1;
 
     return {
       topPlatos,
       topMesas,
-      metodosMap,
-      totalMetodos,
+      metodosMapUsd,
+      metodosMapBs,
+      totalMetodosUsd,
     };
-  }, [state.cierres, hoyCerradoEnHistorial, ventasHoyLive]);
+  }, [state.cierres, hoyCerradoEnHistorial, ventasHoyLive, tasaBcv]);
 
   const cierresOrdenados = useMemo(
     () => [...state.cierres].sort((a, b) => b.cerradoEn - a.cerradoEn),
@@ -222,32 +295,64 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
-            {!confirmandoReset ? (
-              <button
-                type="button"
-                onClick={() => setConfirmandoReset(true)}
-                className="min-h-[40px] px-3.5 py-2 text-xs font-medium text-[#57534E] bg-white border border-[#E4E0D8] rounded-xl hover:text-[#1C1917] inline-flex items-center gap-2 whitespace-nowrap"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Restablecer datos demo</span>
-              </button>
-            ) : (
-              <div className="flex items-center gap-2 bg-white border border-[#E4E0D8] rounded-xl px-3 py-1.5">
-                <span className="text-xs text-[#57534E]">¿Restaurar ejemplo inicial?</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={descargandoBackup}
+              onClick={async () => {
+                setDescargandoBackup(true);
+                await downloadBackup();
+                setDescargandoBackup(false);
+              }}
+              className="min-h-[40px] px-3.5 py-2 text-xs font-semibold text-white bg-[#1C1917] rounded-xl hover:bg-[#44403C] disabled:opacity-50 inline-flex items-center gap-2 whitespace-nowrap"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>{descargandoBackup ? 'Generando .db...' : 'Respaldo (.db)'}</span>
+            </button>
+
+            {confirmandoReset === null ? (
+              <>
                 <button
                   type="button"
-                  onClick={() => {
-                    restablecerDemo();
-                    setConfirmandoReset(false);
-                  }}
-                  className="text-xs font-semibold text-[#DC2626] px-2 py-1"
+                  onClick={() => setConfirmandoReset('cero')}
+                  className="min-h-[40px] px-3.5 py-2 text-xs font-semibold text-[#DC2626] bg-red-50 border border-red-200 rounded-xl hover:bg-red-100 inline-flex items-center gap-2 whitespace-nowrap"
                 >
-                  Sí, restaurar
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Reiniciar desde cero</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => setConfirmandoReset(false)}
+                  onClick={() => setConfirmandoReset('demo')}
+                  className="min-h-[40px] px-3.5 py-2 text-xs font-medium text-[#57534E] bg-white border border-[#E4E0D8] rounded-xl hover:text-[#1C1917] inline-flex items-center gap-2 whitespace-nowrap"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Restablecer demo</span>
+                </button>
+              </>
+            ) : (
+              <div className="flex items-center gap-2 bg-white border border-[#E4E0D8] rounded-xl px-3 py-1.5">
+                <span className="text-xs text-[#57534E]">
+                  {confirmandoReset === 'cero'
+                    ? '¿Borrar pedidos e historial desde cero?'
+                    : '¿Restaurar ejemplo inicial?'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (confirmandoReset === 'cero') {
+                      reiniciarSistemaDesdeCero(false);
+                    } else {
+                      restablecerDemo();
+                    }
+                    setConfirmandoReset(null);
+                  }}
+                  className="text-xs font-semibold text-[#DC2626] px-2 py-1"
+                >
+                  Sí, confirmar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmandoReset(null)}
                   className="text-xs text-[#57534E] px-2 py-1"
                 >
                   Cancelar
@@ -262,29 +367,32 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
           <div className="bg-white border border-[#E4E0D8] rounded-2xl p-5">
             <span className="text-xs font-medium text-[#78716C]">Ventas de hoy</span>
             <p className="font-mono-tabular text-2xl font-bold text-[#1C1917] mt-1">
-              {formatBs(ventasHoyLive.totalBs)}
+              {formatUsd(ventasHoyLive.totalUsd)}
             </p>
-            <p className="text-xs text-[#57534E] mt-1">
-              {ventasHoyLive.cantidad} {ventasHoyLive.cantidad === 1 ? 'pedido cobrado' : 'pedidos cobrados'}
+            <p className="font-mono-tabular text-xs font-medium text-[#57534E] mt-0.5">
+              {formatBs(ventasHoyLive.totalBs)} · {ventasHoyLive.cantidad}{' '}
+              {ventasHoyLive.cantidad === 1 ? 'pedido' : 'pedidos'}
             </p>
           </div>
 
           <div className="bg-white border border-[#E4E0D8] rounded-2xl p-5">
             <span className="text-xs font-medium text-[#78716C]">Acumulado últimos 7 días</span>
             <p className="font-mono-tabular text-2xl font-bold text-[#1C1917] mt-1">
-              {formatBs(total7Dias)}
+              {formatUsd(total7DiasUsd)}
             </p>
-            <p className="text-xs text-[#57534E] mt-1">
-              {state.cierres.length} jornadas cerradas + hoy
+            <p className="font-mono-tabular text-xs font-medium text-[#57534E] mt-0.5">
+              {formatBs(total7DiasBs)} · {state.cierres.length} cierres + hoy
             </p>
           </div>
 
           <div className="bg-white border border-[#E4E0D8] rounded-2xl p-5">
             <span className="text-xs font-medium text-[#78716C]">Ticket promedio hoy</span>
             <p className="font-mono-tabular text-2xl font-bold text-[#1C1917] mt-1">
-              {formatBs(ventasHoyLive.ticketProm)}
+              {formatUsd(ventasHoyLive.ticketPromUsd)}
             </p>
-            <p className="text-xs text-[#57534E] mt-1">Por mesa atendida</p>
+            <p className="font-mono-tabular text-xs font-medium text-[#57534E] mt-0.5">
+              {formatBs(ventasHoyLive.ticketPromBs)} por mesa
+            </p>
           </div>
 
           <div className="bg-white border border-[#E4E0D8] rounded-2xl p-5">
@@ -305,13 +413,13 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
                   Ventas de los Últimos 7 Días
                 </h2>
                 <p className="text-xs text-[#78716C]">
-                  Comparativa diaria en bolívares (incluye jornada actual en curso)
+                  Comparativa diaria en dólares con equivalente en bolívares
                 </p>
               </div>
               <span className="text-xs text-[#78716C]">
                 Máximo del período:{' '}
                 <strong className="font-mono-tabular text-[#1C1917]">
-                  {formatBsCompact(maxVentaGrafico)}
+                  {formatUsdCompact(maxVentaGraficoUsd)}
                 </strong>
               </span>
             </div>
@@ -321,8 +429,8 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
               <div className="grid grid-cols-7 gap-2 sm:gap-4 items-end h-56 border-b border-[#E4E0D8] pb-2">
                 {serie7Dias.map((d) => {
                   const alturaPct = Math.max(
-                    d.totalBs > 0 ? 8 : 2,
-                    Math.round((d.totalBs / maxVentaGrafico) * 100)
+                    d.totalUsd > 0 ? 8 : 2,
+                    Math.round((d.totalUsd / maxVentaGraficoUsd) * 100)
                   );
                   return (
                     <div
@@ -330,18 +438,18 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
                       className="h-full flex flex-col items-center justify-end gap-1.5 group"
                     >
                       <span className="font-mono-tabular text-[10px] sm:text-[11px] font-semibold text-[#44403C] text-center truncate max-w-full">
-                        {d.totalBs > 0 ? formatBsCompact(d.totalBs) : '—'}
+                        {d.totalUsd > 0 ? formatUsdCompact(d.totalUsd) : '—'}
                       </span>
                       <div
                         style={{ height: `${alturaPct}%` }}
                         className={`w-full max-w-[48px] rounded-t-lg transition-all duration-200 ${
                           d.esHoy
                             ? 'bg-[#B45309]'
-                            : d.totalBs > 0
+                            : d.totalUsd > 0
                               ? 'bg-[#1C1917]'
                               : 'bg-[#E7E5E4]'
                         }`}
-                        title={`${d.etiqueta}: ${formatBs(d.totalBs)} (${d.pedidos} pedidos)`}
+                        title={`${d.etiqueta}: ${formatUsd(d.totalUsd)} (${formatBs(d.totalBs)} · ${d.pedidos} pedidos)`}
                       />
                     </div>
                   );
@@ -377,9 +485,10 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
             </div>
 
             <div className="space-y-4">
-              {(['pago_movil', 'tarjeta', 'biopago'] as MetodoPago[]).map((m) => {
-                const monto = agregados.metodosMap[m];
-                const pct = Math.round((monto / agregados.totalMetodos) * 100);
+              {(['pago_movil', 'tarjeta', 'biopago', 'efectivo'] as MetodoPago[]).map((m) => {
+                const montoUsd = agregados.metodosMapUsd[m];
+                const montoBs = agregados.metodosMapBs[m];
+                const pct = Math.round((montoUsd / agregados.totalMetodosUsd) * 100);
                 return (
                   <div key={m} className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
@@ -396,12 +505,15 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
                             ? 'bg-[#B45309]'
                             : m === 'tarjeta'
                               ? 'bg-[#1C1917]'
-                              : 'bg-[#78716C]'
+                              : m === 'biopago'
+                                ? 'bg-[#78716C]'
+                                : 'bg-[#15803D]'
                         }`}
                       />
                     </div>
                     <p className="font-mono-tabular text-xs font-bold text-[#1C1917]">
-                      {formatBs(monto)}
+                      {formatUsd(montoUsd)}{' '}
+                      <span className="font-normal text-[#78716C]">· {formatBs(montoBs)}</span>
                     </p>
                   </div>
                 );
@@ -416,7 +528,7 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
             <div className="border-b border-[#EFECE6] pb-3">
               <h2 className="text-lg font-bold text-[#1C1917]">Platos Más Vendidos</h2>
               <p className="text-xs text-[#78716C]">
-                Ranking por unidades despachadas e ingreso en bolívares
+                Ranking por unidades despachadas e ingreso en dólares y bolívares
               </p>
             </div>
 
@@ -447,7 +559,10 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
                           {pl.cantidad}
                         </td>
                         <td className="py-3 text-right font-mono-tabular font-semibold text-[#1C1917]">
-                          {formatBs(pl.totalBs)}
+                          <span className="block">{formatUsd(pl.totalUsd)}</span>
+                          <span className="block text-[11px] font-normal text-[#78716C]">
+                            {formatBs(pl.totalBs)}
+                          </span>
                         </td>
                       </tr>
                     ))}
@@ -480,7 +595,8 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
                     <div key={m.numero} className="space-y-1">
                       <div className="flex items-center justify-between text-xs">
                         <span className="font-semibold text-[#1C1917]">
-                          Mesa {m.numero} · <span className="font-normal text-[#78716C]">{zona}</span>
+                          {getNombreMesa(m.numero, state.mesas)} ·{' '}
+                          <span className="font-normal text-[#78716C]">{zona}</span>
                         </span>
                         <span className="font-mono-tabular font-bold text-[#1C1917]">
                           {m.ordenes} órdenes
@@ -524,6 +640,7 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
                     <th className="pb-2.5 font-medium text-right">Pago Móvil</th>
                     <th className="pb-2.5 font-medium text-right">Tarjeta</th>
                     <th className="pb-2.5 font-medium text-right">Biopago</th>
+                    <th className="pb-2.5 font-medium text-right">Efectivo</th>
                     <th className="pb-2.5 font-medium text-right">Total Ventas</th>
                   </tr>
                 </thead>
@@ -540,19 +657,88 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
                       </td>
                       <td className="py-3 text-right font-mono-tabular">{c.cantidadPedidos}</td>
                       <td className="py-3 text-right font-mono-tabular">
-                        {formatBs(c.ticketPromedioBs)}
+                        <span className="block">
+                          {formatUsd(
+                            getValorUsdSeguro(
+                              c.ticketPromedioUsd,
+                              c.ticketPromedioBs,
+                              c.tasaBcvCierre ?? tasaBcv
+                            )
+                          )}
+                        </span>
+                        <span className="block text-[11px] text-[#78716C]">
+                          {formatBs(c.ticketPromedioBs)}
+                        </span>
                       </td>
                       <td className="py-3 text-right font-mono-tabular">
-                        {formatBs(c.desgloseMetodos.pago_movil)}
+                        <span className="block">
+                          {formatUsd(
+                            getValorUsdSeguro(
+                              c.desgloseMetodosUsd?.pago_movil,
+                              c.desgloseMetodos.pago_movil ?? 0,
+                              c.tasaBcvCierre ?? tasaBcv
+                            )
+                          )}
+                        </span>
+                        <span className="block text-[11px] text-[#78716C]">
+                          {formatBs(c.desgloseMetodos.pago_movil ?? 0)}
+                        </span>
                       </td>
                       <td className="py-3 text-right font-mono-tabular">
-                        {formatBs(c.desgloseMetodos.tarjeta)}
+                        <span className="block">
+                          {formatUsd(
+                            getValorUsdSeguro(
+                              c.desgloseMetodosUsd?.tarjeta,
+                              c.desgloseMetodos.tarjeta ?? 0,
+                              c.tasaBcvCierre ?? tasaBcv
+                            )
+                          )}
+                        </span>
+                        <span className="block text-[11px] text-[#78716C]">
+                          {formatBs(c.desgloseMetodos.tarjeta ?? 0)}
+                        </span>
                       </td>
                       <td className="py-3 text-right font-mono-tabular">
-                        {formatBs(c.desgloseMetodos.biopago)}
+                        <span className="block">
+                          {formatUsd(
+                            getValorUsdSeguro(
+                              c.desgloseMetodosUsd?.biopago,
+                              c.desgloseMetodos.biopago ?? 0,
+                              c.tasaBcvCierre ?? tasaBcv
+                            )
+                          )}
+                        </span>
+                        <span className="block text-[11px] text-[#78716C]">
+                          {formatBs(c.desgloseMetodos.biopago ?? 0)}
+                        </span>
+                      </td>
+                      <td className="py-3 text-right font-mono-tabular">
+                        <span className="block">
+                          {formatUsd(
+                            getValorUsdSeguro(
+                              c.desgloseMetodosUsd?.efectivo,
+                              c.desgloseMetodos.efectivo ?? 0,
+                              c.tasaBcvCierre ?? tasaBcv
+                            )
+                          )}
+                        </span>
+                        <span className="block text-[11px] text-[#78716C]">
+                          {formatBs(c.desgloseMetodos.efectivo ?? 0)}
+                        </span>
                       </td>
                       <td className="py-3 text-right font-mono-tabular font-bold text-[#1C1917]">
-                        {formatBs(c.totalVentasBs)}
+                        <span className="block">
+                          {formatUsd(
+                            getValorUsdSeguro(
+                              c.totalVentasUsd,
+                              c.totalVentasBs,
+                              c.tasaBcvCierre ?? tasaBcv
+                            )
+                          )}
+                        </span>
+                        <span className="block text-[11px] font-normal text-[#78716C]">
+                          {formatBs(c.totalVentasBs)}
+                        </span>
                       </td>
                     </tr>
                   ))}
