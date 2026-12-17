@@ -1,5 +1,6 @@
 import express from 'express';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createInitialState, DEFAULT_TASA_BCV, MENU_INICIAL } from './src/data/seedData.ts';
@@ -22,6 +23,29 @@ import {
   updateStaffUser,
 } from './server/db.ts';
 import type { PersistedSnapshot } from './server/db.ts';
+import type {
+  CategoriaInventario,
+  CondicionPagoCompra,
+  MetodoPagoErp,
+  OrigenProductoInventario,
+  UbicacionInventario,
+  UnidadInventario,
+} from './src/types/erp.ts';
+import {
+  abonarCuentaPorCobrar,
+  abonarCuentaPorPagar,
+  ajustarStockInventario,
+  createInventarioItem,
+  createProveedor,
+  deleteInventarioItem,
+  descontarInventarioPorPedido,
+  getErpSnapshot,
+  registrarCompra,
+  registrarCuentaPorCobrar,
+  registrarCuentaPorPagar,
+  seedInitialErpIfNeeded,
+  updateInventarioItem,
+} from './server/erpDb.ts';
 import {
   authenticateByPin,
   authorizeActionForUser,
@@ -199,6 +223,7 @@ async function startServer() {
 
   // Actualizar automáticamente al BCV al iniciar el sistema cada día
   await syncBcvFromOfficial(true);
+  seedInitialErpIfNeeded(currentSnapshot.state.cotizacionBcv?.tasaBsPorUsd || DEFAULT_TASA_BCV);
 
   // --- Autenticación por PIN y gestión de privilegios ---
   app.get('/api/auth/status', (_req, res) => {
@@ -207,6 +232,54 @@ async function startServer() {
       ok: true,
       needsAdminSetup: needsInitialAdminSetup(),
       envAdminConfigured: Boolean(getEnvAdminPin()),
+    });
+  });
+
+  app.get('/api/network-info', (_req, res) => {
+    const interfaces = os.networkInterfaces();
+    const candidates: { address: string; iface: string; score: number }[] = [];
+
+    for (const [ifaceName, addrs] of Object.entries(interfaces)) {
+      if (!addrs) continue;
+      const lowerName = ifaceName.toLowerCase();
+      const isVirtualAdapter =
+        lowerName.includes('virtual') ||
+        lowerName.includes('vmware') ||
+        lowerName.includes('vbox') ||
+        lowerName.includes('hyper-v') ||
+        lowerName.includes('vethernet') ||
+        lowerName.includes('docker') ||
+        lowerName.includes('wsl') ||
+        lowerName.includes('loopback');
+
+      for (const info of addrs) {
+        if (info.family !== 'IPv4' || info.internal) continue;
+        if (info.address.startsWith('169.254.')) continue;
+
+        let score = 0;
+        if (!isVirtualAdapter) score += 50;
+        if (lowerName.includes('wi-fi') || lowerName.includes('wifi') || lowerName.includes('wlan')) {
+          score += 30;
+        } else if (lowerName.includes('ethernet') || lowerName.includes('eth') || lowerName.includes('en')) {
+          score += 20;
+        }
+        if (info.address.startsWith('192.168.')) score += 15;
+        else if (info.address.startsWith('10.')) score += 10;
+
+        candidates.push({ address: info.address, iface: ifaceName, score });
+      }
+    }
+
+    candidates.sort((a, b) => b.score - a.score);
+    const localIps = Array.from(new Set(candidates.map((c) => c.address)));
+    const primaryIp = localIps[0] ?? null;
+
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      ok: true,
+      port: PORT,
+      localIps,
+      suggestedOrigin: primaryIp ? `http://${primaryIp}:${PORT}` : null,
     });
   });
 
@@ -518,6 +591,458 @@ async function startServer() {
     }
   });
 
+  // --- Módulo Compras, CXP, CXC e Inventario (Cajero o Administrador) ---
+  const VALID_INV_ORIGENES = new Set<OrigenProductoInventario>([
+    'produccion_propia',
+    'compra_directa',
+  ]);
+  const VALID_INV_CATEGORIAS = new Set<CategoriaInventario>([
+    'empanadas_pasteles',
+    'arepas_salados',
+    'tortas_postres',
+    'panaderia_panques',
+    'bebidas_refrescos',
+    'chocolates_golosinas',
+    'otros',
+  ]);
+  const VALID_INV_UNIDADES = new Set<UnidadInventario>([
+    'und',
+    'porcion',
+    'paq',
+    'caja',
+    'botella',
+    'lata',
+    'kg',
+  ]);
+  const VALID_INV_UBICACIONES = new Set<UbicacionInventario>([
+    'Vitrina / Mostrador',
+    'Nevera Autoservicio',
+    'Cocina / Caliente',
+    'Depósito',
+  ]);
+  const VALID_METODOS_ERP = new Set<MetodoPagoErp>([
+    'pago_movil',
+    'transferencia',
+    'efectivo_usd',
+    'efectivo_bs',
+    'tarjeta',
+    'biopago',
+  ]);
+
+  const requireErpOperator = (req: express.Request, res: express.Response) => {
+    const actor = verifySessionFromHeader(req.headers.authorization);
+    if (!actor || (actor.rol !== 'admin' && actor.rol !== 'cajero')) {
+      res.status(actor ? 403 : 401).json({
+        ok: false,
+        error: 'Se requiere acceso de Administrador o Cajero para gestionar Compras, Inventario, CXP y CXC.',
+      });
+      return null;
+    }
+    return actor;
+  };
+
+  app.get('/api/erp/snapshot', (req, res) => {
+    const actor = requireErpOperator(req, res);
+    if (!actor) return;
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      ok: true,
+      data: getErpSnapshot(),
+      tasaBcv: currentSnapshot.state.cotizacionBcv?.tasaBsPorUsd || DEFAULT_TASA_BCV,
+    });
+  });
+
+  app.post('/api/erp/inventario', (req, res) => {
+    const actor = requireErpOperator(req, res);
+    if (!actor) return;
+
+    const nombre = typeof req.body?.nombre === 'string' ? req.body.nombre.trim() : '';
+    const origen = (req.body?.origen ?? 'produccion_propia') as OrigenProductoInventario;
+    const categoria = req.body?.categoria as CategoriaInventario;
+    const unidad = req.body?.unidad as UnidadInventario;
+    const ubicacion = req.body?.ubicacion as UbicacionInventario;
+    const stockActual = Number(req.body?.stockActual ?? 0);
+    const stockMinimo = Number(req.body?.stockMinimo ?? 0);
+    const costoUnitarioUsd = Number(req.body?.costoUnitarioUsd ?? 0);
+    const precioVentaUsd = Number(req.body?.precioVentaUsd ?? 0);
+    const menuItemId =
+      typeof req.body?.menuItemId === 'string' ? req.body.menuItemId.trim() : undefined;
+
+    if (!nombre || nombre.length > 80) {
+      res.status(400).json({ ok: false, error: 'El nombre del producto es obligatorio (máx. 80 caracteres).' });
+      return;
+    }
+    if (!VALID_INV_ORIGENES.has(origen)) {
+      res.status(400).json({ ok: false, error: 'Origen del producto inválido.' });
+      return;
+    }
+    if (!VALID_INV_CATEGORIAS.has(categoria)) {
+      res.status(400).json({ ok: false, error: 'Categoría de inventario inválida.' });
+      return;
+    }
+    if (!VALID_INV_UNIDADES.has(unidad)) {
+      res.status(400).json({ ok: false, error: 'Unidad de medida inválida.' });
+      return;
+    }
+    if (!VALID_INV_UBICACIONES.has(ubicacion)) {
+      res.status(400).json({ ok: false, error: 'Ubicación inválida.' });
+      return;
+    }
+    if (!Number.isFinite(stockActual) || stockActual < 0 || !Number.isFinite(stockMinimo) || stockMinimo < 0) {
+      res.status(400).json({ ok: false, error: 'El stock inicial y mínimo deben ser mayores o iguales a 0.' });
+      return;
+    }
+    if (
+      !Number.isFinite(costoUnitarioUsd) ||
+      costoUnitarioUsd < 0 ||
+      !Number.isFinite(precioVentaUsd) ||
+      precioVentaUsd < 0
+    ) {
+      res.status(400).json({ ok: false, error: 'El costo unitario y el precio de venta en USD no pueden ser negativos.' });
+      return;
+    }
+
+    const item = createInventarioItem(
+      {
+        nombre,
+        origen,
+        categoria,
+        unidad,
+        ubicacion,
+        stockActual,
+        stockMinimo,
+        costoUnitarioUsd,
+        precioVentaUsd,
+        menuItemId,
+      },
+      actor.nombre
+    );
+    res.json({ ok: true, item, data: getErpSnapshot() });
+  });
+
+  app.patch('/api/erp/inventario/:id', (req, res) => {
+    const actor = requireErpOperator(req, res);
+    if (!actor) return;
+
+    const id = String(req.params.id || '');
+    const nombre = typeof req.body?.nombre === 'string' ? req.body.nombre.trim() : '';
+    const origen = (req.body?.origen ?? 'produccion_propia') as OrigenProductoInventario;
+    const categoria = req.body?.categoria as CategoriaInventario;
+    const unidad = req.body?.unidad as UnidadInventario;
+    const ubicacion = req.body?.ubicacion as UbicacionInventario;
+    const stockMinimo = Number(req.body?.stockMinimo ?? 0);
+    const costoUnitarioUsd = Number(req.body?.costoUnitarioUsd ?? 0);
+    const precioVentaUsd = Number(req.body?.precioVentaUsd ?? 0);
+    const menuItemId =
+      typeof req.body?.menuItemId === 'string' ? req.body.menuItemId.trim() : undefined;
+    const activo = typeof req.body?.activo === 'boolean' ? req.body.activo : true;
+
+    if (!nombre || nombre.length > 80) {
+      res.status(400).json({ ok: false, error: 'El nombre del producto es obligatorio.' });
+      return;
+    }
+    if (
+      !VALID_INV_ORIGENES.has(origen) ||
+      !VALID_INV_CATEGORIAS.has(categoria) ||
+      !VALID_INV_UNIDADES.has(unidad) ||
+      !VALID_INV_UBICACIONES.has(ubicacion)
+    ) {
+      res.status(400).json({ ok: false, error: 'Origen, categoría, unidad o ubicación inválida.' });
+      return;
+    }
+    if (
+      !Number.isFinite(stockMinimo) ||
+      stockMinimo < 0 ||
+      !Number.isFinite(costoUnitarioUsd) ||
+      costoUnitarioUsd < 0 ||
+      !Number.isFinite(precioVentaUsd) ||
+      precioVentaUsd < 0
+    ) {
+      res.status(400).json({ ok: false, error: 'Stock mínimo, costo y precio de venta deben ser mayores o iguales a 0.' });
+      return;
+    }
+
+    const result = updateInventarioItem(id, {
+      nombre,
+      origen,
+      categoria,
+      unidad,
+      ubicacion,
+      stockMinimo,
+      costoUnitarioUsd,
+      precioVentaUsd,
+      menuItemId,
+      activo,
+    });
+    if (!result.ok) {
+      res.status(404).json({ ok: false, error: result.error });
+      return;
+    }
+    res.json({ ok: true, data: getErpSnapshot() });
+  });
+
+  app.delete('/api/erp/inventario/:id', (req, res) => {
+    const actor = verifySessionFromHeader(req.headers.authorization);
+    if (!actor || actor.rol !== 'admin') {
+      res.status(actor ? 403 : 401).json({
+        ok: false,
+        error: 'Solo un Administrador puede eliminar productos del inventario.',
+      });
+      return;
+    }
+    const result = deleteInventarioItem(String(req.params.id || ''));
+    if (!result.ok) {
+      res.status(404).json({ ok: false, error: result.error });
+      return;
+    }
+    res.json({ ok: true, data: getErpSnapshot() });
+  });
+
+  app.post('/api/erp/inventario/:id/ajuste', (req, res) => {
+    const actor = requireErpOperator(req, res);
+    if (!actor) return;
+
+    const itemId = String(req.params.id || '');
+    const tipo = req.body?.tipo;
+    const cantidad = Number(req.body?.cantidad ?? 0);
+    const referencia = typeof req.body?.referencia === 'string' ? req.body.referencia.trim() : '';
+
+    if (
+      tipo !== 'entrada_produccion' &&
+      tipo !== 'ajuste_entrada' &&
+      tipo !== 'ajuste_salida' &&
+      tipo !== 'merma'
+    ) {
+      res.status(400).json({ ok: false, error: 'Tipo de movimiento inválido.' });
+      return;
+    }
+    if (!Number.isFinite(cantidad) || cantidad <= 0) {
+      res.status(400).json({ ok: false, error: 'La cantidad del movimiento debe ser mayor a 0.' });
+      return;
+    }
+
+    const result = ajustarStockInventario({ itemId, tipo, cantidad, referencia }, actor.nombre);
+    if (!result.ok) {
+      res.status(400).json({ ok: false, error: result.error });
+      return;
+    }
+    res.json({ ok: true, data: getErpSnapshot() });
+  });
+
+  app.post('/api/erp/proveedores', (req, res) => {
+    const actor = requireErpOperator(req, res);
+    if (!actor) return;
+
+    const nombre = typeof req.body?.nombre === 'string' ? req.body.nombre.trim() : '';
+    const rif = typeof req.body?.rif === 'string' ? req.body.rif.trim() : '';
+    const telefono = typeof req.body?.telefono === 'string' ? req.body.telefono.trim() : '';
+    const contacto = typeof req.body?.contacto === 'string' ? req.body.contacto.trim() : '';
+    const categoriaPrincipal =
+      typeof req.body?.categoriaPrincipal === 'string' ? req.body.categoriaPrincipal.trim() : 'General';
+
+    if (!nombre || nombre.length > 80) {
+      res.status(400).json({ ok: false, error: 'El nombre o razón social del proveedor es obligatorio.' });
+      return;
+    }
+
+    const proveedor = createProveedor({ nombre, rif, telefono, contacto, categoriaPrincipal });
+    res.json({ ok: true, proveedor, data: getErpSnapshot() });
+  });
+
+  app.post('/api/erp/compras', (req, res) => {
+    const actor = requireErpOperator(req, res);
+    if (!actor) return;
+
+    const proveedorId = typeof req.body?.proveedorId === 'string' ? req.body.proveedorId.trim() : '';
+    const numeroFactura = typeof req.body?.numeroFactura === 'string' ? req.body.numeroFactura.trim() : '';
+    const fechaISO = typeof req.body?.fechaISO === 'string' ? req.body.fechaISO.trim() : getCaracasHoyISO();
+    const condicionPago = req.body?.condicionPago as CondicionPagoCompra;
+    const fechaVencimientoISO =
+      typeof req.body?.fechaVencimientoISO === 'string' ? req.body.fechaVencimientoISO.trim() : undefined;
+    const metodoPagoContado = req.body?.metodoPagoContado as MetodoPagoErp | undefined;
+    const aplicaIva = Boolean(req.body?.aplicaIva);
+    const notas = typeof req.body?.notas === 'string' ? req.body.notas.trim() : '';
+    const items = Array.isArray(req.body?.items)
+      ? req.body.items.map((it: { itemId?: unknown; cantidad?: unknown; costoUnitarioUsd?: unknown }) => ({
+          itemId: typeof it?.itemId === 'string' ? it.itemId : '',
+          cantidad: Number(it?.cantidad ?? 0),
+          costoUnitarioUsd: Number(it?.costoUnitarioUsd ?? 0),
+        }))
+      : [];
+
+    if (!proveedorId) {
+      res.status(400).json({ ok: false, error: 'Selecciona un proveedor.' });
+      return;
+    }
+    if (condicionPago !== 'contado' && condicionPago !== 'credito') {
+      res.status(400).json({ ok: false, error: 'Condición de pago inválida (contado o crédito).' });
+      return;
+    }
+    if (condicionPago === 'contado' && metodoPagoContado && !VALID_METODOS_ERP.has(metodoPagoContado)) {
+      res.status(400).json({ ok: false, error: 'Método de pago inválido.' });
+      return;
+    }
+
+    const tasaBcv = currentSnapshot.state.cotizacionBcv?.tasaBsPorUsd || DEFAULT_TASA_BCV;
+    const result = registrarCompra(
+      {
+        proveedorId,
+        numeroFactura,
+        fechaISO,
+        condicionPago,
+        fechaVencimientoISO,
+        metodoPagoContado,
+        tasaBcv,
+        aplicaIva,
+        notas,
+        items,
+      },
+      actor.nombre
+    );
+    if (!result.ok) {
+      res.status(400).json({ ok: false, error: result.error });
+      return;
+    }
+    res.json({ ok: true, compra: result.compra, data: getErpSnapshot() });
+  });
+
+  app.post('/api/erp/cxp', (req, res) => {
+    const actor = requireErpOperator(req, res);
+    if (!actor) return;
+
+    const proveedorId = typeof req.body?.proveedorId === 'string' ? req.body.proveedorId.trim() : undefined;
+    const proveedorNombre =
+      typeof req.body?.proveedorNombre === 'string' ? req.body.proveedorNombre.trim() : '';
+    const concepto = typeof req.body?.concepto === 'string' ? req.body.concepto.trim() : '';
+    const numeroDocumento =
+      typeof req.body?.numeroDocumento === 'string' ? req.body.numeroDocumento.trim() : '';
+    const fechaEmisionISO =
+      typeof req.body?.fechaEmisionISO === 'string' ? req.body.fechaEmisionISO.trim() : getCaracasHoyISO();
+    const fechaVencimientoISO =
+      typeof req.body?.fechaVencimientoISO === 'string' ? req.body.fechaVencimientoISO.trim() : getCaracasHoyISO();
+    const montoTotalUsd = Number(req.body?.montoTotalUsd ?? 0);
+    const notas = typeof req.body?.notas === 'string' ? req.body.notas.trim() : '';
+
+    if (!proveedorNombre || !concepto) {
+      res.status(400).json({ ok: false, error: 'Indica el proveedor/acreedor y el concepto de la deuda.' });
+      return;
+    }
+    if (!Number.isFinite(montoTotalUsd) || montoTotalUsd <= 0) {
+      res.status(400).json({ ok: false, error: 'El monto total en USD debe ser mayor a 0.' });
+      return;
+    }
+
+    const tasaBcv = currentSnapshot.state.cotizacionBcv?.tasaBsPorUsd || DEFAULT_TASA_BCV;
+    const cxp = registrarCuentaPorPagar({
+      proveedorId,
+      proveedorNombre,
+      concepto,
+      numeroDocumento,
+      fechaEmisionISO,
+      fechaVencimientoISO,
+      tasaBcv,
+      montoTotalUsd,
+      notas,
+    });
+    res.json({ ok: true, cuenta: cxp, data: getErpSnapshot() });
+  });
+
+  app.post('/api/erp/cxp/:id/abono', (req, res) => {
+    const actor = requireErpOperator(req, res);
+    if (!actor) return;
+
+    const cuentaId = String(req.params.id || '');
+    const montoUsd = Number(req.body?.montoUsd ?? 0);
+    const metodo = req.body?.metodo as MetodoPagoErp;
+    const referencia = typeof req.body?.referencia === 'string' ? req.body.referencia.trim() : '';
+    const nota = typeof req.body?.nota === 'string' ? req.body.nota.trim() : '';
+
+    if (!VALID_METODOS_ERP.has(metodo)) {
+      res.status(400).json({ ok: false, error: 'Método de pago inválido.' });
+      return;
+    }
+    const tasaBcv = currentSnapshot.state.cotizacionBcv?.tasaBsPorUsd || DEFAULT_TASA_BCV;
+    const result = abonarCuentaPorPagar(
+      { cuentaId, montoUsd, tasaBcv, metodo, referencia, nota },
+      actor.nombre
+    );
+    if (!result.ok) {
+      res.status(400).json({ ok: false, error: result.error });
+      return;
+    }
+    res.json({ ok: true, data: getErpSnapshot() });
+  });
+
+  app.post('/api/erp/cxc', (req, res) => {
+    const actor = requireErpOperator(req, res);
+    if (!actor) return;
+
+    const clienteNombre =
+      typeof req.body?.clienteNombre === 'string' ? req.body.clienteNombre.trim() : '';
+    const clienteDocumento =
+      typeof req.body?.clienteDocumento === 'string' ? req.body.clienteDocumento.trim() : '';
+    const clienteTelefono =
+      typeof req.body?.clienteTelefono === 'string' ? req.body.clienteTelefono.trim() : '';
+    const concepto = typeof req.body?.concepto === 'string' ? req.body.concepto.trim() : '';
+    const pedidoId = typeof req.body?.pedidoId === 'string' ? req.body.pedidoId.trim() : undefined;
+    const fechaEmisionISO =
+      typeof req.body?.fechaEmisionISO === 'string' ? req.body.fechaEmisionISO.trim() : getCaracasHoyISO();
+    const fechaVencimientoISO =
+      typeof req.body?.fechaVencimientoISO === 'string' ? req.body.fechaVencimientoISO.trim() : getCaracasHoyISO();
+    const montoTotalUsd = Number(req.body?.montoTotalUsd ?? 0);
+    const notas = typeof req.body?.notas === 'string' ? req.body.notas.trim() : '';
+
+    if (!clienteNombre || !concepto) {
+      res.status(400).json({ ok: false, error: 'Indica el nombre del cliente y el concepto por cobrar.' });
+      return;
+    }
+    if (!Number.isFinite(montoTotalUsd) || montoTotalUsd <= 0) {
+      res.status(400).json({ ok: false, error: 'El monto total en USD debe ser mayor a 0.' });
+      return;
+    }
+
+    const tasaBcv = currentSnapshot.state.cotizacionBcv?.tasaBsPorUsd || DEFAULT_TASA_BCV;
+    const cxc = registrarCuentaPorCobrar({
+      clienteNombre,
+      clienteDocumento,
+      clienteTelefono,
+      concepto,
+      pedidoId,
+      fechaEmisionISO,
+      fechaVencimientoISO,
+      tasaBcv,
+      montoTotalUsd,
+      notas,
+    });
+    res.json({ ok: true, cuenta: cxc, data: getErpSnapshot() });
+  });
+
+  app.post('/api/erp/cxc/:id/abono', (req, res) => {
+    const actor = requireErpOperator(req, res);
+    if (!actor) return;
+
+    const cuentaId = String(req.params.id || '');
+    const montoUsd = Number(req.body?.montoUsd ?? 0);
+    const metodo = req.body?.metodo as MetodoPagoErp;
+    const referencia = typeof req.body?.referencia === 'string' ? req.body.referencia.trim() : '';
+    const nota = typeof req.body?.nota === 'string' ? req.body.nota.trim() : '';
+
+    if (!VALID_METODOS_ERP.has(metodo)) {
+      res.status(400).json({ ok: false, error: 'Método de cobro inválido.' });
+      return;
+    }
+    const tasaBcv = currentSnapshot.state.cotizacionBcv?.tasaBsPorUsd || DEFAULT_TASA_BCV;
+    const result = abonarCuentaPorCobrar(
+      { cuentaId, montoUsd, tasaBcv, metodo, referencia, nota },
+      actor.nombre
+    );
+    if (!result.ok) {
+      res.status(400).json({ ok: false, error: result.error });
+      return;
+    }
+    res.json({ ok: true, data: getErpSnapshot() });
+  });
+
   app.get('/api/state', async (req, res) => {
     const hoyISO = getCaracasHoyISO();
     if (currentSnapshot.state.cotizacionBcv?.fechaISO !== hoyISO) {
@@ -629,6 +1154,13 @@ async function startServer() {
         state: currentSnapshot.state,
       });
       return;
+    }
+
+    if (normalizedAction.type === 'APROBAR_PEDIDO') {
+      const approvedPedido = result.state.pedidos.find((p) => p.id === normalizedAction.pedidoId);
+      if (approvedPedido) {
+        descontarInventarioPorPedido(approvedPedido, actor?.nombre ?? 'Caja');
+      }
     }
 
     currentSnapshot = nextSnapshot;

@@ -147,7 +147,169 @@ function initSchema(db: DatabaseSync): void {
       creado_en INTEGER NOT NULL,
       ultimo_acceso_en INTEGER
     );
+
+    CREATE TABLE IF NOT EXISTS inventario_items (
+      id TEXT PRIMARY KEY,
+      codigo TEXT NOT NULL,
+      nombre TEXT NOT NULL,
+      origen TEXT NOT NULL DEFAULT 'produccion_propia',
+      categoria TEXT NOT NULL,
+      unidad TEXT NOT NULL,
+      ubicacion TEXT NOT NULL,
+      stock_actual REAL NOT NULL DEFAULT 0,
+      stock_minimo REAL NOT NULL DEFAULT 0,
+      costo_unitario_usd REAL NOT NULL DEFAULT 0,
+      precio_venta_usd REAL NOT NULL DEFAULT 0,
+      menu_item_id TEXT,
+      activo INTEGER NOT NULL DEFAULT 1,
+      actualizado_en INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS inventario_movimientos (
+      id TEXT PRIMARY KEY,
+      item_id TEXT NOT NULL,
+      item_nombre TEXT NOT NULL,
+      unidad TEXT NOT NULL,
+      tipo TEXT NOT NULL,
+      cantidad REAL NOT NULL,
+      costo_unitario_usd REAL NOT NULL DEFAULT 0,
+      referencia TEXT NOT NULL DEFAULT '',
+      creado_por TEXT NOT NULL,
+      creado_en INTEGER NOT NULL,
+      FOREIGN KEY (item_id) REFERENCES inventario_items(id) ON DELETE CASCADE
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_inv_mov_item_id ON inventario_movimientos(item_id);
+
+    CREATE TABLE IF NOT EXISTS proveedores (
+      id TEXT PRIMARY KEY,
+      nombre TEXT NOT NULL,
+      rif TEXT NOT NULL DEFAULT '',
+      telefono TEXT NOT NULL DEFAULT '',
+      contacto TEXT NOT NULL DEFAULT '',
+      categoria_principal TEXT NOT NULL DEFAULT 'General',
+      creado_en INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS compras (
+      id TEXT PRIMARY KEY,
+      codigo TEXT NOT NULL,
+      proveedor_id TEXT NOT NULL,
+      proveedor_nombre TEXT NOT NULL,
+      numero_factura TEXT NOT NULL DEFAULT '',
+      fecha_iso TEXT NOT NULL,
+      condicion_pago TEXT NOT NULL,
+      fecha_vencimiento_iso TEXT,
+      metodo_pago_contado TEXT,
+      tasa_bcv REAL NOT NULL,
+      aplica_iva INTEGER NOT NULL DEFAULT 0,
+      subtotal_usd REAL NOT NULL,
+      iva_usd REAL NOT NULL,
+      total_usd REAL NOT NULL,
+      total_bs REAL NOT NULL,
+      notas TEXT NOT NULL DEFAULT '',
+      creado_por TEXT NOT NULL,
+      creado_en INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS compra_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      compra_id TEXT NOT NULL,
+      orden INTEGER NOT NULL,
+      item_id TEXT NOT NULL,
+      nombre TEXT NOT NULL,
+      unidad TEXT NOT NULL,
+      cantidad REAL NOT NULL,
+      costo_unitario_usd REAL NOT NULL,
+      subtotal_usd REAL NOT NULL,
+      FOREIGN KEY (compra_id) REFERENCES compras(id) ON DELETE CASCADE
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_compra_items_compra_id ON compra_items(compra_id);
+
+    CREATE TABLE IF NOT EXISTS cuentas_por_pagar (
+      id TEXT PRIMARY KEY,
+      codigo TEXT NOT NULL,
+      compra_id TEXT,
+      proveedor_id TEXT,
+      proveedor_nombre TEXT NOT NULL,
+      concepto TEXT NOT NULL,
+      numero_documento TEXT NOT NULL DEFAULT '',
+      fecha_emision_iso TEXT NOT NULL,
+      fecha_vencimiento_iso TEXT NOT NULL,
+      tasa_bcv REAL NOT NULL,
+      monto_total_usd REAL NOT NULL,
+      monto_pagado_usd REAL NOT NULL DEFAULT 0,
+      saldo_pendiente_usd REAL NOT NULL,
+      estado TEXT NOT NULL,
+      notas TEXT NOT NULL DEFAULT '',
+      creado_en INTEGER NOT NULL,
+      pagado_en INTEGER
+    );
+
+    CREATE TABLE IF NOT EXISTS cxp_abonos (
+      id TEXT PRIMARY KEY,
+      cuenta_id TEXT NOT NULL,
+      fecha_iso TEXT NOT NULL,
+      monto_usd REAL NOT NULL,
+      monto_bs REAL NOT NULL,
+      tasa_bcv REAL NOT NULL,
+      metodo TEXT NOT NULL,
+      referencia TEXT NOT NULL DEFAULT '',
+      nota TEXT NOT NULL DEFAULT '',
+      creado_por TEXT NOT NULL,
+      creado_en INTEGER NOT NULL,
+      FOREIGN KEY (cuenta_id) REFERENCES cuentas_por_pagar(id) ON DELETE CASCADE
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_cxp_abonos_cuenta_id ON cxp_abonos(cuenta_id);
+
+    CREATE TABLE IF NOT EXISTS cuentas_por_cobrar (
+      id TEXT PRIMARY KEY,
+      codigo TEXT NOT NULL,
+      cliente_nombre TEXT NOT NULL,
+      cliente_documento TEXT NOT NULL DEFAULT '',
+      cliente_telefono TEXT NOT NULL DEFAULT '',
+      concepto TEXT NOT NULL,
+      pedido_id TEXT,
+      fecha_emision_iso TEXT NOT NULL,
+      fecha_vencimiento_iso TEXT NOT NULL,
+      tasa_bcv REAL NOT NULL,
+      monto_total_usd REAL NOT NULL,
+      monto_cobrado_usd REAL NOT NULL DEFAULT 0,
+      saldo_pendiente_usd REAL NOT NULL,
+      estado TEXT NOT NULL,
+      notas TEXT NOT NULL DEFAULT '',
+      creado_en INTEGER NOT NULL,
+      cobrado_en INTEGER
+    );
+
+    CREATE TABLE IF NOT EXISTS cxc_abonos (
+      id TEXT PRIMARY KEY,
+      cuenta_id TEXT NOT NULL,
+      fecha_iso TEXT NOT NULL,
+      monto_usd REAL NOT NULL,
+      monto_bs REAL NOT NULL,
+      tasa_bcv REAL NOT NULL,
+      metodo TEXT NOT NULL,
+      referencia TEXT NOT NULL DEFAULT '',
+      nota TEXT NOT NULL DEFAULT '',
+      creado_por TEXT NOT NULL,
+      creado_en INTEGER NOT NULL,
+      FOREIGN KEY (cuenta_id) REFERENCES cuentas_por_cobrar(id) ON DELETE CASCADE
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_cxc_abonos_cuenta_id ON cxc_abonos(cuenta_id);
   `);
+
+  const invCols = db.prepare(`PRAGMA table_info(inventario_items);`).all() as Array<{ name: string }>;
+  const colNames = new Set(invCols.map((c) => c.name));
+  if (!colNames.has('origen')) {
+    db.exec(`ALTER TABLE inventario_items ADD COLUMN origen TEXT NOT NULL DEFAULT 'produccion_propia';`);
+  }
+  if (!colNames.has('precio_venta_usd')) {
+    db.exec(`ALTER TABLE inventario_items ADD COLUMN precio_venta_usd REAL NOT NULL DEFAULT 0;`);
+  }
 }
 
 export function getDb(): DatabaseSync {

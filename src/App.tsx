@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Lock } from 'lucide-react';
 import { PinLoginGate } from './components/PinLoginGate';
 import { AuthProvider, ROL_LABELS, useAuth } from './store/authStore';
+import { AdministracionView } from './views/AdministracionView';
 import { CajaView } from './views/CajaView';
 import { ClienteView } from './views/ClienteView';
 import { CocinaView } from './views/CocinaView';
@@ -11,6 +12,7 @@ type RouteMatch =
   | { view: 'cliente'; mesaNumero: number }
   | { view: 'caja' }
   | { view: 'cocina' }
+  | { view: 'administracion' }
   | { view: 'resumen' };
 
 function parsePathname(pathname: string): RouteMatch {
@@ -22,6 +24,15 @@ function parsePathname(pathname: string): RouteMatch {
   }
   if (clean === '/cocina') {
     return { view: 'cocina' };
+  }
+  if (
+    clean === '/administracion' ||
+    clean === '/compras' ||
+    clean === '/inventario' ||
+    clean === '/cxp' ||
+    clean === '/cxc'
+  ) {
+    return { view: 'administracion' };
   }
   if (clean === '/resumen' || clean === '/dueno') {
     return { view: 'resumen' };
@@ -119,12 +130,30 @@ function AppRouter() {
         ? 'Cocina (KDS)'
         : route.view === 'resumen'
           ? 'Resumen del Dueño'
-          : 'Caja';
+          : route.view === 'administracion'
+            ? 'Compras e Inventario'
+            : 'Caja';
     return <PinLoginGate destinoLabel={destinoLabel} onNavigate={navigate} />;
   }
 
   if (route.view === 'cocina') {
     return <CocinaView onNavigate={navigate} />;
+  }
+
+  if (route.view === 'administracion') {
+    if (user.rol === 'cocina') {
+      return (
+        <RestrictedRoleView
+          destino="Compras, Inventario, CXP y CXC"
+          rolActual={ROL_LABELS[user.rol]}
+          rutaPermitida="/cocina"
+          labelPermitida="Ir a Pantalla de Cocina"
+          onNavigate={navigate}
+          onSwitchUser={logout}
+        />
+      );
+    }
+    return <AdministracionView onNavigate={navigate} />;
   }
 
   if (route.view === 'resumen') {

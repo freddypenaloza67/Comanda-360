@@ -2,7 +2,7 @@ import { LogOut } from 'lucide-react';
 import { ROL_LABELS, useAuth } from '../store/authStore';
 
 interface OperationalHeaderProps {
-  activePath: '/caja' | '/cocina' | '/resumen';
+  activePath: '/caja' | '/cocina' | '/administracion' | '/resumen';
   onNavigate: (path: string) => void;
   primaryActionLabel: string;
   onPrimaryAction: () => void;
@@ -19,9 +19,13 @@ export function OperationalHeader({
   const { user, logout } = useAuth();
   const rol = user?.rol ?? 'cajero';
 
-  const navItems: { path: '/caja' | '/cocina' | '/resumen' | '/mesa/1'; label: string }[] = [
+  const navItems: {
+    path: '/caja' | '/cocina' | '/administracion' | '/resumen' | '/mesa/1';
+    label: string;
+  }[] = [
     ...(rol !== 'cocina' ? [{ path: '/caja' as const, label: 'Caja' }] : []),
     { path: '/cocina' as const, label: 'Cocina' },
+    ...(rol !== 'cocina' ? [{ path: '/administracion' as const, label: 'Compras y Stock' }] : []),
     ...(rol === 'admin' ? [{ path: '/resumen' as const, label: 'Resumen' }] : []),
     ...(rol !== 'cocina' ? [{ path: '/mesa/1' as const, label: 'Carta QR' }] : []),
   ];
