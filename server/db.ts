@@ -188,6 +188,7 @@ function initSchema(db: DatabaseSync): void {
       telefono TEXT NOT NULL DEFAULT '',
       contacto TEXT NOT NULL DEFAULT '',
       categoria_principal TEXT NOT NULL DEFAULT 'General',
+      dias_credito INTEGER NOT NULL DEFAULT 0,
       creado_en INTEGER NOT NULL
     );
 
@@ -197,12 +198,15 @@ function initSchema(db: DatabaseSync): void {
       proveedor_id TEXT NOT NULL,
       proveedor_nombre TEXT NOT NULL,
       numero_factura TEXT NOT NULL DEFAULT '',
+      numero_control TEXT NOT NULL DEFAULT '',
       fecha_iso TEXT NOT NULL,
       condicion_pago TEXT NOT NULL,
       fecha_vencimiento_iso TEXT,
       metodo_pago_contado TEXT,
       tasa_bcv REAL NOT NULL,
       aplica_iva INTEGER NOT NULL DEFAULT 0,
+      subtotal_gravado_usd REAL NOT NULL DEFAULT 0,
+      subtotal_exento_usd REAL NOT NULL DEFAULT 0,
       subtotal_usd REAL NOT NULL,
       iva_usd REAL NOT NULL,
       total_usd REAL NOT NULL,
@@ -222,6 +226,13 @@ function initSchema(db: DatabaseSync): void {
       cantidad REAL NOT NULL,
       costo_unitario_usd REAL NOT NULL,
       subtotal_usd REAL NOT NULL,
+      presentacion TEXT NOT NULL DEFAULT 'unidad',
+      unidades_por_presentacion REAL NOT NULL DEFAULT 1,
+      cantidad_presentaciones REAL NOT NULL DEFAULT 0,
+      costo_presentacion_usd REAL NOT NULL DEFAULT 0,
+      precio_venta_usd REAL NOT NULL DEFAULT 0,
+      porcentaje_ganancia REAL NOT NULL DEFAULT 0,
+      gravado_iva INTEGER NOT NULL DEFAULT 1,
       FOREIGN KEY (compra_id) REFERENCES compras(id) ON DELETE CASCADE
     );
 
@@ -309,6 +320,48 @@ function initSchema(db: DatabaseSync): void {
   }
   if (!colNames.has('precio_venta_usd')) {
     db.exec(`ALTER TABLE inventario_items ADD COLUMN precio_venta_usd REAL NOT NULL DEFAULT 0;`);
+  }
+
+  const provCols = db.prepare(`PRAGMA table_info(proveedores);`).all() as Array<{ name: string }>;
+  const provColNames = new Set(provCols.map((c) => c.name));
+  if (!provColNames.has('dias_credito')) {
+    db.exec(`ALTER TABLE proveedores ADD COLUMN dias_credito INTEGER NOT NULL DEFAULT 0;`);
+  }
+
+  const cmpCols = db.prepare(`PRAGMA table_info(compras);`).all() as Array<{ name: string }>;
+  const cmpColNames = new Set(cmpCols.map((c) => c.name));
+  if (!cmpColNames.has('numero_control')) {
+    db.exec(`ALTER TABLE compras ADD COLUMN numero_control TEXT NOT NULL DEFAULT '';`);
+  }
+  if (!cmpColNames.has('subtotal_gravado_usd')) {
+    db.exec(`ALTER TABLE compras ADD COLUMN subtotal_gravado_usd REAL NOT NULL DEFAULT 0;`);
+  }
+  if (!cmpColNames.has('subtotal_exento_usd')) {
+    db.exec(`ALTER TABLE compras ADD COLUMN subtotal_exento_usd REAL NOT NULL DEFAULT 0;`);
+  }
+
+  const ciCols = db.prepare(`PRAGMA table_info(compra_items);`).all() as Array<{ name: string }>;
+  const ciColNames = new Set(ciCols.map((c) => c.name));
+  if (!ciColNames.has('presentacion')) {
+    db.exec(`ALTER TABLE compra_items ADD COLUMN presentacion TEXT NOT NULL DEFAULT 'unidad';`);
+  }
+  if (!ciColNames.has('unidades_por_presentacion')) {
+    db.exec(`ALTER TABLE compra_items ADD COLUMN unidades_por_presentacion REAL NOT NULL DEFAULT 1;`);
+  }
+  if (!ciColNames.has('cantidad_presentaciones')) {
+    db.exec(`ALTER TABLE compra_items ADD COLUMN cantidad_presentaciones REAL NOT NULL DEFAULT 0;`);
+  }
+  if (!ciColNames.has('costo_presentacion_usd')) {
+    db.exec(`ALTER TABLE compra_items ADD COLUMN costo_presentacion_usd REAL NOT NULL DEFAULT 0;`);
+  }
+  if (!ciColNames.has('precio_venta_usd')) {
+    db.exec(`ALTER TABLE compra_items ADD COLUMN precio_venta_usd REAL NOT NULL DEFAULT 0;`);
+  }
+  if (!ciColNames.has('porcentaje_ganancia')) {
+    db.exec(`ALTER TABLE compra_items ADD COLUMN porcentaje_ganancia REAL NOT NULL DEFAULT 0;`);
+  }
+  if (!ciColNames.has('gravado_iva')) {
+    db.exec(`ALTER TABLE compra_items ADD COLUMN gravado_iva INTEGER NOT NULL DEFAULT 1;`);
   }
 }
 

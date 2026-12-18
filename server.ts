@@ -895,13 +895,22 @@ async function startServer() {
     const contacto = typeof req.body?.contacto === 'string' ? req.body.contacto.trim() : '';
     const categoriaPrincipal =
       typeof req.body?.categoriaPrincipal === 'string' ? req.body.categoriaPrincipal.trim() : 'General';
+    const rawDias = Number(req.body?.diasCredito ?? 0);
+    const diasCredito = Number.isFinite(rawDias) ? Math.max(0, Math.min(365, Math.floor(rawDias))) : 0;
 
     if (!nombre || nombre.length > 80) {
       res.status(400).json({ ok: false, error: 'El nombre o razón social del proveedor es obligatorio.' });
       return;
     }
 
-    const proveedor = createProveedor({ nombre, rif, telefono, contacto, categoriaPrincipal });
+    const proveedor = createProveedor({
+      nombre,
+      rif,
+      telefono,
+      contacto,
+      categoriaPrincipal,
+      diasCredito,
+    });
     res.json({ ok: true, proveedor, data: getErpSnapshot() });
   });
 
@@ -911,19 +920,47 @@ async function startServer() {
 
     const proveedorId = typeof req.body?.proveedorId === 'string' ? req.body.proveedorId.trim() : '';
     const numeroFactura = typeof req.body?.numeroFactura === 'string' ? req.body.numeroFactura.trim() : '';
+    const numeroControl = typeof req.body?.numeroControl === 'string' ? req.body.numeroControl.trim() : '';
     const fechaISO = typeof req.body?.fechaISO === 'string' ? req.body.fechaISO.trim() : getCaracasHoyISO();
     const condicionPago = req.body?.condicionPago as CondicionPagoCompra;
     const fechaVencimientoISO =
       typeof req.body?.fechaVencimientoISO === 'string' ? req.body.fechaVencimientoISO.trim() : undefined;
     const metodoPagoContado = req.body?.metodoPagoContado as MetodoPagoErp | undefined;
-    const aplicaIva = Boolean(req.body?.aplicaIva);
+    const aplicaIva = req.body?.aplicaIva !== undefined ? Boolean(req.body.aplicaIva) : undefined;
     const notas = typeof req.body?.notas === 'string' ? req.body.notas.trim() : '';
     const items = Array.isArray(req.body?.items)
-      ? req.body.items.map((it: { itemId?: unknown; cantidad?: unknown; costoUnitarioUsd?: unknown }) => ({
-          itemId: typeof it?.itemId === 'string' ? it.itemId : '',
-          cantidad: Number(it?.cantidad ?? 0),
-          costoUnitarioUsd: Number(it?.costoUnitarioUsd ?? 0),
-        }))
+      ? req.body.items.map(
+          (it: {
+            itemId?: unknown;
+            cantidad?: unknown;
+            costoUnitarioUsd?: unknown;
+            presentacion?: unknown;
+            unidadesPorPresentacion?: unknown;
+            cantidadPresentaciones?: unknown;
+            costoPorPresentacionUsd?: unknown;
+            precioVentaUsd?: unknown;
+            porcentajeGanancia?: unknown;
+            gravadoIva?: unknown;
+          }) => ({
+            itemId: typeof it?.itemId === 'string' ? it.itemId : '',
+            cantidad: Number(it?.cantidad ?? 0),
+            costoUnitarioUsd: Number(it?.costoUnitarioUsd ?? 0),
+            presentacion:
+              it?.presentacion === 'unidad' ||
+              it?.presentacion === 'caja' ||
+              it?.presentacion === 'display' ||
+              it?.presentacion === 'saco' ||
+              it?.presentacion === 'bulto'
+                ? it.presentacion
+                : 'unidad',
+            unidadesPorPresentacion: Number(it?.unidadesPorPresentacion ?? 1),
+            cantidadPresentaciones: Number(it?.cantidadPresentaciones ?? it?.cantidad ?? 0),
+            costoPorPresentacionUsd: Number(it?.costoPorPresentacionUsd ?? it?.costoUnitarioUsd ?? 0),
+            precioVentaUsd: Number(it?.precioVentaUsd ?? 0),
+            porcentajeGanancia: Number(it?.porcentajeGanancia ?? 0),
+            gravadoIva: it?.gravadoIva !== undefined ? Boolean(it.gravadoIva) : true,
+          })
+        )
       : [];
 
     if (!proveedorId) {
@@ -944,6 +981,7 @@ async function startServer() {
       {
         proveedorId,
         numeroFactura,
+        numeroControl,
         fechaISO,
         condicionPago,
         fechaVencimientoISO,

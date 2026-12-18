@@ -12,6 +12,7 @@ import type {
   InventarioMovimiento,
   MetodoPagoErp,
   OrigenProductoInventario,
+  PresentacionCompra,
   Proveedor,
   TipoMovimientoInventario,
   UbicacionInventario,
@@ -40,6 +41,34 @@ function getCaracasDateOffsetISO(offsetDays = 0): string {
   } catch {
     return target.toISOString().slice(0, 10);
   }
+}
+
+function addDaysToIsoDate(iso: string, days: number): string {
+  const parts = iso.split('-').map(Number);
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) {
+    return getCaracasDateOffsetISO(days);
+  }
+  const d = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+  d.setUTCDate(d.getUTCDate() + Math.max(0, Math.floor(days)));
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(d.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+const VALID_PRESENTACIONES = new Set<PresentacionCompra>([
+  'unidad',
+  'caja',
+  'display',
+  'saco',
+  'bulto',
+]);
+
+function normalizePresentacion(val: unknown): PresentacionCompra {
+  if (typeof val === 'string' && VALID_PRESENTACIONES.has(val as PresentacionCompra)) {
+    return val as PresentacionCompra;
+  }
+  return 'unidad';
 }
 
 const LEGACY_RAW_SEED_IDS = new Set([
@@ -496,7 +525,7 @@ export function getErpSnapshot(): ErpSnapshot {
 
   const provRows = db
     .prepare(
-      `SELECT id, nombre, rif, telefono, contacto, categoria_principal, creado_en
+      `SELECT id, nombre, rif, telefono, contacto, categoria_principal, dias_credito, creado_en
        FROM proveedores ORDER BY nombre ASC`
     )
     .all() as Array<{
@@ -506,6 +535,7 @@ export function getErpSnapshot(): ErpSnapshot {
     telefono: string;
     contacto: string;
     categoria_principal: string;
+    dias_credito: number | null;
     creado_en: number;
   }>;
 
@@ -516,12 +546,15 @@ export function getErpSnapshot(): ErpSnapshot {
     telefono: r.telefono,
     contacto: r.contacto,
     categoriaPrincipal: r.categoria_principal,
+    diasCredito: Math.max(0, Math.floor(Number(r.dias_credito ?? 0))),
     creadoEn: r.creado_en,
   }));
 
   const compraItemRows = db
     .prepare(
-      `SELECT compra_id, item_id, nombre, unidad, cantidad, costo_unitario_usd, subtotal_usd
+      `SELECT compra_id, item_id, nombre, unidad, cantidad, costo_unitario_usd, subtotal_usd,
+              presentacion, unidades_por_presentacion, cantidad_presentaciones,
+              costo_presentacion_usd, precio_venta_usd, porcentaje_ganancia, gravado_iva
        FROM compra_items ORDER BY compra_id ASC, orden ASC`
     )
     .all() as Array<{
@@ -532,11 +565,28 @@ export function getErpSnapshot(): ErpSnapshot {
     cantidad: number;
     costo_unitario_usd: number;
     subtotal_usd: number;
+    presentacion: string | null;
+    unidades_por_presentacion: number | null;
+    cantidad_presentaciones: number | null;
+    costo_presentacion_usd: number | null;
+    precio_venta_usd: number | null;
+    porcentaje_ganancia: number | null;
+    gravado_iva: number | null;
   }>;
 
   const itemsByCompra = new Map<string, CompraItem[]>();
   for (const r of compraItemRows) {
     const arr = itemsByCompra.get(r.compra_id) ?? [];
+    const pres = normalizePresentacion(r.presentacion);
+    const unidPorPres = Math.max(1, Number(r.unidades_por_presentacion ?? 1) || 1);
+    const cantPres =
+      r.cantidad_presentaciones && r.cantidad_presentaciones > 0
+        ? r.cantidad_presentaciones
+        : r.cantidad;
+    const costoPres =
+      r.costo_presentacion_usd && r.costo_presentacion_usd > 0
+        ? r.costo_presentacion_usd
+        : r.costo_unitario_usd;
     arr.push({
       itemId: r.item_id,
       nombre: r.nombre,
@@ -544,15 +594,23 @@ export function getErpSnapshot(): ErpSnapshot {
       cantidad: r.cantidad,
       costoUnitarioUsd: r.costo_unitario_usd,
       subtotalUsd: r.subtotal_usd,
+      presentacion: pres,
+      unidadesPorPresentacion: unidPorPres,
+      cantidadPresentaciones: cantPres,
+      costoPorPresentacionUsd: costoPres,
+      precioVentaUsd: Number(r.precio_venta_usd ?? 0),
+      porcentajeGanancia: Number(r.porcentaje_ganancia ?? 0),
+      gravadoIva: r.gravado_iva === null || r.gravado_iva === undefined ? true : Boolean(r.gravado_iva),
     });
     itemsByCompra.set(r.compra_id, arr);
   }
 
   const compraRows = db
     .prepare(
-      `SELECT id, codigo, proveedor_id, proveedor_nombre, numero_factura, fecha_iso,
+      `SELECT id, codigo, proveedor_id, proveedor_nombre, numero_factura, numero_control, fecha_iso,
               condicion_pago, fecha_vencimiento_iso, metodo_pago_contado, tasa_bcv, aplica_iva,
-              subtotal_usd, iva_usd, total_usd, total_bs, notas, creado_por, creado_en
+              subtotal_usd, subtotal_gravado_usd, subtotal_exento_usd, iva_usd, total_usd, total_bs,
+              notas, creado_por, creado_en
        FROM compras ORDER BY creado_en DESC`
     )
     .all() as Array<{
@@ -561,6 +619,7 @@ export function getErpSnapshot(): ErpSnapshot {
     proveedor_id: string;
     proveedor_nombre: string;
     numero_factura: string;
+    numero_control: string | null;
     fecha_iso: string;
     condicion_pago: CondicionPagoCompra;
     fecha_vencimiento_iso: string | null;
@@ -568,6 +627,8 @@ export function getErpSnapshot(): ErpSnapshot {
     tasa_bcv: number;
     aplica_iva: number;
     subtotal_usd: number;
+    subtotal_gravado_usd: number | null;
+    subtotal_exento_usd: number | null;
     iva_usd: number;
     total_usd: number;
     total_bs: number;
@@ -576,27 +637,36 @@ export function getErpSnapshot(): ErpSnapshot {
     creado_en: number;
   }>;
 
-  const compras: Compra[] = compraRows.map((r) => ({
-    id: r.id,
-    codigo: r.codigo,
-    proveedorId: r.proveedor_id,
-    proveedorNombre: r.proveedor_nombre,
-    numeroFactura: r.numero_factura,
-    fechaISO: r.fecha_iso,
-    condicionPago: r.condicion_pago,
-    fechaVencimientoISO: r.fecha_vencimiento_iso ?? undefined,
-    metodoPagoContado: r.metodo_pago_contado ?? undefined,
-    tasaBcv: r.tasa_bcv,
-    aplicaIva: Boolean(r.aplica_iva),
-    subtotalUsd: r.subtotal_usd,
-    ivaUsd: r.iva_usd,
-    totalUsd: r.total_usd,
-    totalBs: r.total_bs,
-    notas: r.notas,
-    items: itemsByCompra.get(r.id) ?? [],
-    creadoPor: r.creado_por,
-    creadoEn: r.creado_en,
-  }));
+  const compras: Compra[] = compraRows.map((r) => {
+    const subGravado = Number(r.subtotal_gravado_usd ?? 0);
+    const subExento = Number(r.subtotal_exento_usd ?? 0);
+    const fallbackGravado = subGravado === 0 && subExento === 0 && r.aplica_iva ? r.subtotal_usd : subGravado;
+    const fallbackExento = subGravado === 0 && subExento === 0 && !r.aplica_iva ? r.subtotal_usd : subExento;
+    return {
+      id: r.id,
+      codigo: r.codigo,
+      proveedorId: r.proveedor_id,
+      proveedorNombre: r.proveedor_nombre,
+      numeroFactura: r.numero_factura,
+      numeroControl: r.numero_control ?? '',
+      fechaISO: r.fecha_iso,
+      condicionPago: r.condicion_pago,
+      fechaVencimientoISO: r.fecha_vencimiento_iso ?? undefined,
+      metodoPagoContado: r.metodo_pago_contado ?? undefined,
+      tasaBcv: r.tasa_bcv,
+      aplicaIva: Boolean(r.aplica_iva),
+      subtotalUsd: r.subtotal_usd,
+      subtotalGravadoUsd: fallbackGravado,
+      subtotalExentoUsd: fallbackExento,
+      ivaUsd: r.iva_usd,
+      totalUsd: r.total_usd,
+      totalBs: r.total_bs,
+      notas: r.notas,
+      items: itemsByCompra.get(r.id) ?? [],
+      creadoPor: r.creado_por,
+      creadoEn: r.creado_en,
+    };
+  });
 
   const cxpAbonoRows = db
     .prepare(
@@ -1078,9 +1148,11 @@ export function createProveedor(input: {
   telefono: string;
   contacto: string;
   categoriaPrincipal: string;
+  diasCredito?: number;
 }): Proveedor {
   const db = getDb();
   const now = Date.now();
+  const diasCredito = Math.max(0, Math.floor(Number(input.diasCredito ?? 0) || 0));
   const prov: Proveedor = {
     id: `prov-${now}-${Math.random().toString(36).slice(2, 6)}`,
     nombre: input.nombre.trim(),
@@ -1088,11 +1160,12 @@ export function createProveedor(input: {
     telefono: input.telefono.trim(),
     contacto: input.contacto.trim(),
     categoriaPrincipal: input.categoriaPrincipal.trim() || 'General',
+    diasCredito,
     creadoEn: now,
   };
   db.prepare(`
-    INSERT INTO proveedores (id, nombre, rif, telefono, contacto, categoria_principal, creado_en)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO proveedores (id, nombre, rif, telefono, contacto, categoria_principal, dias_credito, creado_en)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     prov.id,
     prov.nombre,
@@ -1100,6 +1173,7 @@ export function createProveedor(input: {
     prov.telefono,
     prov.contacto,
     prov.categoriaPrincipal,
+    prov.diasCredito ?? 0,
     prov.creadoEn
   );
   return prov;
@@ -1109,21 +1183,33 @@ export function registrarCompra(
   input: {
     proveedorId: string;
     numeroFactura: string;
+    numeroControl?: string;
     fechaISO: string;
     condicionPago: CondicionPagoCompra;
     fechaVencimientoISO?: string;
     metodoPagoContado?: MetodoPagoErp;
     tasaBcv: number;
-    aplicaIva: boolean;
+    aplicaIva?: boolean;
     notas: string;
-    items: Array<{ itemId: string; cantidad: number; costoUnitarioUsd: number }>;
+    items: Array<{
+      itemId: string;
+      cantidad: number;
+      costoUnitarioUsd: number;
+      presentacion?: PresentacionCompra;
+      unidadesPorPresentacion?: number;
+      cantidadPresentaciones?: number;
+      costoPorPresentacionUsd?: number;
+      precioVentaUsd?: number;
+      porcentajeGanancia?: number;
+      gravadoIva?: boolean;
+    }>;
   },
   actorNombre: string
 ): { ok: true; compra: Compra } | { ok: false; error: string } {
   const db = getDb();
   const prov = db
-    .prepare(`SELECT id, nombre FROM proveedores WHERE id = ?`)
-    .get(input.proveedorId) as { id: string; nombre: string } | undefined;
+    .prepare(`SELECT id, nombre, dias_credito FROM proveedores WHERE id = ?`)
+    .get(input.proveedorId) as { id: string; nombre: string; dias_credito: number | null } | undefined;
   if (!prov) {
     return { ok: false, error: 'Selecciona un proveedor válido.' };
   }
@@ -1133,6 +1219,8 @@ export function registrarCompra(
 
   const now = Date.now();
   const resolvedItems: CompraItem[] = [];
+  let subtotalGravadoUsd = 0;
+  let subtotalExentoUsd = 0;
 
   for (const line of input.items) {
     const inv = db
@@ -1149,23 +1237,84 @@ export function registrarCompra(
     if (!inv) {
       return { ok: false, error: 'Uno de los productos seleccionados no existe en inventario.' };
     }
-    const cant = round3(line.cantidad);
-    const costo = round2(line.costoUnitarioUsd);
-    if (!Number.isFinite(cant) || cant <= 0 || !Number.isFinite(costo) || costo <= 0) {
-      return { ok: false, error: `Cantidad y costo deben ser mayores a 0 para "${inv.nombre}".` };
+
+    const presentacion = normalizePresentacion(line.presentacion);
+    const unidadesPorPresentacion =
+      presentacion === 'unidad'
+        ? 1
+        : Math.max(1, round3(Number(line.unidadesPorPresentacion ?? 1) || 1));
+
+    const cantidadPresentaciones = round3(
+      line.cantidadPresentaciones !== undefined && line.cantidadPresentaciones > 0
+        ? line.cantidadPresentaciones
+        : line.cantidad
+    );
+
+    const costoPresInput =
+      line.costoPorPresentacionUsd !== undefined && line.costoPorPresentacionUsd > 0
+        ? line.costoPorPresentacionUsd
+        : line.costoUnitarioUsd * unidadesPorPresentacion;
+    const costoPorPresentacionUsd = Math.round(costoPresInput * 10000) / 10000;
+
+    if (
+      !Number.isFinite(cantidadPresentaciones) ||
+      cantidadPresentaciones <= 0 ||
+      !Number.isFinite(unidadesPorPresentacion) ||
+      unidadesPorPresentacion < 1 ||
+      !Number.isFinite(costoPorPresentacionUsd) ||
+      costoPorPresentacionUsd <= 0
+    ) {
+      return {
+        ok: false,
+        error: `Presentación, unidades y costo deben ser válidos para "${inv.nombre}".`,
+      };
     }
+
+    const cantidadBase = round3(cantidadPresentaciones * unidadesPorPresentacion);
+    const costoUnitarioUsd = Math.round((costoPorPresentacionUsd / unidadesPorPresentacion) * 10000) / 10000;
+    const subtotalLinea = round2(cantidadPresentaciones * costoPorPresentacionUsd);
+    const gravadoIva =
+      line.gravadoIva !== undefined ? Boolean(line.gravadoIva) : input.aplicaIva !== false;
+
+    const precioVentaUsd =
+      line.precioVentaUsd !== undefined && Number.isFinite(line.precioVentaUsd) && line.precioVentaUsd > 0
+        ? round2(line.precioVentaUsd)
+        : 0;
+    const porcentajeGanancia =
+      precioVentaUsd > 0 && costoUnitarioUsd > 0
+        ? round2(((precioVentaUsd - costoUnitarioUsd) / costoUnitarioUsd) * 100)
+        : Number.isFinite(line.porcentajeGanancia ?? 0)
+          ? round2(Number(line.porcentajeGanancia ?? 0))
+          : 0;
+
+    if (gravadoIva) {
+      subtotalGravadoUsd += subtotalLinea;
+    } else {
+      subtotalExentoUsd += subtotalLinea;
+    }
+
     resolvedItems.push({
       itemId: inv.id,
       nombre: inv.nombre,
       unidad: inv.unidad,
-      cantidad: cant,
-      costoUnitarioUsd: costo,
-      subtotalUsd: round2(cant * costo),
+      cantidad: cantidadBase,
+      costoUnitarioUsd,
+      subtotalUsd: subtotalLinea,
+      presentacion,
+      unidadesPorPresentacion,
+      cantidadPresentaciones,
+      costoPorPresentacionUsd,
+      precioVentaUsd,
+      porcentajeGanancia,
+      gravadoIva,
     });
   }
 
-  const subtotalUsd = round2(resolvedItems.reduce((s, it) => s + it.subtotalUsd, 0));
-  const ivaUsd = input.aplicaIva ? round2(subtotalUsd * 0.16) : 0;
+  subtotalGravadoUsd = round2(subtotalGravadoUsd);
+  subtotalExentoUsd = round2(subtotalExentoUsd);
+  const subtotalUsd = round2(subtotalGravadoUsd + subtotalExentoUsd);
+  const ivaUsd = round2(subtotalGravadoUsd * 0.16);
+  const aplicaIva = subtotalGravadoUsd > 0;
   const totalUsd = round2(subtotalUsd + ivaUsd);
   const tasa = input.tasaBcv > 0 ? input.tasaBcv : 1;
   const totalBs = round2(totalUsd * tasa);
@@ -1176,9 +1325,10 @@ export function registrarCompra(
   const codigo = `CMP-${101 + Number(countCompras?.total ?? 0)}`;
   const compraId = `cmp-${now}-${Math.random().toString(36).slice(2, 6)}`;
   const fechaISO = input.fechaISO.trim() || getCaracasDateOffsetISO(0);
+  const diasProv = Math.max(0, Math.floor(Number(prov.dias_credito ?? 0)));
   const vencISO =
     input.condicionPago === 'credito'
-      ? input.fechaVencimientoISO?.trim() || getCaracasDateOffsetISO(7)
+      ? input.fechaVencimientoISO?.trim() || addDaysToIsoDate(fechaISO, diasProv > 0 ? diasProv : 7)
       : undefined;
 
   const compra: Compra = {
@@ -1187,13 +1337,16 @@ export function registrarCompra(
     proveedorId: prov.id,
     proveedorNombre: prov.nombre,
     numeroFactura: input.numeroFactura.trim() || 'S/N',
+    numeroControl: input.numeroControl?.trim() || '',
     fechaISO,
     condicionPago: input.condicionPago,
     fechaVencimientoISO: vencISO,
     metodoPagoContado: input.condicionPago === 'contado' ? input.metodoPagoContado ?? 'pago_movil' : undefined,
     tasaBcv: tasa,
-    aplicaIva: input.aplicaIva,
+    aplicaIva,
     subtotalUsd,
+    subtotalGravadoUsd,
+    subtotalExentoUsd,
     ivaUsd,
     totalUsd,
     totalBs,
@@ -1207,16 +1360,18 @@ export function registrarCompra(
   try {
     db.prepare(`
       INSERT INTO compras (
-        id, codigo, proveedor_id, proveedor_nombre, numero_factura, fecha_iso,
+        id, codigo, proveedor_id, proveedor_nombre, numero_factura, numero_control, fecha_iso,
         condicion_pago, fecha_vencimiento_iso, metodo_pago_contado, tasa_bcv, aplica_iva,
-        subtotal_usd, iva_usd, total_usd, total_bs, notas, creado_por, creado_en
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        subtotal_usd, subtotal_gravado_usd, subtotal_exento_usd, iva_usd, total_usd, total_bs,
+        notas, creado_por, creado_en
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       compra.id,
       compra.codigo,
       compra.proveedorId,
       compra.proveedorNombre,
       compra.numeroFactura,
+      compra.numeroControl ?? '',
       compra.fechaISO,
       compra.condicionPago,
       compra.fechaVencimientoISO ?? null,
@@ -1224,6 +1379,8 @@ export function registrarCompra(
       compra.tasaBcv,
       compra.aplicaIva ? 1 : 0,
       compra.subtotalUsd,
+      compra.subtotalGravadoUsd ?? 0,
+      compra.subtotalExentoUsd ?? 0,
       compra.ivaUsd,
       compra.totalUsd,
       compra.totalBs,
@@ -1234,12 +1391,17 @@ export function registrarCompra(
 
     const insLine = db.prepare(`
       INSERT INTO compra_items (
-        compra_id, orden, item_id, nombre, unidad, cantidad, costo_unitario_usd, subtotal_usd
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        compra_id, orden, item_id, nombre, unidad, cantidad, costo_unitario_usd, subtotal_usd,
+        presentacion, unidades_por_presentacion, cantidad_presentaciones,
+        costo_presentacion_usd, precio_venta_usd, porcentaje_ganancia, gravado_iva
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     const getInvStock = db.prepare(`SELECT stock_actual FROM inventario_items WHERE id = ?`);
     const updInv = db.prepare(
       `UPDATE inventario_items SET stock_actual = ?, costo_unitario_usd = ?, actualizado_en = ? WHERE id = ?`
+    );
+    const updInvConPvp = db.prepare(
+      `UPDATE inventario_items SET stock_actual = ?, costo_unitario_usd = ?, precio_venta_usd = ?, actualizado_en = ? WHERE id = ?`
     );
     const insMov = db.prepare(`
       INSERT INTO inventario_movimientos (
@@ -1256,20 +1418,37 @@ export function registrarCompra(
         it.unidad,
         it.cantidad,
         it.costoUnitarioUsd,
-        it.subtotalUsd
+        it.subtotalUsd,
+        it.presentacion ?? 'unidad',
+        it.unidadesPorPresentacion ?? 1,
+        it.cantidadPresentaciones ?? it.cantidad,
+        it.costoPorPresentacionUsd ?? it.costoUnitarioUsd,
+        it.precioVentaUsd ?? 0,
+        it.porcentajeGanancia ?? 0,
+        it.gravadoIva !== false ? 1 : 0
       );
 
       const cur = getInvStock.get(it.itemId) as { stock_actual: number };
       const nextStock = round3((cur?.stock_actual ?? 0) + it.cantidad);
-      updInv.run(nextStock, it.costoUnitarioUsd, now, it.itemId);
+      if (it.precioVentaUsd && it.precioVentaUsd > 0) {
+        updInvConPvp.run(nextStock, round2(it.costoUnitarioUsd), round2(it.precioVentaUsd), now, it.itemId);
+      } else {
+        updInv.run(nextStock, round2(it.costoUnitarioUsd), now, it.itemId);
+      }
+
+      const presDesc =
+        it.presentacion && it.presentacion !== 'unidad'
+          ? ` (${it.cantidadPresentaciones} ${it.presentacion} × ${it.unidadesPorPresentacion})`
+          : '';
+      const ctrlDesc = compra.numeroControl ? ` · Ctrl. ${compra.numeroControl}` : '';
       insMov.run(
         `mov-${now}-${idx}-${Math.random().toString(36).slice(2, 5)}`,
         it.itemId,
         it.nombre,
         it.unidad,
         it.cantidad,
-        it.costoUnitarioUsd,
-        `Compra ${compra.codigo} (Doc. ${compra.numeroFactura})`,
+        round2(it.costoUnitarioUsd),
+        `Compra ${compra.codigo} (Doc. ${compra.numeroFactura}${ctrlDesc})${presDesc}`,
         actorNombre,
         now
       );
@@ -1296,7 +1475,7 @@ export function registrarCompra(
         `Compra ${compra.codigo} (${resolvedItems.length} producto${resolvedItems.length === 1 ? '' : 's'})`,
         compra.numeroFactura,
         compra.fechaISO,
-        compra.fechaVencimientoISO || getCaracasDateOffsetISO(7),
+        compra.fechaVencimientoISO || addDaysToIsoDate(compra.fechaISO, diasProv > 0 ? diasProv : 7),
         compra.tasaBcv,
         compra.totalUsd,
         compra.totalUsd,

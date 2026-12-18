@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  addDaysLocal,
   calcularRangoPeriodoB,
   calcularVariacionPct,
   ComprasComparativaPanel,
@@ -28,6 +29,7 @@ import {
   isCompraAnulada,
   isFechaEnRango,
   normalizeRango,
+  parseLocalISODate,
   PresetPeriodoB,
   ProveedorSelect,
   RangoFechas,
@@ -45,6 +47,7 @@ import type {
   InventarioItem,
   MetodoPagoErp,
   OrigenProductoInventario,
+  PresentacionCompra,
   TipoMovimientoInventario,
   UbicacionInventario,
   UnidadInventario,
@@ -75,6 +78,49 @@ const CATEGORIA_INV_LABELS: Record<CategoriaInventario, string> = {
   chocolates_golosinas: 'Chocolates y Galletas',
   otros: 'Otros Productos',
 };
+
+const PRESENTACION_OPTIONS: Array<{ value: PresentacionCompra; label: string; plural: string }> = [
+  { value: 'unidad', label: 'Unidad', plural: 'unidades' },
+  { value: 'caja', label: 'Caja', plural: 'cajas' },
+  { value: 'display', label: 'Display', plural: 'displays' },
+  { value: 'saco', label: 'Saco', plural: 'sacos' },
+  { value: 'bulto', label: 'Bulto', plural: 'bultos' },
+];
+
+const PRESENTACION_LABEL_MAP: Record<PresentacionCompra, string> = {
+  unidad: 'unidad',
+  caja: 'caja',
+  display: 'display',
+  saco: 'saco',
+  bulto: 'bulto',
+};
+
+interface CompraFormLine {
+  itemId: string;
+  presentacion: PresentacionCompra;
+  cantidadPresentaciones: string;
+  unidadesPorPresentacion: string;
+  costoPorPresentacionUsd: string;
+  costoUnitarioUsd: string;
+  precioVentaUsd: string;
+  porcentajeGanancia: string;
+  marginSource: 'pvp' | 'pct';
+  gravadoIva: boolean;
+}
+
+function formatNumInput(val: number, decimals = 2): string {
+  if (!Number.isFinite(val) || val <= 0) return '';
+  const fixed = val.toFixed(decimals);
+  return fixed.replace(/\.?0+$/, '');
+}
+
+function diffCalendarDaysLocal(targetISO: string, todayISO: string): number {
+  const a = parseLocalISODate(todayISO);
+  const b = parseLocalISODate(targetISO);
+  const utcA = Date.UTC(a.getFullYear(), a.getMonth(), a.getDate());
+  const utcB = Date.UTC(b.getFullYear(), b.getMonth(), b.getDate());
+  return Math.round((utcB - utcA) / 86400000);
+}
 
 const UNIDAD_LABELS: Record<UnidadInventario, string> = {
   und: 'und',
@@ -195,19 +241,31 @@ export function AdministracionView({
   const [provTelefono, setProvTelefono] = useState('');
   const [provContacto, setProvContacto] = useState('');
   const [provCat, setProvCat] = useState('Bebidas, Chocolates y Galletas');
+  const [provDiasCredito, setProvDiasCredito] = useState('0');
 
   // Modal Nueva Compra
   const [modalCompraAbierto, setModalCompraAbierto] = useState(false);
   const [cmpProveedorId, setCmpProveedorId] = useState('');
   const [cmpFactura, setCmpFactura] = useState('');
+  const [cmpNumeroControl, setCmpNumeroControl] = useState('');
   const [cmpFecha, setCmpFecha] = useState(hoyISO);
   const [cmpCondicion, setCmpCondicion] = useState<CondicionPagoCompra>('contado');
   const [cmpVencimiento, setCmpVencimiento] = useState(() => getFechaHoyISO(7));
   const [cmpMetodoContado, setCmpMetodoContado] = useState<MetodoPagoErp>('pago_movil');
-  const [cmpAplicaIva, setCmpAplicaIva] = useState(false);
   const [cmpNotas, setCmpNotas] = useState('');
-  const [cmpLines, setCmpLines] = useState<Array<{ itemId: string; cantidad: string; costoUnitarioUsd: string }>>([
-    { itemId: '', cantidad: '1', costoUnitarioUsd: '' },
+  const [cmpLines, setCmpLines] = useState<CompraFormLine[]>([
+    {
+      itemId: '',
+      presentacion: 'unidad',
+      cantidadPresentaciones: '1',
+      unidadesPorPresentacion: '1',
+      costoPorPresentacionUsd: '',
+      costoUnitarioUsd: '',
+      precioVentaUsd: '',
+      porcentajeGanancia: '',
+      marginSource: 'pvp',
+      gravadoIva: true,
+    },
   ]);
 
   // Modal Nueva CXP Manual
@@ -415,9 +473,28 @@ export function AdministracionView({
       (c) =>
         c.proveedorNombre.toLowerCase().includes(q) ||
         c.codigo.toLowerCase().includes(q) ||
-        c.numeroFactura.toLowerCase().includes(q)
+        c.numeroFactura.toLowerCase().includes(q) ||
+        (c.numeroControl ?? '').toLowerCase().includes(q)
     );
   }, [comprasPeriodoA, busquedaCompras]);
+
+  const alertasVencimientoCxp = useMemo(() => {
+    const pendientes = (erp?.cuentasPorPagar ?? []).filter(
+      (c) => c.estado !== 'pagada' && c.saldoPendienteUsd > 0 && c.fechaVencimientoISO
+    );
+    const items = pendientes
+      .map((c) => {
+        const diasRestantes = diffCalendarDaysLocal(c.fechaVencimientoISO, hoyISO);
+        return { cuenta: c, diasRestantes };
+      })
+      .filter((x) => x.diasRestantes <= 3)
+      .sort((a, b) => a.diasRestantes - b.diasRestantes);
+    const totalUsd = items.reduce((s, x) => s + x.cuenta.saldoPendienteUsd, 0);
+    const vencidas = items.filter((x) => x.diasRestantes < 0).length;
+    const hoy = items.filter((x) => x.diasRestantes === 0).length;
+    const proximas = items.filter((x) => x.diasRestantes > 0).length;
+    return { items, totalUsd, vencidas, hoy, proximas };
+  }, [erp, hoyISO]);
 
   const statsComprasA = useMemo(() => {
     const validas = comprasPeriodoA.filter((c) => !isCompraAnulada(c));
@@ -571,12 +648,14 @@ export function AdministracionView({
   // Handler Proveedor
   const handleGuardarProveedor = async (e: React.FormEvent) => {
     e.preventDefault();
+    const dias = Math.max(0, Math.min(365, Math.floor(Number(provDiasCredito) || 0)));
     const res = await postErp('/api/erp/proveedores', 'POST', {
       nombre: provNombre.trim(),
       rif: provRif.trim(),
       telefono: provTelefono.trim(),
       contacto: provContacto.trim(),
       categoriaPrincipal: provCat.trim(),
+      diasCredito: dias,
     });
     if (!res.ok) {
       setErrorMsg(res.error);
@@ -587,57 +666,134 @@ export function AdministracionView({
     setProvRif('');
     setProvTelefono('');
     setProvContacto('');
-    setSuccessMsg('Proveedor guardado en la base de datos.');
+    setProvDiasCredito('0');
+    setSuccessMsg(
+      dias > 0
+        ? `Proveedor guardado con ${dias} día${dias === 1 ? '' : 's'} de crédito.`
+        : 'Proveedor guardado en la base de datos.'
+    );
+  };
+
+  const buildLineaInicial = (item?: InventarioItem): CompraFormLine => {
+    const costo = item?.costoUnitarioUsd ?? 0;
+    const pvp = item?.precioVentaUsd ?? 0;
+    const pct = costo > 0 && pvp > 0 ? ((pvp - costo) / costo) * 100 : 0;
+    return {
+      itemId: item?.id ?? '',
+      presentacion: 'unidad',
+      cantidadPresentaciones: '1',
+      unidadesPorPresentacion: '1',
+      costoPorPresentacionUsd: costo > 0 ? formatNumInput(costo, 4) : '',
+      costoUnitarioUsd: costo > 0 ? formatNumInput(costo, 4) : '',
+      precioVentaUsd: pvp > 0 ? formatNumInput(pvp, 2) : '',
+      porcentajeGanancia: costo > 0 && pvp > 0 ? formatNumInput(pct, 2) : '',
+      marginSource: 'pvp',
+      gravadoIva: true,
+    };
   };
 
   // Handler Compra
   const abrirNuevaCompra = () => {
-    const primerProv = erp?.proveedores[0]?.id ?? '';
+    const primerProvObj = erp?.proveedores[0];
+    const primerProvId = primerProvObj?.id ?? '';
     const primerItem = inventarioParaCompras[0];
-    setCmpProveedorId(primerProv);
+    const dias = Math.max(0, primerProvObj?.diasCredito ?? 0);
+    setCmpProveedorId(primerProvId);
     setCmpFactura('');
+    setCmpNumeroControl('');
     setCmpFecha(hoyISO);
-    setCmpCondicion('contado');
-    setCmpVencimiento(getFechaHoyISO(7));
+    setCmpCondicion(dias > 0 ? 'credito' : 'contado');
+    setCmpVencimiento(addDaysLocal(hoyISO, dias > 0 ? dias : 7));
     setCmpMetodoContado('pago_movil');
-    setCmpAplicaIva(false);
     setCmpNotas('');
-    setCmpLines([
-      {
-        itemId: primerItem?.id ?? '',
-        cantidad: '1',
-        costoUnitarioUsd: primerItem ? String(primerItem.costoUnitarioUsd) : '',
-      },
-    ]);
+    setCmpLines([buildLineaInicial(primerItem)]);
     setModalCompraAbierto(true);
   };
 
-  const cmpSubtotalUsd = useMemo(() => {
-    return cmpLines.reduce((sum, l) => {
-      const q = Number(l.cantidad) || 0;
-      const c = Number(l.costoUnitarioUsd) || 0;
-      return sum + (q > 0 && c > 0 ? q * c : 0);
-    }, 0);
+  const cmpProveedorActual = useMemo(
+    () => (erp?.proveedores ?? []).find((p) => p.id === cmpProveedorId),
+    [erp, cmpProveedorId]
+  );
+
+  const handleSeleccionarProveedorCompra = (nextId: string) => {
+    setCmpProveedorId(nextId);
+    const prov = (erp?.proveedores ?? []).find((p) => p.id === nextId);
+    const dias = Math.max(0, prov?.diasCredito ?? 0);
+    if (dias > 0) {
+      setCmpCondicion('credito');
+      setCmpVencimiento(addDaysLocal(cmpFecha || hoyISO, dias));
+    } else {
+      setCmpCondicion('contado');
+    }
+  };
+
+  const handleCambiarFechaCompra = (nextFecha: string) => {
+    setCmpFecha(nextFecha);
+    const dias = Math.max(0, cmpProveedorActual?.diasCredito ?? 0);
+    if (nextFecha && dias > 0 && cmpCondicion === 'credito') {
+      setCmpVencimiento(addDaysLocal(nextFecha, dias));
+    }
+  };
+
+  const updateCmpLine = (idx: number, updater: (line: CompraFormLine) => CompraFormLine) => {
+    setCmpLines((prev) => prev.map((l, i) => (i === idx ? updater(l) : l)));
+  };
+
+  const cmpTotales = useMemo(() => {
+    let gravado = 0;
+    let exento = 0;
+    for (const l of cmpLines) {
+      const cantPres = Number(l.cantidadPresentaciones) || 0;
+      const costoPres = Number(l.costoPorPresentacionUsd) || 0;
+      const sub = cantPres > 0 && costoPres > 0 ? cantPres * costoPres : 0;
+      if (l.gravadoIva) {
+        gravado += sub;
+      } else {
+        exento += sub;
+      }
+    }
+    const subtotal = gravado + exento;
+    const iva = gravado * 0.16;
+    const total = subtotal + iva;
+    return { gravado, exento, subtotal, iva, total };
   }, [cmpLines]);
-  const cmpIvaUsd = cmpAplicaIva ? cmpSubtotalUsd * 0.16 : 0;
-  const cmpTotalUsd = cmpSubtotalUsd + cmpIvaUsd;
+
+  const cmpTotalUsd = cmpTotales.total;
 
   const handleGuardarCompra = async (e: React.FormEvent) => {
     e.preventDefault();
     const res = await postErp('/api/erp/compras', 'POST', {
       proveedorId: cmpProveedorId,
       numeroFactura: cmpFactura.trim(),
+      numeroControl: cmpNumeroControl.trim(),
       fechaISO: cmpFecha,
       condicionPago: cmpCondicion,
       fechaVencimientoISO: cmpCondicion === 'credito' ? cmpVencimiento : undefined,
       metodoPagoContado: cmpCondicion === 'contado' ? cmpMetodoContado : undefined,
-      aplicaIva: cmpAplicaIva,
+      aplicaIva: cmpTotales.gravado > 0,
       notas: cmpNotas.trim(),
-      items: cmpLines.map((l) => ({
-        itemId: l.itemId,
-        cantidad: Number(l.cantidad),
-        costoUnitarioUsd: Number(l.costoUnitarioUsd),
-      })),
+      items: cmpLines.map((l) => {
+        const unidPorPres =
+          l.presentacion === 'unidad'
+            ? 1
+            : Math.max(1, Number(l.unidadesPorPresentacion) || 1);
+        const cantPres = Number(l.cantidadPresentaciones) || 0;
+        const costoPres = Number(l.costoPorPresentacionUsd) || 0;
+        const costoUnit =
+          Number(l.costoUnitarioUsd) || (unidPorPres > 0 ? costoPres / unidPorPres : 0);
+        return {
+          itemId: l.itemId,
+          presentacion: l.presentacion,
+          unidadesPorPresentacion: unidPorPres,
+          cantidadPresentaciones: cantPres,
+          cantidad: cantPres * unidPorPres,
+          costoPorPresentacionUsd: costoPres,
+          costoUnitarioUsd: costoUnit,
+          precioVentaUsd: Number(l.precioVentaUsd) || 0,
+          porcentajeGanancia: Number(l.porcentajeGanancia) || 0,
+          gravadoIva: l.gravadoIva,
+        };
+      }),
     });
     if (!res.ok) {
       setErrorMsg(res.error);
@@ -646,7 +802,7 @@ export function AdministracionView({
     setModalCompraAbierto(false);
     setSuccessMsg(
       cmpCondicion === 'credito'
-        ? 'Compra registrada: stock actualizado en Inventario y deuda generada en CXP.'
+        ? `Compra registrada: stock actualizado y aviso de vencimiento creado (${cmpVencimiento}).`
         : 'Compra de contado registrada y stock sumado al Inventario.'
     );
   };
@@ -1387,6 +1543,78 @@ export function AdministracionView({
             {/* ================= SECCIÓN: COMPRAS ================= */}
             {section === 'compras' && (
               <section className="space-y-4">
+                {alertasVencimientoCxp.items.length > 0 && (
+                  <div
+                    role="alert"
+                    className={`rounded-2xl border p-4 flex flex-wrap items-start justify-between gap-3 ${
+                      alertasVencimientoCxp.vencidas > 0 || alertasVencimientoCxp.hoy > 0
+                        ? 'bg-[#CE1408]/8 dark:bg-[#CE1408]/15 border-[#CE1408]/35 dark:border-[#CE1408]/45'
+                        : 'bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700/60'
+                    }`}
+                  >
+                    <div className="flex items-start gap-3 min-w-0 flex-1">
+                      <AlertTriangle
+                        className={`w-5 h-5 shrink-0 mt-0.5 ${
+                          alertasVencimientoCxp.vencidas > 0 || alertasVencimientoCxp.hoy > 0
+                            ? 'text-[#CE1408] dark:text-[#FCA5A5]'
+                            : 'text-amber-700 dark:text-amber-400'
+                        }`}
+                      />
+                      <div className="space-y-1 min-w-0">
+                        <p
+                          className={`text-xs font-bold ${
+                            alertasVencimientoCxp.vencidas > 0 || alertasVencimientoCxp.hoy > 0
+                              ? 'text-[#CE1408] dark:text-[#FCA5A5]'
+                              : 'text-amber-900 dark:text-amber-200'
+                          }`}
+                        >
+                          Aviso de vencimiento de crédito con proveedores:{' '}
+                          {alertasVencimientoCxp.vencidas > 0
+                            ? `${alertasVencimientoCxp.vencidas} vencida(s)`
+                            : ''}
+                          {alertasVencimientoCxp.vencidas > 0 &&
+                          (alertasVencimientoCxp.hoy > 0 || alertasVencimientoCxp.proximas > 0)
+                            ? ' · '
+                            : ''}
+                          {alertasVencimientoCxp.hoy > 0
+                            ? `${alertasVencimientoCxp.hoy} vence(n) hoy`
+                            : ''}
+                          {alertasVencimientoCxp.hoy > 0 && alertasVencimientoCxp.proximas > 0
+                            ? ' · '
+                            : ''}
+                          {alertasVencimientoCxp.proximas > 0
+                            ? `${alertasVencimientoCxp.proximas} próxima(s) a vencer (≤ 3 días)`
+                            : ''}{' '}
+                          — Saldo: {formatUsd(alertasVencimientoCxp.totalUsd)}
+                        </p>
+                        <ul className="text-[11px] text-[#6B453A] dark:text-[#D8C3B0] space-y-0.5">
+                          {alertasVencimientoCxp.items.slice(0, 3).map(({ cuenta, diasRestantes }) => (
+                            <li key={cuenta.id} className="font-mono-tabular truncate">
+                              <strong className="font-sans text-[#2A1A15] dark:text-[#F8F1E6]">
+                                {cuenta.proveedorNombre}
+                              </strong>{' '}
+                              ({cuenta.numeroDocumento || cuenta.codigo}) —{' '}
+                              {formatUsd(cuenta.saldoPendienteUsd)} ·{' '}
+                              {diasRestantes < 0
+                                ? `Vencida hace ${Math.abs(diasRestantes)} día${Math.abs(diasRestantes) === 1 ? '' : 's'}`
+                                : diasRestantes === 0
+                                  ? 'Vence hoy'
+                                  : `Vence en ${diasRestantes} día${diasRestantes === 1 ? '' : 's'} (${cuenta.fechaVencimientoISO})`}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('/cuentas')}
+                      className="px-3 py-1.5 rounded-xl bg-[#CE5A11] text-white text-xs font-semibold hover:bg-[#B24B0C] whitespace-nowrap cursor-pointer"
+                    >
+                      Ver Cuentas por Pagar
+                    </button>
+                  </div>
+                )}
+
                 <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-4 space-y-3.5">
                   {/* Fila 1: Búsqueda, Proveedor, Condición y Toggle de Comparativa */}
                   <div className="flex flex-wrap items-center gap-2.5">
@@ -1654,7 +1882,12 @@ export function AdministracionView({
                                     </p>
                                   </td>
                                   <td className="py-3 px-4 font-mono-tabular text-[#6B453A] dark:text-[#D8C3B0]">
-                                    {c.numeroFactura}
+                                    <span className="block">{c.numeroFactura}</span>
+                                    {c.numeroControl && (
+                                      <span className="block text-[10px] text-[#8E6D61] dark:text-[#A78D80]">
+                                        Ctrl. {c.numeroControl}
+                                      </span>
+                                    )}
                                   </td>
                                   <td className="py-3 px-4 whitespace-nowrap">
                                     {anulada ? (
@@ -1709,27 +1942,50 @@ export function AdministracionView({
                                           Productos ingresados al inventario (Tasa BCV aplicada:{' '}
                                           {formatTasaBcv(c.tasaBcv)}):
                                         </p>
-                                        <ul className="space-y-1">
-                                          {c.items.map((it, idx) => (
-                                            <li
-                                              key={`${c.id}-it-${idx}`}
-                                              className="flex justify-between font-mono-tabular text-[#6B453A] dark:text-[#D8C3B0]"
-                                            >
-                                              <span>
-                                                {it.cantidad} {it.unidad} × {it.nombre} (
-                                                {formatUsd(it.costoUnitarioUsd)} c/u)
-                                              </span>
-                                              <span className="font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">
-                                                {formatUsd(it.subtotalUsd)}
-                                              </span>
-                                            </li>
-                                          ))}
+                                        <ul className="space-y-1.5">
+                                          {c.items.map((it, idx) => {
+                                            const pres = it.presentacion ?? 'unidad';
+                                            const cantPres = it.cantidadPresentaciones ?? it.cantidad;
+                                            const unidPorPres = it.unidadesPorPresentacion ?? 1;
+                                            const costoPres = it.costoPorPresentacionUsd ?? it.costoUnitarioUsd;
+                                            return (
+                                              <li
+                                                key={`${c.id}-it-${idx}`}
+                                                className="flex flex-wrap justify-between gap-2 font-mono-tabular text-[#6B453A] dark:text-[#D8C3B0]"
+                                              >
+                                                <span>
+                                                  {cantPres} {pres}
+                                                  {pres !== 'unidad' ? ` (×${unidPorPres} = ${it.cantidad} ${it.unidad})` : ` ${it.unidad}`}
+                                                  {' · '}
+                                                  <span className="font-sans font-medium text-[#2A1A15] dark:text-[#F8F1E6]">
+                                                    {it.nombre}
+                                                  </span>{' '}
+                                                  · Pres: {formatUsd(costoPres)} · Und: {formatUsd(it.costoUnitarioUsd)}
+                                                  {it.precioVentaUsd && it.precioVentaUsd > 0
+                                                    ? ` · PVP: ${formatUsd(it.precioVentaUsd)} (${(it.porcentajeGanancia ?? 0).toFixed(1)}%)`
+                                                    : ''}
+                                                  <span
+                                                    className={`ml-2 text-[10px] font-sans font-semibold px-1.5 py-0.5 rounded ${
+                                                      it.gravadoIva === false
+                                                        ? 'bg-[#E5D8C8]/60 dark:bg-[#432D26] text-[#6B453A] dark:text-[#D8C3B0]'
+                                                        : 'bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300'
+                                                    }`}
+                                                  >
+                                                    {it.gravadoIva === false ? 'Exento' : 'Gravado 16%'}
+                                                  </span>
+                                                </span>
+                                                <span className="font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">
+                                                  {formatUsd(it.subtotalUsd)}
+                                                </span>
+                                              </li>
+                                            );
+                                          })}
                                         </ul>
-                                        {c.aplicaIva && (
-                                          <p className="text-[11px] text-[#6B453A] dark:text-[#D8C3B0] font-mono-tabular">
-                                            IVA 16%: {formatUsd(c.ivaUsd)}
-                                          </p>
-                                        )}
+                                        <div className="flex flex-wrap gap-4 pt-1 border-t border-[#E5D8C8]/60 dark:border-[#432D26]/60 text-[11px] text-[#6B453A] dark:text-[#D8C3B0] font-mono-tabular">
+                                          <span>Gravado: {formatUsd(c.subtotalGravadoUsd ?? (c.aplicaIva ? c.subtotalUsd : 0))}</span>
+                                          <span>Exento: {formatUsd(c.subtotalExentoUsd ?? (c.aplicaIva ? 0 : c.subtotalUsd))}</span>
+                                          <span>IVA 16%: {formatUsd(c.ivaUsd)}</span>
+                                        </div>
                                         {c.notas && (
                                           <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
                                             Nota: {c.notas}
@@ -2479,6 +2735,26 @@ export function AdministracionView({
                   />
                 </div>
               </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                  Días de crédito
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  max="365"
+                  step="1"
+                  value={provDiasCredito}
+                  onChange={(e) => setProvDiasCredito(e.target.value)}
+                  placeholder="0"
+                  className="w-full font-mono-tabular text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                />
+                <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80] mt-1">
+                  {Number(provDiasCredito) > 0
+                    ? `Las compras a este proveedor sugerirán crédito a ${Math.floor(Number(provDiasCredito))} día(s) y emitirán aviso de vencimiento.`
+                    : 'Usa 0 para proveedores de contado. Si es mayor a 0, el sistema emitirá avisos de vencimiento.'}
+                </p>
+              </div>
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
@@ -2502,28 +2778,28 @@ export function AdministracionView({
 
       {/* ================= MODAL: REGISTRAR COMPRA ================= */}
       {modalCompraAbierto && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl max-w-6xl w-full max-h-[92vh] flex flex-col overflow-hidden">
             <div className="px-6 py-4 border-b border-[#E5D8C8] dark:border-[#432D26] flex items-center justify-between">
               <div>
                 <h2 className="text-base font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
                   Registrar Compra a Proveedor
                 </h2>
                 <p className="text-xs text-[#6B453A] dark:text-[#D8C3B0]">
-                  Suma existencias al inventario y genera CXP si es a crédito
+                  Suma existencias al inventario según presentación, actualiza costos/PVP y genera CXP si es a crédito
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setModalCompraAbierto(false)}
-                className="w-9 h-9 flex items-center justify-center rounded-xl text-[#6B453A] dark:text-[#D8C3B0] hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B]"
+                className="w-9 h-9 flex items-center justify-center rounded-xl text-[#6B453A] dark:text-[#D8C3B0] hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleGuardarCompra} className="p-6 overflow-y-auto space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <form onSubmit={handleGuardarCompra} className="p-5 sm:p-6 overflow-y-auto space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                 <div className="sm:col-span-2">
                   <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                     Proveedor
@@ -2531,13 +2807,14 @@ export function AdministracionView({
                   <select
                     required
                     value={cmpProveedorId}
-                    onChange={(e) => setCmpProveedorId(e.target.value)}
+                    onChange={(e) => handleSeleccionarProveedorCompra(e.target.value)}
                     className="w-full text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
                   >
                     <option value="">Selecciona proveedor...</option>
                     {(erp?.proveedores ?? []).map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.nombre} ({p.rif || 'Sin RIF'})
+                        {p.diasCredito && p.diasCredito > 0 ? ` · ${p.diasCredito}d crédito` : ' · Contado'}
                       </option>
                     ))}
                   </select>
@@ -2554,6 +2831,18 @@ export function AdministracionView({
                     className="w-full font-mono-tabular text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
                   />
                 </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                    Número de Control
+                  </label>
+                  <input
+                    type="text"
+                    value={cmpNumeroControl}
+                    onChange={(e) => setCmpNumeroControl(e.target.value)}
+                    placeholder="Ej: 00-00123456"
+                    className="w-full font-mono-tabular text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -2564,7 +2853,7 @@ export function AdministracionView({
                   <input
                     type="date"
                     value={cmpFecha}
-                    onChange={(e) => setCmpFecha(e.target.value)}
+                    onChange={(e) => handleCambiarFechaCompra(e.target.value)}
                     className="w-full font-mono-tabular text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
                   />
                 </div>
@@ -2574,7 +2863,14 @@ export function AdministracionView({
                   </label>
                   <select
                     value={cmpCondicion}
-                    onChange={(e) => setCmpCondicion(e.target.value as CondicionPagoCompra)}
+                    onChange={(e) => {
+                      const next = e.target.value as CondicionPagoCompra;
+                      setCmpCondicion(next);
+                      if (next === 'credito') {
+                        const dias = Math.max(0, cmpProveedorActual?.diasCredito ?? 0);
+                        setCmpVencimiento(addDaysLocal(cmpFecha || hoyISO, dias > 0 ? dias : 7));
+                      }
+                    }}
                     className="w-full text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
                   >
                     <option value="contado">Contado</option>
@@ -2613,118 +2909,461 @@ export function AdministracionView({
                 )}
               </div>
 
+              {(cmpProveedorActual?.diasCredito ?? 0) > 0 && (
+                <div className="rounded-xl border border-amber-300/80 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/30 px-3.5 py-2.5 flex items-center gap-2.5 text-xs text-amber-900 dark:text-amber-200">
+                  <Clock className="w-4 h-4 shrink-0 text-amber-700 dark:text-amber-400" />
+                  <span>
+                    Aviso de crédito: <strong>{cmpProveedorActual?.nombre}</strong> otorga{' '}
+                    <strong>{cmpProveedorActual?.diasCredito} día(s)</strong> de crédito.
+                    {cmpCondicion === 'credito'
+                      ? ` Esta factura vencerá el ${cmpVencimiento} y se emitirá alerta automática antes del vencimiento.`
+                      : ' Puedes cambiar la condición a Crédito para registrar la fecha de vencimiento.'}
+                  </span>
+                </div>
+              )}
+
               {/* Líneas de compra */}
-              <div className="space-y-2 pt-2 border-t border-[#E5D8C8] dark:border-[#432D26]">
+              <div className="space-y-3 pt-2 border-t border-[#E5D8C8] dark:border-[#432D26]">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#2A1A15] dark:text-[#F8F1E6]">Productos comprados</span>
+                  <span className="text-xs font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+                    Productos comprados
+                  </span>
                   <button
                     type="button"
                     onClick={() =>
-                      setCmpLines((prev) => [
-                        ...prev,
-                        {
-                          itemId: inventarioParaCompras[0]?.id ?? '',
-                          cantidad: '1',
-                          costoUnitarioUsd: '',
-                        },
-                      ])
+                      setCmpLines((prev) => [...prev, buildLineaInicial(inventarioParaCompras[0])])
                     }
-                    className="text-xs font-semibold text-[#CE5A11] dark:text-[#E5BE73] hover:underline inline-flex items-center gap-1"
+                    className="text-xs font-semibold text-[#CE5A11] dark:text-[#E5BE73] hover:underline inline-flex items-center gap-1 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Agregar línea</span>
                   </button>
                 </div>
 
-                {cmpLines.map((line, idx) => (
-                  <div key={idx} className="grid grid-cols-12 gap-2 items-center">
-                    <select
-                      value={line.itemId}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        const found = erp?.inventario.find((i) => i.id === val);
-                        setCmpLines((prev) =>
-                          prev.map((l, i) =>
-                            i === idx
-                              ? {
+                <div className="space-y-2.5">
+                  {cmpLines.map((line, idx) => {
+                    const presLabel = PRESENTACION_LABEL_MAP[line.presentacion];
+                    const unidPorPres =
+                      line.presentacion === 'unidad'
+                        ? 1
+                        : Math.max(1, Number(line.unidadesPorPresentacion) || 1);
+                    const cantPres = Number(line.cantidadPresentaciones) || 0;
+                    const costoPres = Number(line.costoPorPresentacionUsd) || 0;
+                    const totalUnidades = cantPres * unidPorPres;
+                    const subtotalLinea = cantPres > 0 && costoPres > 0 ? cantPres * costoPres : 0;
+
+                    return (
+                      <div
+                        key={idx}
+                        className="rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2]/70 dark:bg-[#1B120F] p-3 space-y-2.5"
+                      >
+                        {/* Encabezado de línea: Descripción / Producto + Eliminar */}
+                        <div className="flex items-end gap-2">
+                          <div className="flex-1">
+                            <label className="block text-[10px] font-semibold uppercase tracking-wide text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                              Producto / Descripción ({idx + 1})
+                            </label>
+                            <select
+                              required
+                              value={line.itemId}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                const found = erp?.inventario.find((i) => i.id === val);
+                                updateCmpLine(idx, (l) => {
+                                  const unid =
+                                    l.presentacion === 'unidad'
+                                      ? 1
+                                      : Math.max(1, Number(l.unidadesPorPresentacion) || 1);
+                                  const costoUnit = found?.costoUnitarioUsd ?? 0;
+                                  const pvp = found?.precioVentaUsd ?? 0;
+                                  const pct =
+                                    costoUnit > 0 && pvp > 0
+                                      ? ((pvp - costoUnit) / costoUnit) * 100
+                                      : 0;
+                                  return {
+                                    ...l,
+                                    itemId: val,
+                                    costoUnitarioUsd: costoUnit > 0 ? formatNumInput(costoUnit, 4) : '',
+                                    costoPorPresentacionUsd:
+                                      costoUnit > 0 ? formatNumInput(costoUnit * unid, 4) : '',
+                                    precioVentaUsd: pvp > 0 ? formatNumInput(pvp, 2) : '',
+                                    porcentajeGanancia:
+                                      costoUnit > 0 && pvp > 0 ? formatNumInput(pct, 2) : '',
+                                    marginSource: 'pvp',
+                                  };
+                                });
+                              }}
+                              className="w-full text-xs px-2.5 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-white dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
+                            >
+                              <option value="">Selecciona producto...</option>
+                              {inventarioParaCompras.map((it) => (
+                                <option key={it.id} value={it.id}>
+                                  {it.nombre} ({it.unidad} · {ORIGEN_LABELS[it.origen]})
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={cmpLines.length <= 1}
+                            onClick={() =>
+                              setCmpLines((prev) => prev.filter((_, i) => i !== idx))
+                            }
+                            className="h-[34px] w-[34px] shrink-0 flex items-center justify-center rounded-xl border border-[#E5D8C8] dark:border-[#432D26] text-[#CE1408] dark:text-[#FCA5A5] hover:bg-[#CE1408]/10 disabled:opacity-30 cursor-pointer"
+                            aria-label="Quitar línea"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+
+                        {/* Campos en el orden exacto: Presentación -> Cant & Unidades por {pres} -> Costo x {pres} -> Costo x unidad -> PVP / % -> IVA -> Subtotal */}
+                        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-12 gap-2 items-start">
+                          {/* Presentación */}
+                          <div className="lg:col-span-2">
+                            <label className="block text-[10px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                              Presentación
+                            </label>
+                            <select
+                              value={line.presentacion}
+                              onChange={(e) => {
+                                const nextPres = e.target.value as PresentacionCompra;
+                                updateCmpLine(idx, (l) => {
+                                  const nextUnidNum =
+                                    nextPres === 'unidad'
+                                      ? 1
+                                      : Math.max(1, Number(l.unidadesPorPresentacion) || 1);
+                                  const costoUnit = Number(l.costoUnitarioUsd) || 0;
+                                  const costoPres = costoUnit > 0 ? costoUnit * nextUnidNum : Number(l.costoPorPresentacionUsd) || 0;
+                                  return {
+                                    ...l,
+                                    presentacion: nextPres,
+                                    unidadesPorPresentacion: nextPres === 'unidad' ? '1' : String(nextUnidNum),
+                                    costoPorPresentacionUsd: costoPres > 0 ? formatNumInput(costoPres, 4) : l.costoPorPresentacionUsd,
+                                  };
+                                });
+                              }}
+                              className="w-full text-xs px-2 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-white dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                            >
+                              {PRESENTACION_OPTIONS.map((opt) => (
+                                <option key={opt.value} value={opt.value}>
+                                  {opt.label}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          {/* Cantidad + Unidades por {presentación} */}
+                          <div className="lg:col-span-1">
+                            <label className="block text-[10px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                              Cant.
+                            </label>
+                            <input
+                              type="number"
+                              step="0.01"
+                              min="0.01"
+                              required
+                              value={line.cantidadPresentaciones}
+                              onChange={(e) =>
+                                updateCmpLine(idx, (l) => ({
                                   ...l,
-                                  itemId: val,
-                                  costoUnitarioUsd: found
-                                    ? String(found.costoUnitarioUsd)
-                                    : l.costoUnitarioUsd,
+                                  cantidadPresentaciones: e.target.value,
+                                }))
+                              }
+                              placeholder="1"
+                              className="w-full font-mono-tabular text-xs px-2 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-white dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                            />
+                          </div>
+
+                          <div className="lg:col-span-2">
+                            <label className="block text-[10px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1 truncate">
+                              Unidades por {presLabel}
+                            </label>
+                            <input
+                              type="number"
+                              step="1"
+                              min="1"
+                              required
+                              disabled={line.presentacion === 'unidad'}
+                              value={line.presentacion === 'unidad' ? '1' : line.unidadesPorPresentacion}
+                              onChange={(e) => {
+                                const raw = e.target.value;
+                                updateCmpLine(idx, (l) => {
+                                  const nextUnid = Math.max(1, Number(raw) || 1);
+                                  const costoPres = Number(l.costoPorPresentacionUsd) || 0;
+                                  const nextCostoUnit = costoPres > 0 ? costoPres / nextUnid : 0;
+                                  const nextLine: CompraFormLine = {
+                                    ...l,
+                                    unidadesPorPresentacion: raw,
+                                    costoUnitarioUsd:
+                                      costoPres > 0 ? formatNumInput(nextCostoUnit, 4) : l.costoUnitarioUsd,
+                                  };
+                                  if (nextCostoUnit > 0) {
+                                    if (l.marginSource === 'pct' && l.porcentajeGanancia !== '') {
+                                      const pct = Number(l.porcentajeGanancia) || 0;
+                                      nextLine.precioVentaUsd = formatNumInput(
+                                        nextCostoUnit * (1 + pct / 100),
+                                        2
+                                      );
+                                    } else if (l.precioVentaUsd !== '') {
+                                      const pvp = Number(l.precioVentaUsd) || 0;
+                                      nextLine.porcentajeGanancia = formatNumInput(
+                                        ((pvp - nextCostoUnit) / nextCostoUnit) * 100,
+                                        2
+                                      );
+                                    }
+                                  }
+                                  return nextLine;
+                                });
+                              }}
+                              className="w-full font-mono-tabular text-xs px-2 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-white dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] disabled:opacity-60"
+                            />
+                          </div>
+
+                          {/* Costo por presentación */}
+                          <div className="lg:col-span-2">
+                            <label className="block text-[10px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1 truncate">
+                              Costo por {presLabel} ($)
+                            </label>
+                            <input
+                              type="number"
+                              step="0.0001"
+                              min="0.0001"
+                              required
+                              placeholder="0.00"
+                              value={line.costoPorPresentacionUsd}
+                              onChange={(e) => {
+                                const raw = e.target.value;
+                                updateCmpLine(idx, (l) => {
+                                  const unid =
+                                    l.presentacion === 'unidad'
+                                      ? 1
+                                      : Math.max(1, Number(l.unidadesPorPresentacion) || 1);
+                                  const costoPresNum = Number(raw) || 0;
+                                  const nextCostoUnit = costoPresNum > 0 ? costoPresNum / unid : 0;
+                                  const nextLine: CompraFormLine = {
+                                    ...l,
+                                    costoPorPresentacionUsd: raw,
+                                    costoUnitarioUsd:
+                                      costoPresNum > 0 ? formatNumInput(nextCostoUnit, 4) : '',
+                                  };
+                                  if (nextCostoUnit > 0) {
+                                    if (l.marginSource === 'pct' && l.porcentajeGanancia !== '') {
+                                      const pct = Number(l.porcentajeGanancia) || 0;
+                                      nextLine.precioVentaUsd = formatNumInput(
+                                        nextCostoUnit * (1 + pct / 100),
+                                        2
+                                      );
+                                    } else if (l.precioVentaUsd !== '') {
+                                      const pvp = Number(l.precioVentaUsd) || 0;
+                                      nextLine.porcentajeGanancia = formatNumInput(
+                                        ((pvp - nextCostoUnit) / nextCostoUnit) * 100,
+                                        2
+                                      );
+                                    }
+                                  }
+                                  return nextLine;
+                                });
+                              }}
+                              className="w-full font-mono-tabular text-xs px-2 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-white dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                            />
+                          </div>
+
+                          {/* Costo por unidad */}
+                          <div className="lg:col-span-1">
+                            <label className="block text-[10px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1 truncate">
+                              Costo und. ($)
+                            </label>
+                            <input
+                              type="number"
+                              step="0.0001"
+                              min="0.0001"
+                              placeholder="0.00"
+                              value={line.costoUnitarioUsd}
+                              onChange={(e) => {
+                                const raw = e.target.value;
+                                updateCmpLine(idx, (l) => {
+                                  const unid =
+                                    l.presentacion === 'unidad'
+                                      ? 1
+                                      : Math.max(1, Number(l.unidadesPorPresentacion) || 1);
+                                  const costoUnitNum = Number(raw) || 0;
+                                  const nextLine: CompraFormLine = {
+                                    ...l,
+                                    costoUnitarioUsd: raw,
+                                    costoPorPresentacionUsd:
+                                      costoUnitNum > 0 ? formatNumInput(costoUnitNum * unid, 4) : '',
+                                  };
+                                  if (costoUnitNum > 0) {
+                                    if (l.marginSource === 'pct' && l.porcentajeGanancia !== '') {
+                                      const pct = Number(l.porcentajeGanancia) || 0;
+                                      nextLine.precioVentaUsd = formatNumInput(
+                                        costoUnitNum * (1 + pct / 100),
+                                        2
+                                      );
+                                    } else if (l.precioVentaUsd !== '') {
+                                      const pvp = Number(l.precioVentaUsd) || 0;
+                                      nextLine.porcentajeGanancia = formatNumInput(
+                                        ((pvp - costoUnitNum) / costoUnitNum) * 100,
+                                        2
+                                      );
+                                    }
+                                  }
+                                  return nextLine;
+                                });
+                              }}
+                              className="w-full font-mono-tabular text-xs px-2 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-white dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                            />
+                          </div>
+
+                          {/* Precio de venta y debajo % ganancia (bidireccional) */}
+                          <div className="lg:col-span-2 space-y-1.5">
+                            <div>
+                              <label className="block text-[10px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1 truncate">
+                                Precio de venta ($)
+                              </label>
+                              <input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                placeholder="0.00"
+                                value={line.precioVentaUsd}
+                                onChange={(e) => {
+                                  const raw = e.target.value;
+                                  updateCmpLine(idx, (l) => {
+                                    const pvpNum = Number(raw);
+                                    const costoUnit = Number(l.costoUnitarioUsd) || 0;
+                                    const nextPct =
+                                      raw !== '' && Number.isFinite(pvpNum) && costoUnit > 0
+                                        ? formatNumInput(((pvpNum - costoUnit) / costoUnit) * 100, 2)
+                                        : '';
+                                    return {
+                                      ...l,
+                                      precioVentaUsd: raw,
+                                      porcentajeGanancia: nextPct,
+                                      marginSource: 'pvp',
+                                    };
+                                  });
+                                }}
+                                className="w-full font-mono-tabular text-xs px-2 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-white dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                              />
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-[10px] font-semibold text-[#8E6D61] dark:text-[#A78D80] whitespace-nowrap">
+                                % Aplicado
+                              </span>
+                              <input
+                                type="number"
+                                step="0.1"
+                                placeholder="0"
+                                value={line.porcentajeGanancia}
+                                onChange={(e) => {
+                                  const raw = e.target.value;
+                                  updateCmpLine(idx, (l) => {
+                                    const pctNum = Number(raw);
+                                    const costoUnit = Number(l.costoUnitarioUsd) || 0;
+                                    const nextPvp =
+                                      raw !== '' && Number.isFinite(pctNum) && costoUnit > 0
+                                        ? formatNumInput(costoUnit * (1 + pctNum / 100), 2)
+                                        : l.precioVentaUsd;
+                                    return {
+                                      ...l,
+                                      porcentajeGanancia: raw,
+                                      precioVentaUsd: nextPvp,
+                                      marginSource: 'pct',
+                                    };
+                                  });
+                                }}
+                                className="w-full font-mono-tabular text-[11px] px-2 py-1 rounded-lg border border-[#E5D8C8] dark:border-[#432D26] bg-white dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                              />
+                            </div>
+                          </div>
+
+                          {/* Casilla Gravado con IVA / Exento (gravado por defecto) */}
+                          <div className="lg:col-span-1 flex flex-col items-start lg:items-center pt-1">
+                            <span className="block text-[10px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1.5">
+                              IVA 16%
+                            </span>
+                            <label className="inline-flex items-center gap-1.5 cursor-pointer text-[11px] text-[#2A1A15] dark:text-[#F8F1E6]">
+                              <input
+                                type="checkbox"
+                                checked={line.gravadoIva}
+                                onChange={(e) =>
+                                  updateCmpLine(idx, (l) => ({
+                                    ...l,
+                                    gravadoIva: e.target.checked,
+                                  }))
                                 }
-                              : l
-                          )
-                        );
-                      }}
-                      className="col-span-6 text-xs px-2.5 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
-                    >
-                      <option value="">Selecciona producto...</option>
-                      {inventarioParaCompras.map((it) => (
-                        <option key={it.id} value={it.id}>
-                          {it.nombre} ({it.unidad} · {ORIGEN_LABELS[it.origen]})
-                        </option>
-                      ))}
-                    </select>
+                                className="w-4 h-4 rounded border-[#E5D8C8] dark:border-[#432D26] accent-[#CE5A11]"
+                              />
+                              <span className="lg:hidden">
+                                {line.gravadoIva ? 'Gravado' : 'Exento'}
+                              </span>
+                            </label>
+                            <span className="hidden lg:block text-[10px] mt-1 font-medium text-[#8E6D61] dark:text-[#A78D80]">
+                              {line.gravadoIva ? 'Gravado' : 'Exento'}
+                            </span>
+                          </div>
 
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0.01"
-                      placeholder="Cant."
-                      value={line.cantidad}
-                      onChange={(e) =>
-                        setCmpLines((prev) =>
-                          prev.map((l, i) => (i === idx ? { ...l, cantidad: e.target.value } : l))
-                        )
-                      }
-                      className="col-span-2 font-mono-tabular text-xs px-2.5 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
-                    />
-
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0.01"
-                      placeholder="Costo $"
-                      value={line.costoUnitarioUsd}
-                      onChange={(e) =>
-                        setCmpLines((prev) =>
-                          prev.map((l, i) =>
-                            i === idx ? { ...l, costoUnitarioUsd: e.target.value } : l
-                          )
-                        )
-                      }
-                      className="col-span-3 font-mono-tabular text-xs px-2.5 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
-                    />
-
-                    <button
-                      type="button"
-                      disabled={cmpLines.length <= 1}
-                      onClick={() =>
-                        setCmpLines((prev) => prev.filter((_, i) => i !== idx))
-                      }
-                      className="col-span-1 flex justify-center text-[#CE1408] dark:text-[#FCA5A5] disabled:opacity-30 cursor-pointer"
-                      aria-label="Quitar línea"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                ))}
+                          {/* Subtotal al final */}
+                          <div className="lg:col-span-1 text-left lg:text-right pt-0.5">
+                            <span className="block text-[10px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                              Subtotal
+                            </span>
+                            <p className="font-mono-tabular text-xs font-bold text-[#2A1A15] dark:text-[#F8F1E6] py-1.5">
+                              {formatUsd(subtotalLinea)}
+                            </p>
+                            {totalUnidades > 0 && (
+                              <span className="block text-[10px] font-mono-tabular text-[#8E6D61] dark:text-[#A78D80]">
+                                +{totalUnidades} und.
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#E5D8C8] dark:border-[#432D26]">
-                <label className="inline-flex items-center gap-2 text-xs text-[#6B453A] dark:text-[#D8C3B0] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={cmpAplicaIva}
-                    onChange={(e) => setCmpAplicaIva(e.target.checked)}
-                    className="rounded border-[#E5D8C8] dark:border-[#432D26] accent-[#CE5A11]"
-                  />
-                  <span>Incluir IVA 16% ({formatUsd(cmpIvaUsd)})</span>
-                </label>
+              {/* Resumen de totales por gravado / exento / IVA */}
+              <div className="flex flex-wrap items-end justify-between gap-4 pt-3 border-t border-[#E5D8C8] dark:border-[#432D26]">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono-tabular">
+                  <div>
+                    <span className="block font-sans text-[10px] font-semibold uppercase tracking-wide text-[#8E6D61] dark:text-[#A78D80]">
+                      Base Gravada
+                    </span>
+                    <span className="font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+                      {formatUsd(cmpTotales.gravado)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block font-sans text-[10px] font-semibold uppercase tracking-wide text-[#8E6D61] dark:text-[#A78D80]">
+                      Exento
+                    </span>
+                    <span className="font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+                      {formatUsd(cmpTotales.exento)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block font-sans text-[10px] font-semibold uppercase tracking-wide text-[#8E6D61] dark:text-[#A78D80]">
+                      Subtotal
+                    </span>
+                    <span className="font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+                      {formatUsd(cmpTotales.subtotal)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block font-sans text-[10px] font-semibold uppercase tracking-wide text-[#8E6D61] dark:text-[#A78D80]">
+                      IVA 16%
+                    </span>
+                    <span className="font-bold text-[#CE5A11] dark:text-[#E5BE73]">
+                      {formatUsd(cmpTotales.iva)}
+                    </span>
+                  </div>
+                </div>
 
                 <div className="text-right font-mono-tabular">
-                  <p className="text-sm font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+                  <p className="text-base font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
                     Total: {formatUsd(cmpTotalUsd)}
                   </p>
                   <p className="text-xs text-[#6B453A] dark:text-[#D8C3B0]">

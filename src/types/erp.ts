@@ -27,6 +27,8 @@ export type TipoMovimientoInventario =
 
 export type CondicionPagoCompra = 'contado' | 'credito';
 
+export type PresentacionCompra = 'unidad' | 'caja' | 'display' | 'saco' | 'bulto';
+
 export type MetodoPagoErp =
   | 'pago_movil'
   | 'transferencia'
@@ -74,6 +76,7 @@ export interface Proveedor {
   telefono: string;
   contacto: string;
   categoriaPrincipal: string;
+  diasCredito?: number;
   creadoEn: number;
 }
 
@@ -81,9 +84,16 @@ export interface CompraItem {
   itemId: string;
   nombre: string;
   unidad: UnidadInventario;
-  cantidad: number;
+  cantidad: number; // total en unidades base que entran al inventario
   costoUnitarioUsd: number;
   subtotalUsd: number;
+  presentacion?: PresentacionCompra;
+  unidadesPorPresentacion?: number;
+  cantidadPresentaciones?: number;
+  costoPorPresentacionUsd?: number;
+  precioVentaUsd?: number;
+  porcentajeGanancia?: number;
+  gravadoIva?: boolean;
 }
 
 export interface Compra {
@@ -92,12 +102,15 @@ export interface Compra {
   proveedorId: string;
   proveedorNombre: string;
   numeroFactura: string;
+  numeroControl?: string;
   fechaISO: string;
   condicionPago: CondicionPagoCompra;
   fechaVencimientoISO?: string;
   metodoPagoContado?: MetodoPagoErp;
   tasaBcv: number;
   aplicaIva: boolean;
+  subtotalGravadoUsd?: number;
+  subtotalExentoUsd?: number;
   subtotalUsd: number;
   ivaUsd: number;
   totalUsd: number;
