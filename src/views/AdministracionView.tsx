@@ -48,6 +48,7 @@ import type {
   MetodoPagoErp,
   OrigenProductoInventario,
   PresentacionCompra,
+  Proveedor,
   TipoMovimientoInventario,
   UbicacionInventario,
   UnidadInventario,
@@ -217,6 +218,7 @@ export function AdministracionView({
   // Modales Inventario
   const [modalProductoAbierto, setModalProductoAbierto] = useState(false);
   const [editProductoId, setEditProductoId] = useState<string | null>(null);
+  const [productoDestinoLineIdx, setProductoDestinoLineIdx] = useState<number | null>(null);
   const [prodSkuActual, setProdSkuActual] = useState('');
   const [prodCodigoBarras, setProdCodigoBarras] = useState('');
   const [prodNombre, setProdNombre] = useState('');
@@ -336,7 +338,10 @@ export function AdministracionView({
     url: string,
     method: 'POST' | 'PATCH' | 'DELETE',
     body?: unknown
-  ): Promise<{ ok: true; data?: ErpSnapshot } | { ok: false; error: string }> => {
+  ): Promise<
+    | { ok: true; data?: ErpSnapshot; proveedor?: Proveedor; item?: InventarioItem }
+    | { ok: false; error: string }
+  > => {
     if (!token) return { ok: false, error: 'Sesión expirada.' };
     setErrorMsg(null);
     setSuccessMsg(null);
@@ -350,7 +355,13 @@ export function AdministracionView({
         },
         body: body ? JSON.stringify(body) : undefined,
       });
-      const json = (await res.json()) as { ok: boolean; data?: ErpSnapshot; error?: string };
+      const json = (await res.json()) as {
+        ok: boolean;
+        data?: ErpSnapshot;
+        proveedor?: Proveedor;
+        item?: InventarioItem;
+        error?: string;
+      };
       if (!res.ok || !json.ok) {
         return { ok: false, error: json.error || 'No se pudo completar la operación.' };
       }
@@ -359,7 +370,7 @@ export function AdministracionView({
       } else {
         await cargarErp();
       }
-      return { ok: true, data: json.data };
+      return { ok: true, data: json.data, proveedor: json.proveedor, item: json.item };
     } catch {
       return { ok: false, error: 'Error de red comunicándose con el servidor.' };
     } finally {
@@ -572,6 +583,7 @@ export function AdministracionView({
   // Handlers Inventario
   const abrirNuevoProducto = () => {
     setEditProductoId(null);
+    setProductoDestinoLineIdx(null);
     setProdSkuActual('');
     setProdCodigoBarras('');
     setProdNombre('');
@@ -587,8 +599,30 @@ export function AdministracionView({
     setModalProductoAbierto(true);
   };
 
+  const abrirNuevoProductoDesdeCompra = (lineIdx: number) => {
+    const line = cmpLines[lineIdx];
+    const codigoIngresado = line?.codigoBusqueda.trim() || '';
+    const matchExistente = codigoIngresado ? findProductoPorCodigo(codigoIngresado) : undefined;
+    setEditProductoId(null);
+    setProductoDestinoLineIdx(lineIdx);
+    setProdSkuActual('');
+    setProdCodigoBarras(!matchExistente ? codigoIngresado : '');
+    setProdNombre('');
+    setProdOrigen('compra_directa');
+    setProdCat('bebidas_refrescos');
+    setProdUnidad('und');
+    setProdUbicacion('Nevera Autoservicio');
+    setProdStockActual('0');
+    setProdStockMin('6');
+    setProdCostoUsd(line?.costoUnitarioUsd || '');
+    setProdPrecioVentaUsd(line?.precioVentaUsd || '');
+    setProdMenuId('');
+    setModalProductoAbierto(true);
+  };
+
   const abrirEditarProducto = (item: InventarioItem) => {
     setEditProductoId(item.id);
+    setProductoDestinoLineIdx(null);
     setProdSkuActual(item.codigo);
     setProdCodigoBarras(item.codigoBarras || '');
     setProdNombre(item.nombre);
@@ -626,7 +660,43 @@ export function AdministracionView({
       setErrorMsg(res.error);
       return;
     }
+    const createdItem = res.item;
+    const targetIdx = productoDestinoLineIdx;
     setModalProductoAbierto(false);
+    setProductoDestinoLineIdx(null);
+
+    if (!editProductoId && createdItem && targetIdx !== null) {
+      updateCmpLine(targetIdx, (l) => {
+        const unid =
+          l.presentacion === 'unidad'
+            ? 1
+            : Math.max(1, Number(l.unidadesPorPresentacion) || 1);
+        const costoUnit =
+          createdItem.costoUnitarioUsd > 0
+            ? createdItem.costoUnitarioUsd
+            : Number(l.costoUnitarioUsd) || 0;
+        const pvp =
+          createdItem.precioVentaUsd > 0
+            ? createdItem.precioVentaUsd
+            : Number(l.precioVentaUsd) || 0;
+        const pct = costoUnit > 0 && pvp > 0 ? ((pvp - costoUnit) / costoUnit) * 100 : 0;
+        return {
+          ...l,
+          itemId: createdItem.id,
+          codigoBusqueda: createdItem.codigoBarras || createdItem.codigo,
+          costoUnitarioUsd: costoUnit > 0 ? formatNumInput(costoUnit, 4) : l.costoUnitarioUsd,
+          costoPorPresentacionUsd:
+            costoUnit > 0 ? formatNumInput(costoUnit * unid, 4) : l.costoPorPresentacionUsd,
+          precioVentaUsd: pvp > 0 ? formatNumInput(pvp, 2) : l.precioVentaUsd,
+          porcentajeGanancia:
+            costoUnit > 0 && pvp > 0 ? formatNumInput(pct, 2) : l.porcentajeGanancia,
+          marginSource: 'pvp',
+        };
+      });
+      setSuccessMsg(`Producto "${createdItem.nombre}" (${createdItem.codigo}) agregado y seleccionado en la compra.`);
+      return;
+    }
+
     setSuccessMsg(
       editProductoId ? 'Producto actualizado en inventario.' : 'Producto agregado al inventario.'
     );
@@ -675,12 +745,29 @@ export function AdministracionView({
       setErrorMsg(res.error);
       return;
     }
+    const createdProv = res.proveedor;
     setModalProveedorAbierto(false);
     setProvNombre('');
     setProvRif('');
     setProvTelefono('');
     setProvContacto('');
     setProvDiasCredito('0');
+    if (createdProv && modalCompraAbierto) {
+      setCmpProveedorId(createdProv.id);
+      const diasProv = Math.max(0, createdProv.diasCredito ?? 0);
+      if (diasProv > 0) {
+        setCmpCondicion('credito');
+        setCmpVencimiento(addDaysLocal(cmpFecha || hoyISO, diasProv));
+      } else {
+        setCmpCondicion('contado');
+      }
+      setSuccessMsg(
+        diasProv > 0
+          ? `Proveedor "${createdProv.nombre}" creado y seleccionado (${diasProv} día(s) de crédito).`
+          : `Proveedor "${createdProv.nombre}" creado y seleccionado en la compra.`
+      );
+      return;
+    }
     setSuccessMsg(
       dias > 0
         ? `Proveedor guardado con ${dias} día${dias === 1 ? '' : 's'} de crédito.`
@@ -978,24 +1065,14 @@ export function AdministracionView({
 
           <div className="flex flex-wrap items-center gap-2">
             {section === 'compras' && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setModalProveedorAbierto(true)}
-                  className="min-h-[40px] px-4 py-2 bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] text-[#2A1A15] dark:text-[#F8F1E6] text-xs font-semibold rounded-xl hover:border-[#CE5A11] dark:hover:border-[#E5BE73] transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
-                >
-                  <UserPlus className="w-4 h-4 text-[#CE5A11] dark:text-[#E5BE73]" />
-                  <span>Nuevo Proveedor</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={abrirNuevaCompra}
-                  className="min-h-[40px] px-4 py-2 bg-[#CE5A11] text-white text-xs font-semibold rounded-xl hover:bg-[#B24B0C] transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
-                >
-                  <ShoppingCart className="w-4 h-4" />
-                  <span>Registrar Compra</span>
-                </button>
-              </>
+              <button
+                type="button"
+                onClick={abrirNuevaCompra}
+                className="min-h-[40px] px-4 py-2 bg-[#CE5A11] text-white text-xs font-semibold rounded-xl hover:bg-[#B24B0C] transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+              >
+                <ShoppingCart className="w-4 h-4" />
+                <span>Registrar Compra</span>
+              </button>
             )}
 
             {section === 'inventario' && (
@@ -2337,7 +2414,7 @@ export function AdministracionView({
 
       {/* ================= MODAL: NUEVO / EDITAR PRODUCTO ================= */}
       {modalProductoAbierto && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col overflow-hidden">
             <div className="px-6 py-4 border-b border-[#E5D8C8] dark:border-[#432D26] flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -2348,8 +2425,11 @@ export function AdministracionView({
               </div>
               <button
                 type="button"
-                onClick={() => setModalProductoAbierto(false)}
-                className="w-9 h-9 flex items-center justify-center rounded-xl text-[#6B453A] dark:text-[#D8C3B0] hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B]"
+                onClick={() => {
+                  setModalProductoAbierto(false);
+                  setProductoDestinoLineIdx(null);
+                }}
+                className="w-9 h-9 flex items-center justify-center rounded-xl text-[#6B453A] dark:text-[#D8C3B0] hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2591,18 +2671,27 @@ export function AdministracionView({
                 </select>
               </div>
 
+              {productoDestinoLineIdx !== null && !editProductoId && (
+                <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80] bg-[#FCF8F2] dark:bg-[#1B120F] border border-[#E5D8C8] dark:border-[#432D26] rounded-xl px-3 py-2">
+                  Deja <strong>Stock Inicial en 0</strong> si las unidades entrarán con la compra que estás registrando, así evitas duplicar la existencia.
+                </p>
+              )}
+
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => setModalProductoAbierto(false)}
-                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-[#E5D8C8] dark:border-[#432D26] text-[#6B453A] dark:text-[#D8C3B0]"
+                  onClick={() => {
+                    setModalProductoAbierto(false);
+                    setProductoDestinoLineIdx(null);
+                  }}
+                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-[#E5D8C8] dark:border-[#432D26] text-[#6B453A] dark:text-[#D8C3B0] cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={enviando}
-                  className="px-5 py-2 bg-[#CE5A11] text-white text-xs font-semibold rounded-xl hover:bg-[#B24B0C] disabled:opacity-50"
+                  className="px-5 py-2 bg-[#CE5A11] text-white text-xs font-semibold rounded-xl hover:bg-[#B24B0C] disabled:opacity-50 cursor-pointer"
                 >
                   {enviando ? 'Guardando...' : 'Guardar Producto'}
                 </button>
@@ -2717,14 +2806,14 @@ export function AdministracionView({
 
       {/* ================= MODAL: NUEVO PROVEEDOR ================= */}
       {modalProveedorAbierto && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl max-w-md w-full overflow-hidden">
             <div className="px-6 py-4 border-b border-[#E5D8C8] dark:border-[#432D26] flex items-center justify-between">
               <h2 className="text-base font-bold text-[#2A1A15] dark:text-[#F8F1E6]">Registrar Proveedor</h2>
               <button
                 type="button"
                 onClick={() => setModalProveedorAbierto(false)}
-                className="w-9 h-9 flex items-center justify-center rounded-xl text-[#6B453A] dark:text-[#D8C3B0] hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B]"
+                className="w-9 h-9 flex items-center justify-center rounded-xl text-[#6B453A] dark:text-[#D8C3B0] hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2859,9 +2948,19 @@ export function AdministracionView({
             <form onSubmit={handleGuardarCompra} className="p-5 sm:p-6 overflow-y-auto space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                 <div className="sm:col-span-2">
-                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
-                    Proveedor
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0]">
+                      Proveedor
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setModalProveedorAbierto(true)}
+                      className="text-[11px] font-semibold text-[#CE5A11] dark:text-[#E5BE73] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <UserPlus className="w-3.5 h-3.5" />
+                      <span>Nuevo proveedor</span>
+                    </button>
+                  </div>
                   <select
                     required
                     value={cmpProveedorId}
@@ -3156,9 +3255,14 @@ export function AdministracionView({
                             }
                             if (line.codigoBusqueda.trim() && !matchedItem) {
                               return (
-                                <span className="h-[34px] inline-flex items-center px-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60 text-[11px] font-medium whitespace-nowrap">
-                                  Código no registrado
-                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => abrirNuevoProductoDesdeCompra(idx)}
+                                  className="h-[34px] inline-flex items-center gap-1 px-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700/70 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-[11px] font-semibold whitespace-nowrap cursor-pointer"
+                                >
+                                  <Plus className="w-3.5 h-3.5 shrink-0" />
+                                  <span>Crear producto</span>
+                                </button>
                               );
                             }
                             if (selectedItem) {
@@ -3168,7 +3272,16 @@ export function AdministracionView({
                                 </span>
                               );
                             }
-                            return null;
+                            return (
+                              <button
+                                type="button"
+                                onClick={() => abrirNuevoProductoDesdeCompra(idx)}
+                                className="h-[34px] inline-flex items-center gap-1 px-2.5 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-white dark:bg-[#2E1F1B] text-[#CE5A11] dark:text-[#E5BE73] hover:border-[#CE5A11] dark:hover:border-[#E5BE73] text-[11px] font-semibold whitespace-nowrap cursor-pointer"
+                              >
+                                <Plus className="w-3.5 h-3.5 shrink-0" />
+                                <span>Nuevo producto</span>
+                              </button>
+                            );
                           })()}
 
                           <button
