@@ -151,6 +151,7 @@ function initSchema(db: DatabaseSync): void {
     CREATE TABLE IF NOT EXISTS inventario_items (
       id TEXT PRIMARY KEY,
       codigo TEXT NOT NULL,
+      codigo_barras TEXT NOT NULL DEFAULT '',
       nombre TEXT NOT NULL,
       origen TEXT NOT NULL DEFAULT 'produccion_propia',
       categoria TEXT NOT NULL,
@@ -320,6 +321,9 @@ function initSchema(db: DatabaseSync): void {
   }
   if (!colNames.has('precio_venta_usd')) {
     db.exec(`ALTER TABLE inventario_items ADD COLUMN precio_venta_usd REAL NOT NULL DEFAULT 0;`);
+  }
+  if (!colNames.has('codigo_barras')) {
+    db.exec(`ALTER TABLE inventario_items ADD COLUMN codigo_barras TEXT NOT NULL DEFAULT '';`);
   }
 
   const provCols = db.prepare(`PRAGMA table_info(proveedores);`).all() as Array<{ name: string }>;

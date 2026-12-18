@@ -42,6 +42,7 @@ export type EstadoCuenta = 'pendiente' | 'parcial' | 'pagada';
 export interface InventarioItem {
   id: string;
   codigo: string;
+  codigoBarras?: string;
   nombre: string;
   origen: OrigenProductoInventario;
   categoria: CategoriaInventario;

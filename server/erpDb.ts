@@ -450,7 +450,7 @@ export function getErpSnapshot(): ErpSnapshot {
 
   const invRows = db
     .prepare(
-      `SELECT id, codigo, nombre, origen, categoria, unidad, ubicacion,
+      `SELECT id, codigo, codigo_barras, nombre, origen, categoria, unidad, ubicacion,
               stock_actual, stock_minimo, costo_unitario_usd, precio_venta_usd,
               menu_item_id, activo, actualizado_en
        FROM inventario_items
@@ -459,6 +459,7 @@ export function getErpSnapshot(): ErpSnapshot {
     .all() as Array<{
     id: string;
     codigo: string;
+    codigo_barras: string | null;
     nombre: string;
     origen: OrigenProductoInventario;
     categoria: CategoriaInventario;
@@ -476,6 +477,7 @@ export function getErpSnapshot(): ErpSnapshot {
   const inventario: InventarioItem[] = invRows.map((r) => ({
     id: r.id,
     codigo: r.codigo,
+    codigoBarras: r.codigo_barras?.trim() || undefined,
     nombre: r.nombre,
     origen: r.origen === 'compra_directa' ? 'compra_directa' : 'produccion_propia',
     categoria: r.categoria,
@@ -852,6 +854,7 @@ export function getErpSnapshot(): ErpSnapshot {
 
 export function createInventarioItem(
   input: {
+    codigoBarras?: string;
     nombre: string;
     origen: OrigenProductoInventario;
     categoria: CategoriaInventario;
@@ -867,13 +870,23 @@ export function createInventarioItem(
 ): InventarioItem {
   const db = getDb();
   const now = Date.now();
-  const countRow = db
-    .prepare(`SELECT COUNT(*) AS total FROM inventario_items`)
-    .get() as { total: number } | undefined;
-  const seq = Number(countRow?.total ?? 0) + 1;
+  const existingCodes = db
+    .prepare(`SELECT codigo FROM inventario_items`)
+    .all() as Array<{ codigo: string }>;
+  let maxSeq = 0;
+  for (const row of existingCodes) {
+    const m = /^PRD-(\d+)$/i.exec(String(row.codigo ?? '').trim());
+    if (m) {
+      const n = Number(m[1]);
+      if (Number.isFinite(n) && n > maxSeq) maxSeq = n;
+    }
+  }
+  const seq = maxSeq + 1;
+  const codigoBarrasClean = input.codigoBarras?.trim() || '';
   const item: InventarioItem = {
     id: `prod-${now}-${Math.random().toString(36).slice(2, 6)}`,
     codigo: `PRD-${String(seq).padStart(3, '0')}`,
+    codigoBarras: codigoBarrasClean || undefined,
     nombre: input.nombre.trim(),
     origen: input.origen,
     categoria: input.categoria,
@@ -892,12 +905,13 @@ export function createInventarioItem(
   try {
     db.prepare(`
       INSERT INTO inventario_items (
-        id, codigo, nombre, origen, categoria, unidad, ubicacion,
+        id, codigo, codigo_barras, nombre, origen, categoria, unidad, ubicacion,
         stock_actual, stock_minimo, costo_unitario_usd, precio_venta_usd, menu_item_id, activo, actualizado_en
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
     `).run(
       item.id,
       item.codigo,
+      codigoBarrasClean,
       item.nombre,
       item.origen,
       item.categoria,
@@ -948,6 +962,7 @@ export function createInventarioItem(
 export function updateInventarioItem(
   id: string,
   patch: {
+    codigoBarras?: string;
     nombre: string;
     origen: OrigenProductoInventario;
     categoria: CategoriaInventario;
@@ -970,10 +985,11 @@ export function updateInventarioItem(
 
   db.prepare(`
     UPDATE inventario_items
-    SET nombre = ?, origen = ?, categoria = ?, unidad = ?, ubicacion = ?,
+    SET codigo_barras = ?, nombre = ?, origen = ?, categoria = ?, unidad = ?, ubicacion = ?,
         stock_minimo = ?, costo_unitario_usd = ?, precio_venta_usd = ?, menu_item_id = ?, activo = ?, actualizado_en = ?
     WHERE id = ?
   `).run(
+    patch.codigoBarras?.trim() || '',
     patch.nombre.trim(),
     patch.origen,
     patch.categoria,

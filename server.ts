@@ -721,9 +721,15 @@ async function startServer() {
     const stockMinimo = Number(req.body?.stockMinimo ?? 0);
     const costoUnitarioUsd = Number(req.body?.costoUnitarioUsd ?? 0);
     const precioVentaUsd = Number(req.body?.precioVentaUsd ?? 0);
+    const codigoBarras =
+      typeof req.body?.codigoBarras === 'string' ? req.body.codigoBarras.trim() : undefined;
     const menuItemId =
       typeof req.body?.menuItemId === 'string' ? req.body.menuItemId.trim() : undefined;
 
+    if (codigoBarras && codigoBarras.length > 64) {
+      res.status(400).json({ ok: false, error: 'El código de barras no puede exceder 64 caracteres.' });
+      return;
+    }
     if (!nombre || nombre.length > 80) {
       res.status(400).json({ ok: false, error: 'El nombre del producto es obligatorio (máx. 80 caracteres).' });
       return;
@@ -760,6 +766,7 @@ async function startServer() {
 
     const item = createInventarioItem(
       {
+        codigoBarras,
         nombre,
         origen,
         categoria,
@@ -789,10 +796,16 @@ async function startServer() {
     const stockMinimo = Number(req.body?.stockMinimo ?? 0);
     const costoUnitarioUsd = Number(req.body?.costoUnitarioUsd ?? 0);
     const precioVentaUsd = Number(req.body?.precioVentaUsd ?? 0);
+    const codigoBarras =
+      typeof req.body?.codigoBarras === 'string' ? req.body.codigoBarras.trim() : undefined;
     const menuItemId =
       typeof req.body?.menuItemId === 'string' ? req.body.menuItemId.trim() : undefined;
     const activo = typeof req.body?.activo === 'boolean' ? req.body.activo : true;
 
+    if (codigoBarras && codigoBarras.length > 64) {
+      res.status(400).json({ ok: false, error: 'El código de barras no puede exceder 64 caracteres.' });
+      return;
+    }
     if (!nombre || nombre.length > 80) {
       res.status(400).json({ ok: false, error: 'El nombre del producto es obligatorio.' });
       return;
@@ -819,6 +832,7 @@ async function startServer() {
     }
 
     const result = updateInventarioItem(id, {
+      codigoBarras,
       nombre,
       origen,
       categoria,

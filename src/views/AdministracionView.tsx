@@ -97,6 +97,7 @@ const PRESENTACION_LABEL_MAP: Record<PresentacionCompra, string> = {
 
 interface CompraFormLine {
   itemId: string;
+  codigoBusqueda: string;
   presentacion: PresentacionCompra;
   cantidadPresentaciones: string;
   unidadesPorPresentacion: string;
@@ -216,6 +217,8 @@ export function AdministracionView({
   // Modales Inventario
   const [modalProductoAbierto, setModalProductoAbierto] = useState(false);
   const [editProductoId, setEditProductoId] = useState<string | null>(null);
+  const [prodSkuActual, setProdSkuActual] = useState('');
+  const [prodCodigoBarras, setProdCodigoBarras] = useState('');
   const [prodNombre, setProdNombre] = useState('');
   const [prodOrigen, setProdOrigen] = useState<OrigenProductoInventario>('produccion_propia');
   const [prodCat, setProdCat] = useState<CategoriaInventario>('empanadas_pasteles');
@@ -256,6 +259,7 @@ export function AdministracionView({
   const [cmpLines, setCmpLines] = useState<CompraFormLine[]>([
     {
       itemId: '',
+      codigoBusqueda: '',
       presentacion: 'unidad',
       cantidadPresentaciones: '1',
       unidadesPorPresentacion: '1',
@@ -411,7 +415,12 @@ export function AdministracionView({
       if (origenFiltroInv !== 'todos' && it.origen !== origenFiltroInv) return false;
       if (catFiltroInv !== 'todas' && it.categoria !== catFiltroInv) return false;
       if (soloStockBajo && it.stockActual > it.stockMinimo) return false;
-      if (q && !it.nombre.toLowerCase().includes(q) && !it.codigo.toLowerCase().includes(q)) {
+      if (
+        q &&
+        !it.nombre.toLowerCase().includes(q) &&
+        !it.codigo.toLowerCase().includes(q) &&
+        !(it.codigoBarras ?? '').toLowerCase().includes(q)
+      ) {
         return false;
       }
       return true;
@@ -563,6 +572,8 @@ export function AdministracionView({
   // Handlers Inventario
   const abrirNuevoProducto = () => {
     setEditProductoId(null);
+    setProdSkuActual('');
+    setProdCodigoBarras('');
     setProdNombre('');
     setProdOrigen('produccion_propia');
     setProdCat('empanadas_pasteles');
@@ -578,6 +589,8 @@ export function AdministracionView({
 
   const abrirEditarProducto = (item: InventarioItem) => {
     setEditProductoId(item.id);
+    setProdSkuActual(item.codigo);
+    setProdCodigoBarras(item.codigoBarras || '');
     setProdNombre(item.nombre);
     setProdOrigen(item.origen);
     setProdCat(item.categoria);
@@ -594,6 +607,7 @@ export function AdministracionView({
   const handleGuardarProducto = async (e: React.FormEvent) => {
     e.preventDefault();
     const payload = {
+      codigoBarras: prodCodigoBarras.trim() || undefined,
       nombre: prodNombre.trim(),
       origen: prodOrigen,
       categoria: prodCat,
@@ -680,6 +694,7 @@ export function AdministracionView({
     const pct = costo > 0 && pvp > 0 ? ((pvp - costo) / costo) * 100 : 0;
     return {
       itemId: item?.id ?? '',
+      codigoBusqueda: item ? item.codigoBarras || item.codigo : '',
       presentacion: 'unidad',
       cantidadPresentaciones: '1',
       unidadesPorPresentacion: '1',
@@ -692,11 +707,20 @@ export function AdministracionView({
     };
   };
 
+  const findProductoPorCodigo = (rawCode: string): InventarioItem | undefined => {
+    const q = rawCode.trim().toLowerCase();
+    if (!q) return undefined;
+    return (erp?.inventario ?? []).find(
+      (it) =>
+        it.codigo.toLowerCase() === q ||
+        (it.codigoBarras ? it.codigoBarras.toLowerCase() === q : false)
+    );
+  };
+
   // Handler Compra
   const abrirNuevaCompra = () => {
     const primerProvObj = erp?.proveedores[0];
     const primerProvId = primerProvObj?.id ?? '';
-    const primerItem = inventarioParaCompras[0];
     const dias = Math.max(0, primerProvObj?.diasCredito ?? 0);
     setCmpProveedorId(primerProvId);
     setCmpFactura('');
@@ -706,7 +730,7 @@ export function AdministracionView({
     setCmpVencimiento(addDaysLocal(hoyISO, dias > 0 ? dias : 7));
     setCmpMetodoContado('pago_movil');
     setCmpNotas('');
-    setCmpLines([buildLineaInicial(primerItem)]);
+    setCmpLines([buildLineaInicial()]);
     setModalCompraAbierto(true);
   };
 
@@ -1257,7 +1281,7 @@ export function AdministracionView({
                         type="text"
                         value={busquedaInv}
                         onChange={(e) => setBusquedaInv(e.target.value)}
-                        placeholder="Buscar producto o código..."
+                        placeholder="Buscar producto, SKU o cód. barras..."
                         className="w-full text-xs pl-9 pr-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
                       />
                     </div>
@@ -1391,7 +1415,7 @@ export function AdministracionView({
                       <table className="w-full text-left border-collapse">
                         <thead>
                           <tr className="border-b border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#160F0D] text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0]">
-                            <th className="py-2.5 px-4">Código</th>
+                            <th className="py-2.5 px-4">SKU / Barras</th>
                             <th className="py-2.5 px-4">Producto / Origen y Ubicación</th>
                             <th className="py-2.5 px-4">Categoría</th>
                             <th className="py-2.5 px-4 text-right">Existencia</th>
@@ -1424,7 +1448,14 @@ export function AdministracionView({
                               return (
                                 <tr key={item.id} className="hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B]/60">
                                   <td className="py-3 px-4 font-mono-tabular text-[#6B453A] dark:text-[#D8C3B0] whitespace-nowrap">
-                                    {item.codigo}
+                                    <span className="block font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">
+                                      {item.codigo}
+                                    </span>
+                                    {item.codigoBarras && (
+                                      <span className="block text-[10px] text-[#8E6D61] dark:text-[#A78D80]">
+                                        {item.codigoBarras}
+                                      </span>
+                                    )}
                                   </td>
                                   <td className="py-3 px-4">
                                     <p className="font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">{item.nombre}</p>
@@ -2376,6 +2407,33 @@ export function AdministracionView({
                 </div>
               </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                    SKU (automático)
+                  </label>
+                  <input
+                    type="text"
+                    readOnly
+                    value={editProductoId ? prodSkuActual : 'Automático al guardar'}
+                    className="w-full font-mono-tabular text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2]/60 dark:bg-[#1B120F] text-[#8E6D61] dark:text-[#A78D80]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                    Código de barras (opcional)
+                  </label>
+                  <input
+                    type="text"
+                    value={prodCodigoBarras}
+                    onChange={(e) => setProdCodigoBarras(e.target.value)}
+                    placeholder="Ej: 7591234567890"
+                    maxLength={64}
+                    className="w-full font-mono-tabular text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                  />
+                </div>
+              </div>
+
               <div>
                 <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                   Nombre del producto terminado / artículo
@@ -2931,7 +2989,7 @@ export function AdministracionView({
                   <button
                     type="button"
                     onClick={() =>
-                      setCmpLines((prev) => [...prev, buildLineaInicial(inventarioParaCompras[0])])
+                      setCmpLines((prev) => [...prev, buildLineaInicial()])
                     }
                     className="text-xs font-semibold text-[#CE5A11] dark:text-[#E5BE73] hover:underline inline-flex items-center gap-1 cursor-pointer"
                   >
@@ -2957,11 +3015,89 @@ export function AdministracionView({
                         key={idx}
                         className="rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2]/70 dark:bg-[#1B120F] p-3 space-y-2.5"
                       >
-                        {/* Encabezado de línea: Descripción / Producto + Eliminar */}
-                        <div className="flex items-end gap-2">
-                          <div className="flex-1">
+                        {/* Encabezado de línea: SKU / Cód. Barras + Descripción compacta + Eliminar */}
+                        <div className="flex flex-wrap items-end gap-2">
+                          <div className="w-full sm:w-44">
                             <label className="block text-[10px] font-semibold uppercase tracking-wide text-[#6B453A] dark:text-[#D8C3B0] mb-1">
-                              Producto / Descripción ({idx + 1})
+                              SKU / Cód. Barras ({idx + 1})
+                            </label>
+                            <input
+                              type="text"
+                              value={line.codigoBusqueda}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault();
+                                  const match = findProductoPorCodigo(line.codigoBusqueda);
+                                  if (match) {
+                                    updateCmpLine(idx, (l) => {
+                                      const unid =
+                                        l.presentacion === 'unidad'
+                                          ? 1
+                                          : Math.max(1, Number(l.unidadesPorPresentacion) || 1);
+                                      const costoUnit = match.costoUnitarioUsd ?? 0;
+                                      const pvp = match.precioVentaUsd ?? 0;
+                                      const pct =
+                                        costoUnit > 0 && pvp > 0
+                                          ? ((pvp - costoUnit) / costoUnit) * 100
+                                          : 0;
+                                      return {
+                                        ...l,
+                                        itemId: match.id,
+                                        costoUnitarioUsd: costoUnit > 0 ? formatNumInput(costoUnit, 4) : '',
+                                        costoPorPresentacionUsd:
+                                          costoUnit > 0 ? formatNumInput(costoUnit * unid, 4) : '',
+                                        precioVentaUsd: pvp > 0 ? formatNumInput(pvp, 2) : '',
+                                        porcentajeGanancia:
+                                          costoUnit > 0 && pvp > 0 ? formatNumInput(pct, 2) : '',
+                                        marginSource: 'pvp',
+                                      };
+                                    });
+                                  }
+                                }
+                              }}
+                              onChange={(e) => {
+                                const raw = e.target.value;
+                                const match = findProductoPorCodigo(raw);
+                                updateCmpLine(idx, (l) => {
+                                  if (!match) {
+                                    return {
+                                      ...l,
+                                      codigoBusqueda: raw,
+                                      itemId: '',
+                                    };
+                                  }
+                                  const unid =
+                                    l.presentacion === 'unidad'
+                                      ? 1
+                                      : Math.max(1, Number(l.unidadesPorPresentacion) || 1);
+                                  const costoUnit = match.costoUnitarioUsd ?? 0;
+                                  const pvp = match.precioVentaUsd ?? 0;
+                                  const pct =
+                                    costoUnit > 0 && pvp > 0
+                                      ? ((pvp - costoUnit) / costoUnit) * 100
+                                      : 0;
+                                  return {
+                                    ...l,
+                                    codigoBusqueda: raw,
+                                    itemId: match.id,
+                                    costoUnitarioUsd: costoUnit > 0 ? formatNumInput(costoUnit, 4) : '',
+                                    costoPorPresentacionUsd:
+                                      costoUnit > 0 ? formatNumInput(costoUnit * unid, 4) : '',
+                                    precioVentaUsd: pvp > 0 ? formatNumInput(pvp, 2) : '',
+                                    porcentajeGanancia:
+                                      costoUnit > 0 && pvp > 0 ? formatNumInput(pct, 2) : '',
+                                    marginSource: 'pvp',
+                                  };
+                                });
+                              }}
+                              placeholder="Ej: PRD-007 / EAN"
+                              className="w-full font-mono-tabular text-xs px-2.5 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-white dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
+                            />
+                          </div>
+
+                          <div className="w-full sm:w-auto sm:flex-1 sm:max-w-sm">
+                            <label className="block text-[10px] font-semibold uppercase tracking-wide text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                              Producto / Descripción
                             </label>
                             <select
                               required
@@ -2983,6 +3119,7 @@ export function AdministracionView({
                                   return {
                                     ...l,
                                     itemId: val,
+                                    codigoBusqueda: found ? found.codigoBarras || found.codigo : '',
                                     costoUnitarioUsd: costoUnit > 0 ? formatNumInput(costoUnit, 4) : '',
                                     costoPorPresentacionUsd:
                                       costoUnit > 0 ? formatNumInput(costoUnit * unid, 4) : '',
@@ -2995,21 +3132,52 @@ export function AdministracionView({
                               }}
                               className="w-full text-xs px-2.5 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-white dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
                             >
-                              <option value="">Selecciona producto...</option>
+                              <option value="">Selecciona o digita código...</option>
                               {inventarioParaCompras.map((it) => (
                                 <option key={it.id} value={it.id}>
-                                  {it.nombre} ({it.unidad} · {ORIGEN_LABELS[it.origen]})
+                                  {it.nombre} ({it.codigo})
                                 </option>
                               ))}
                             </select>
                           </div>
+
+                          {(() => {
+                            const matchedItem = findProductoPorCodigo(line.codigoBusqueda);
+                            const selectedItem = line.itemId
+                              ? erp?.inventario.find((i) => i.id === line.itemId)
+                              : undefined;
+                            if (line.codigoBusqueda.trim() && matchedItem) {
+                              return (
+                                <span className="h-[34px] inline-flex items-center gap-1 px-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 text-[11px] font-semibold whitespace-nowrap">
+                                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                                  <span>{matchedItem.codigo} · {UNIDAD_LABELS[matchedItem.unidad]}</span>
+                                </span>
+                              );
+                            }
+                            if (line.codigoBusqueda.trim() && !matchedItem) {
+                              return (
+                                <span className="h-[34px] inline-flex items-center px-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60 text-[11px] font-medium whitespace-nowrap">
+                                  Código no registrado
+                                </span>
+                              );
+                            }
+                            if (selectedItem) {
+                              return (
+                                <span className="h-[34px] inline-flex items-center px-2 text-[11px] font-mono-tabular text-[#8E6D61] dark:text-[#A78D80] whitespace-nowrap">
+                                  {selectedItem.codigo} · {UNIDAD_LABELS[selectedItem.unidad]}
+                                </span>
+                              );
+                            }
+                            return null;
+                          })()}
+
                           <button
                             type="button"
                             disabled={cmpLines.length <= 1}
                             onClick={() =>
                               setCmpLines((prev) => prev.filter((_, i) => i !== idx))
                             }
-                            className="h-[34px] w-[34px] shrink-0 flex items-center justify-center rounded-xl border border-[#E5D8C8] dark:border-[#432D26] text-[#CE1408] dark:text-[#FCA5A5] hover:bg-[#CE1408]/10 disabled:opacity-30 cursor-pointer"
+                            className="ml-auto h-[34px] w-[34px] shrink-0 flex items-center justify-center rounded-xl border border-[#E5D8C8] dark:border-[#432D26] text-[#CE1408] dark:text-[#FCA5A5] hover:bg-[#CE1408]/10 disabled:opacity-30 cursor-pointer"
                             aria-label="Quitar línea"
                           >
                             <Trash2 className="w-4 h-4" />
