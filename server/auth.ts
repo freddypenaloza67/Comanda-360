@@ -98,6 +98,20 @@ export function authenticateByPin(pin: string): StaffUserPublic | null {
   return null;
 }
 
+export function verifyPinForUser(user: StaffUserPublic, pin: string): boolean {
+  const trimmed = pin.trim();
+  if (!isValidPinFormat(trimmed)) return false;
+
+  if (user.id === 'env-admin') {
+    const envPin = getEnvAdminPin();
+    return Boolean(envPin && timingSafePinEquals(trimmed, envPin));
+  }
+
+  const record = findStaffUserById(user.id);
+  if (!record || !record.activo) return false;
+  return verifyPinHash(trimmed, record.pinHash);
+}
+
 export function needsInitialAdminSetup(): boolean {
   if (getEnvAdminPin()) return false;
   return countAdminsInDb() === 0;

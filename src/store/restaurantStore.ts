@@ -501,9 +501,44 @@ export function useRestaurantStore() {
     []
   );
 
-  const reiniciarSistemaDesdeCero = useCallback((incluirCartaYMesas = false) => {
-    dispatchAction({ type: 'REINICIAR_CERO', incluirCartaYMesas });
-  }, []);
+  const reiniciarSistemaDesdeCero = useCallback(
+    async (
+      incluirCartaYMesas = false,
+      adminPin = ''
+    ): Promise<{ ok: true } | { ok: false; error: string }> => {
+      try {
+        const res = await fetch('/api/action', {
+          method: 'POST',
+          headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({
+            action: { type: 'REINICIAR_CERO', incluirCartaYMesas },
+            adminPin,
+          }),
+        });
+        if (res.status === 401) {
+          onUnauthorizedHandler?.();
+          return { ok: false, error: 'Tu sesión expiró. Inicia sesión nuevamente.' };
+        }
+        const data = (await res.json().catch(() => null)) as
+          | (ServerSnapshot & { ok?: boolean; error?: string })
+          | null;
+        if (!res.ok || !data?.ok || !data?.state) {
+          return {
+            ok: false,
+            error: data?.error || 'No se pudo verificar el PIN para reiniciar el sistema.',
+          };
+        }
+        applyServerSnapshot({ version: data.version, state: data.state });
+        return { ok: true };
+      } catch {
+        return {
+          ok: false,
+          error: 'Sin conexión con el servidor. No se ejecutó el reinicio por seguridad.',
+        };
+      }
+    },
+    []
+  );
 
   const restablecerDemo = useCallback(() => {
     dispatchAction({ type: 'RESTABLECER_DEMO' });

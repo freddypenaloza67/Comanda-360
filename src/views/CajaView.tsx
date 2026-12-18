@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   ChefHat,
   CreditCard,
-  Download,
   ExternalLink,
   Lock,
   Minus,
@@ -15,8 +14,6 @@ import {
   Plus,
   QrCode,
   RefreshCw,
-  RotateCcw,
-  Shield,
   Smartphone,
   Store,
   Trash2,
@@ -27,7 +24,6 @@ import { MenuEditorModal } from '../components/MenuEditorModal';
 import { MesasEditorModal } from '../components/MesasEditorModal';
 import { OperationalHeader } from '../components/OperationalHeader';
 import { QrPrintModal } from '../components/QrPrintModal';
-import { StaffManagerModal } from '../components/StaffManagerModal';
 import { useAuth } from '../store/authStore';
 import { useRestaurantStore } from '../store/restaurantStore';
 import { AreaDespacho, MetodoPago, Pedido } from '../types/restaurant';
@@ -75,9 +71,8 @@ export function CajaView({ onNavigate }: CajaViewProps) {
     agregarProducto,
     actualizarProducto,
     eliminarProducto,
-    reiniciarSistemaDesdeCero,
   } = useRestaurantStore();
-  const { user, downloadBackup } = useAuth();
+  const { user } = useAuth();
   const isAdmin = user?.rol === 'admin';
 
   const [tabMovil, setTabMovil] = useState<'pedidos' | 'mesas' | 'carta' | 'cierre'>('pedidos');
@@ -85,11 +80,6 @@ export function CajaView({ onNavigate }: CajaViewProps) {
   const [editorMenuAbierto, setEditorMenuAbierto] = useState(false);
   const [productoFocusEditor, setProductoFocusEditor] = useState<string | null>(null);
   const [confirmEliminarProdId, setConfirmEliminarProdId] = useState<string | null>(null);
-  const [staffModalAbierto, setStaffModalAbierto] = useState(false);
-  const [descargandoBackup, setDescargandoBackup] = useState(false);
-  const [adminFeedback, setAdminFeedback] = useState<{ tipo: 'ok' | 'err'; msg: string } | null>(null);
-  const [modalReinicioAbierto, setModalReinicioAbierto] = useState(false);
-  const [reiniciarIncluirCartaMesas, setReiniciarIncluirCartaMesas] = useState(false);
   const [tasaManualInput, setTasaManualInput] = useState('');
   const [sincronizandoBcv, setSincronizandoBcv] = useState(false);
   const [bcvFeedback, setBcvFeedback] = useState<{ tipo: 'ok' | 'err'; msg: string } | null>(null);
@@ -104,28 +94,6 @@ export function CajaView({ onNavigate }: CajaViewProps) {
   const [errorMesas, setErrorMesas] = useState<string | null>(null);
   const [errorCierre, setErrorCierre] = useState<string | null>(null);
   const [cierreExitoMsg, setCierreExitoMsg] = useState<string | null>(null);
-
-  const handleDescargarRespaldo = async () => {
-    setAdminFeedback(null);
-    setDescargandoBackup(true);
-    const res = await downloadBackup();
-    setDescargandoBackup(false);
-    if (!res.ok) {
-      setAdminFeedback({ tipo: 'err', msg: res.error });
-    } else {
-      setAdminFeedback({ tipo: 'ok', msg: 'Copia de seguridad SQLite (.db) descargada.' });
-    }
-  };
-
-  const handleConfirmarReinicioDesdeCero = () => {
-    reiniciarSistemaDesdeCero(reiniciarIncluirCartaMesas);
-    setModalReinicioAbierto(false);
-    setReiniciarIncluirCartaMesas(false);
-    setAdminFeedback({
-      tipo: 'ok',
-      msg: 'Sistema reiniciado desde cero. Pedidos e historial borrados.',
-    });
-  };
 
   const abrirEditorMenu = (menuItemId: string | null = null) => {
     setProductoFocusEditor(menuItemId);
@@ -321,68 +289,50 @@ export function CajaView({ onNavigate }: CajaViewProps) {
     }
   };
 
-  const primeraMesa = state.mesas[0];
-
   return (
-    <div className="min-h-screen bg-[#FAF9F6] text-[#1C1917] pb-16">
+    <div className="min-h-screen bg-[#FCF8F2] text-[#2A1A15] dark:bg-[#160F0D] dark:text-[#F8F1E6] pb-16 transition-colors">
       <OperationalHeader
         activePath="/caja"
         onNavigate={(path) => onNavigate(path)}
-        primaryActionLabel="Imprimir QRs"
-        onPrimaryAction={() => abrirQrDeMesa('todas')}
       />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
         {/* Título y estado operativo */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-[#1C1917]">
+            <h1 className="text-2xl sm:text-3xl font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
               Caja y Control de Sala
             </h1>
-            <p className="text-sm text-[#57534E] mt-1">
+            <p className="text-sm text-[#6B453A] dark:text-[#D8C3B0] mt-1">
               {state.fechaJornadaISO} ·{' '}
               {state.jornadaCerrada ? 'Jornada cerrada' : 'Jornada abierta'} ·{' '}
               {pedidosEnRevision.length} por revisar · {pedidosListos.length} listos por cobrar
             </p>
           </div>
-
-          <div className="flex items-center gap-2">
-            {primeraMesa && (
-              <button
-                type="button"
-                onClick={() => onNavigate(`/mesa/${primeraMesa.numero}`, { fromCajaDemo: true })}
-                className="min-h-[40px] px-3.5 py-2 text-xs font-medium text-[#57534E] hover:text-[#1C1917] bg-white border border-[#E4E0D8] rounded-xl inline-flex items-center gap-2 transition-colors whitespace-nowrap"
-                title="Probar la vista del cliente desde este dispositivo"
-              >
-                <ExternalLink className="w-3.5 h-3.5" />
-                <span>Abrir vista cliente ({getNombreMesa(primeraMesa)})</span>
-              </button>
-            )}
-          </div>
         </div>
 
         {/* Control de Cotización BCV del Día + Ajuste manual */}
-        <section className="bg-white border border-[#E4E0D8] rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <section className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wide text-[#78716C]">
+              <span className="text-xs font-semibold uppercase tracking-wide text-[#8E6D61] dark:text-[#A78D80]">
                 Tasa BCV del día
               </span>
               <span
                 className={`text-[11px] font-semibold px-2 py-0.5 rounded-md ${
                   state.cotizacionBcv?.origen === 'manual'
-                    ? 'bg-amber-100 text-amber-900'
-                    : 'bg-[#F0FDF4] text-[#166534] border border-[#BBF7D0]'
+                    ? 'bg-[#E5BE73]/30 text-[#2A1A15] dark:bg-[#E5BE73]/20 dark:text-[#E5BE73]'
+                    : 'bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60'
                 }`}
               >
                 {state.cotizacionBcv?.origen === 'manual' ? 'Ajuste manual' : 'BCV automático'}
               </span>
             </div>
             <div className="flex flex-wrap items-baseline gap-2.5">
-              <span className="font-mono-tabular text-xl font-bold text-[#1C1917]">
+              <span className="font-mono-tabular text-xl font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
                 1 USD = {formatTasaBcv(tasaBcv)}
               </span>
-              <span className="text-xs text-[#78716C]">
+              <span className="text-xs text-[#8E6D61] dark:text-[#A78D80]">
                 {state.cotizacionBcv?.fechaISO || state.fechaJornadaISO} ·{' '}
                 {state.cotizacionBcv?.fuenteDetalle || 'BCV Oficial'}
               </span>
@@ -390,7 +340,9 @@ export function CajaView({ onNavigate }: CajaViewProps) {
             {bcvFeedback && (
               <p
                 className={`text-xs font-medium ${
-                  bcvFeedback.tipo === 'ok' ? 'text-[#15803D]' : 'text-[#DC2626]'
+                  bcvFeedback.tipo === 'ok'
+                    ? 'text-emerald-700 dark:text-emerald-400'
+                    : 'text-[#CE1408] dark:text-[#FCA5A5]'
                 }`}
               >
                 {bcvFeedback.msg}
@@ -411,12 +363,12 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                   }}
                   placeholder={tasaBcv.toFixed(2)}
                   aria-label="Nueva tasa BCV manual en bolívares"
-                  className="w-32 min-h-[40px] px-3 py-1.5 text-xs font-mono-tabular rounded-xl border border-[#E4E0D8] bg-[#FAF9F6] text-[#1C1917] focus:outline-none focus:border-[#B45309]"
+                  className="w-32 min-h-[40px] px-3 py-1.5 text-xs font-mono-tabular rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
                 />
                 <button
                   type="button"
                   onClick={handleAplicarTasaManual}
-                  className="min-h-[40px] px-3.5 py-2 text-xs font-semibold bg-[#1C1917] text-white rounded-xl hover:bg-[#44403C] transition-colors whitespace-nowrap"
+                  className="min-h-[40px] px-3.5 py-2 text-xs font-semibold bg-[#6B453A] text-white hover:bg-[#53342B] dark:bg-[#E5BE73] dark:text-[#2A1A15] dark:hover:bg-[#d6ad5f] rounded-xl transition-colors whitespace-nowrap"
                 >
                   Ajustar manual
                 </button>
@@ -427,7 +379,7 @@ export function CajaView({ onNavigate }: CajaViewProps) {
               type="button"
               disabled={sincronizandoBcv}
               onClick={handleSincronizarBcv}
-              className="min-h-[40px] px-3.5 py-2 text-xs font-semibold bg-[#FAF9F6] border border-[#E4E0D8] text-[#1C1917] rounded-xl hover:border-[#B45309] disabled:opacity-50 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
+              className="min-h-[40px] px-3.5 py-2 text-xs font-semibold bg-[#FCF8F2] dark:bg-[#2E1F1B] border border-[#E5D8C8] dark:border-[#432D26] text-[#2A1A15] dark:text-[#F8F1E6] rounded-xl hover:border-[#CE5A11] dark:hover:border-[#E5BE73] disabled:opacity-50 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${sincronizandoBcv ? 'animate-spin' : ''}`} />
               <span>{sincronizandoBcv ? 'Consultando BCV...' : 'Sincronizar BCV'}</span>
@@ -437,9 +389,9 @@ export function CajaView({ onNavigate }: CajaViewProps) {
 
         {/* Aviso bien visible cuando un cliente elige Tarjeta, Biopago o Efectivo */}
         {avisosPagoPresencial.length > 0 && (
-          <div className="bg-amber-50 border-2 border-amber-400 rounded-2xl p-4 space-y-3 shadow-xs">
-            <div className="flex items-center gap-2.5 text-amber-950">
-              <AlertCircle className="w-5 h-5 text-amber-700 shrink-0" />
+          <div className="bg-[#E5BE73]/20 dark:bg-[#E5BE73]/12 border-2 border-[#CE5A11] dark:border-[#E5BE73]/60 rounded-2xl p-4 space-y-3 shadow-xs">
+            <div className="flex items-center gap-2.5 text-[#2A1A15] dark:text-[#E5BE73]">
+              <AlertCircle className="w-5 h-5 text-[#CE5A11] dark:text-[#E5BE73] shrink-0" />
               <span className="text-sm font-bold uppercase tracking-wide">
                 Aviso de cobro en sala ({avisosPagoPresencial.length})
               </span>
@@ -469,28 +421,28 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                 return (
                   <div
                     key={p.id}
-                    className="bg-white border border-amber-300 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+                    className="bg-white dark:bg-[#221714] border border-[#E5BE73] dark:border-[#E5BE73]/40 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="w-9 h-9 rounded-lg bg-amber-100 text-amber-900 flex items-center justify-center shrink-0">
+                      <span className="w-9 h-9 rounded-lg bg-[#E5BE73]/30 dark:bg-[#E5BE73]/20 text-[#2A1A15] dark:text-[#E5BE73] flex items-center justify-center shrink-0">
                         <Icon className="w-5 h-5" />
                       </span>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-display font-bold text-sm text-[#1C1917]">
+                          <span className="font-display font-bold text-sm text-[#2A1A15] dark:text-[#F8F1E6]">
                             {nombreMesa}
                           </span>
-                          <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-200 text-amber-950">
+                          <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-[#E5BE73]/40 dark:bg-[#E5BE73]/25 text-[#2A1A15] dark:text-[#E5BE73]">
                             {metodoTag}
                           </span>
-                          <span className="font-mono-tabular text-xs font-bold text-[#1C1917]">
+                          <span className="font-mono-tabular text-xs font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
                             {formatUsd(
                               getValorUsdSeguro(p.totalUsd, p.totalBs, p.tasaBcvAplicada ?? tasaBcv)
                             )}{' '}
                             · {formatBs(p.totalBs)}
                           </span>
                         </div>
-                        <p className="text-xs font-semibold text-amber-900 mt-0.5">
+                        <p className="text-xs font-semibold text-[#6B453A] dark:text-[#D8C3B0] mt-0.5">
                           {accionTexto}
                         </p>
                       </div>
@@ -499,7 +451,7 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                       type="button"
                       disabled={state.jornadaCerrada}
                       onClick={() => abrirModalCobro(p)}
-                      className="min-h-[40px] px-4 py-2 bg-[#B45309] text-white text-xs font-semibold rounded-xl hover:bg-[#92400E] disabled:opacity-40 transition-colors whitespace-nowrap"
+                      className="min-h-[40px] px-4 py-2 bg-[#CE5A11] text-white text-xs font-semibold rounded-xl hover:bg-[#B24B0C] disabled:opacity-40 transition-colors whitespace-nowrap"
                     >
                       Cobrar {nombreMesa}
                     </button>
@@ -512,9 +464,9 @@ export function CajaView({ onNavigate }: CajaViewProps) {
 
         {/* Aviso bien visible cuando un cliente notifica un Pago Móvil realizado */}
         {avisosPagoMovilNotificado.length > 0 && (
-          <div className="bg-sky-50 border-2 border-sky-400 rounded-2xl p-4 space-y-3 shadow-xs">
-            <div className="flex items-center gap-2.5 text-sky-950">
-              <Smartphone className="w-5 h-5 text-sky-700 shrink-0" />
+          <div className="bg-sky-50 dark:bg-sky-950/35 border-2 border-sky-400 dark:border-sky-700/70 rounded-2xl p-4 space-y-3 shadow-xs">
+            <div className="flex items-center gap-2.5 text-sky-950 dark:text-sky-200">
+              <Smartphone className="w-5 h-5 text-sky-700 dark:text-sky-300 shrink-0" />
               <span className="text-sm font-bold uppercase tracking-wide">
                 Pago Móvil notificado por cliente ({avisosPagoMovilNotificado.length})
               </span>
@@ -525,24 +477,24 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                 return (
                   <div
                     key={p.id}
-                    className="bg-white border border-sky-300 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+                    className="bg-white dark:bg-[#221714] border border-sky-300 dark:border-sky-800/70 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-display font-bold text-sm text-[#1C1917]">
+                        <span className="font-display font-bold text-sm text-[#2A1A15] dark:text-[#F8F1E6]">
                           {nombreMesa}
                         </span>
-                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-sky-100 text-sky-900">
+                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-sky-100 text-sky-900 dark:bg-sky-900/50 dark:text-sky-200">
                           PAGO MÓVIL REALIZADO
                         </span>
-                        <span className="font-mono-tabular text-xs font-bold text-[#1C1917]">
+                        <span className="font-mono-tabular text-xs font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
                           {formatUsd(
                             getValorUsdSeguro(p.totalUsd, p.totalBs, p.tasaBcvAplicada ?? tasaBcv)
                           )}{' '}
                           · {formatBs(p.totalBs)}
                         </span>
                       </div>
-                      <p className="text-xs text-sky-900 mt-0.5">
+                      <p className="text-xs text-sky-900 dark:text-sky-300 mt-0.5">
                         {p.pagoMovilReferencia ? (
                           <>
                             Referencia informada:{' '}
@@ -558,7 +510,7 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                       type="button"
                       disabled={state.jornadaCerrada}
                       onClick={() => abrirModalCobro(p)}
-                      className="min-h-[40px] px-4 py-2 bg-[#15803D] text-white text-xs font-semibold rounded-xl hover:bg-[#166534] disabled:opacity-40 transition-colors whitespace-nowrap"
+                      className="min-h-[40px] px-4 py-2 bg-emerald-700 text-white text-xs font-semibold rounded-xl hover:bg-emerald-800 disabled:opacity-40 transition-colors whitespace-nowrap"
                     >
                       Verificar y confirmar pago
                     </button>
@@ -571,16 +523,16 @@ export function CajaView({ onNavigate }: CajaViewProps) {
 
         {/* Aviso en vivo cuando Cocina marca pedidos listos o hay cierre */}
         {pedidosListos.length > 0 && (
-          <div className="bg-[#F0FDF4] border border-[#BBF7D0] rounded-2xl px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3 text-sm text-[#166534]">
-              <Bell className="w-5 h-5 shrink-0" />
+          <div className="bg-emerald-50 dark:bg-emerald-950/35 border border-emerald-200 dark:border-emerald-800/60 rounded-2xl px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 text-sm text-emerald-900 dark:text-emerald-200">
+              <Bell className="w-5 h-5 shrink-0 text-emerald-700 dark:text-emerald-400" />
               <div>
                 <span className="font-semibold">
                   {pedidosListos.length === 1
                     ? `Pedido listo en cocina: ${getNombreMesa(pedidosListos[0].mesaNumero, state.mesas)}`
                     : `${pedidosListos.length} pedidos listos para entregar y cobrar`}
                 </span>
-                <span className="text-xs text-[#15803D] block sm:inline sm:ml-2">
+                <span className="text-xs text-emerald-700 dark:text-emerald-300 block sm:inline sm:ml-2">
                   {pedidosListos
                     .map((p) => `${getNombreMesa(p.mesaNumero, state.mesas)} (${p.codigo})`)
                     .join(' · ')}
@@ -590,7 +542,7 @@ export function CajaView({ onNavigate }: CajaViewProps) {
             <button
               type="button"
               onClick={() => abrirModalCobro(pedidosListos[0])}
-              className="min-h-[40px] px-4 py-2 bg-[#15803D] text-white text-xs font-semibold rounded-xl hover:bg-[#166534] transition-colors whitespace-nowrap"
+              className="min-h-[40px] px-4 py-2 bg-emerald-700 text-white text-xs font-semibold rounded-xl hover:bg-emerald-800 transition-colors whitespace-nowrap"
             >
               Cobrar {getNombreMesa(pedidosListos[0].mesaNumero, state.mesas)}
             </button>
@@ -598,12 +550,12 @@ export function CajaView({ onNavigate }: CajaViewProps) {
         )}
 
         {state.jornadaCerrada && (
-          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
+          <div className="bg-[#E5BE73]/25 dark:bg-[#E5BE73]/15 border border-[#E5BE73] dark:border-[#E5BE73]/40 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-start gap-3">
-              <Lock className="w-5 h-5 text-amber-800 shrink-0 mt-0.5" />
+              <Lock className="w-5 h-5 text-[#6B453A] dark:text-[#E5BE73] shrink-0 mt-0.5" />
               <div>
-                <p className="text-sm font-bold text-amber-950">Día cerrado y bloqueado</p>
-                <p className="text-xs text-amber-800 mt-0.5">
+                <p className="text-sm font-bold text-[#2A1A15] dark:text-[#F8F1E6]">Día cerrado y bloqueado</p>
+                <p className="text-xs text-[#6B453A] dark:text-[#D8C3B0] mt-0.5">
                   No se aceptan nuevos pedidos ni cobros hasta iniciar una nueva jornada.
                 </p>
               </div>
@@ -611,7 +563,7 @@ export function CajaView({ onNavigate }: CajaViewProps) {
             <button
               type="button"
               onClick={iniciarNuevaJornada}
-              className="min-h-[40px] px-4 py-2 bg-[#B45309] text-white text-xs font-semibold rounded-xl hover:bg-[#92400E] transition-colors inline-flex items-center gap-2 whitespace-nowrap"
+              className="min-h-[40px] px-4 py-2 bg-[#CE5A11] text-white text-xs font-semibold rounded-xl hover:bg-[#B24B0C] transition-colors inline-flex items-center gap-2 whitespace-nowrap"
             >
               <Unlock className="w-4 h-4" />
               <span>Iniciar nueva jornada</span>
@@ -620,7 +572,7 @@ export function CajaView({ onNavigate }: CajaViewProps) {
         )}
 
         {/* Selector de subsecciones en móvil/tablet */}
-        <div className="flex lg:hidden items-center gap-1 p-1 bg-[#EFECE6] rounded-xl overflow-x-auto">
+        <div className="flex lg:hidden items-center gap-1 p-1 bg-[#F4EDE3] dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-xl overflow-x-auto">
           {(
             [
               { id: 'pedidos', label: `Pedidos (${pedidosEnRevision.length + pedidosActivosAprobados.length})` },
@@ -634,7 +586,9 @@ export function CajaView({ onNavigate }: CajaViewProps) {
               type="button"
               onClick={() => setTabMovil(t.id)}
               className={`min-h-[40px] px-3 py-2 text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 transition-colors ${
-                tabMovil === t.id ? 'bg-white text-[#1C1917] shadow-xs' : 'text-[#57534E]'
+                tabMovil === t.id
+                  ? 'bg-white dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] shadow-xs'
+                  : 'text-[#6B453A] dark:text-[#D8C3B0]'
               }`}
             >
               {t.label}
@@ -651,23 +605,23 @@ export function CajaView({ onNavigate }: CajaViewProps) {
             }`}
           >
             {/* 1. Bandeja de pedidos entrantes */}
-            <section className="bg-white border border-[#E4E0D8] rounded-2xl p-5 space-y-4">
-              <div className="flex items-center justify-between border-b border-[#EFECE6] pb-3">
+            <section className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-5 space-y-4">
+              <div className="flex items-center justify-between border-b border-[#E5D8C8] dark:border-[#432D26] pb-3">
                 <div>
-                  <h2 className="text-lg font-bold text-[#1C1917]">
+                  <h2 className="text-lg font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
                     Bandeja de Entrantes
                   </h2>
-                  <p className="text-xs text-[#78716C]">
+                  <p className="text-xs text-[#8E6D61] dark:text-[#A78D80]">
                     Requieren aprobación de caja para pasar a cocina
                   </p>
                 </div>
-                <span className="font-mono-tabular text-sm font-bold text-[#B45309]">
+                <span className="font-mono-tabular text-sm font-bold text-[#CE5A11] dark:text-[#E5BE73]">
                   {pedidosEnRevision.length}
                 </span>
               </div>
 
               {pedidosEnRevision.length === 0 ? (
-                <p className="py-6 text-center text-sm text-[#78716C]">
+                <p className="py-6 text-center text-sm text-[#8E6D61] dark:text-[#A78D80]">
                   No hay pedidos nuevos esperando revisión en este momento.
                 </p>
               ) : (
@@ -679,29 +633,29 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                     return (
                       <div
                         key={pedido.id}
-                        className="border border-[#E4E0D8] rounded-xl p-4 bg-[#FAF9F6] space-y-3"
+                        className="border border-[#E5D8C8] dark:border-[#432D26] rounded-xl p-4 bg-[#FCF8F2] dark:bg-[#160F0D] space-y-3"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-2 text-sm">
-                            <span className="font-display font-bold text-[#1C1917] text-base">
+                            <span className="font-display font-bold text-[#2A1A15] dark:text-[#F8F1E6] text-base">
                               {getNombreMesa(pedido.mesaNumero, state.mesas)}
                             </span>
-                            <span aria-hidden="true" className="text-[#A8A29E]">·</span>
-                            <span className="font-mono-tabular text-xs font-medium text-[#57534E]">
+                            <span aria-hidden="true" className="text-[#8E6D61] dark:text-[#A78D80]">·</span>
+                            <span className="font-mono-tabular text-xs font-medium text-[#6B453A] dark:text-[#D8C3B0]">
                               {pedido.codigo}
                             </span>
-                            <span aria-hidden="true" className="text-[#A8A29E]">·</span>
-                            <span className="text-xs text-[#78716C]">
+                            <span aria-hidden="true" className="text-[#8E6D61] dark:text-[#A78D80]">·</span>
+                            <span className="text-xs text-[#8E6D61] dark:text-[#A78D80]">
                               {formatHora(pedido.creadoEn)}
                             </span>
                             {!requiereCocina && (
-                              <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-sky-100 text-sky-900">
+                              <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-sky-100 text-sky-900 dark:bg-sky-900/40 dark:text-sky-200">
                                 Sin cocina · Mostrador / Nevera
                               </span>
                             )}
                           </div>
                           <div className="text-right">
-                            <span className="font-mono-tabular text-base font-bold text-[#1C1917] block">
+                            <span className="font-mono-tabular text-base font-bold text-[#2A1A15] dark:text-[#F8F1E6] block">
                               {formatUsd(
                                 getValorUsdSeguro(
                                   pedido.totalUsd,
@@ -710,13 +664,13 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                                 )
                               )}
                             </span>
-                            <span className="font-mono-tabular text-xs text-[#57534E]">
+                            <span className="font-mono-tabular text-xs text-[#6B453A] dark:text-[#D8C3B0]">
                               {formatBs(pedido.totalBs)}
                             </span>
                           </div>
                         </div>
 
-                        <ul className="space-y-1.5 text-sm border-y border-[#E4E0D8] py-2.5">
+                        <ul className="space-y-1.5 text-sm border-y border-[#E5D8C8] dark:border-[#432D26] py-2.5">
                           {pedido.items.map((item, idx) => {
                             const area = resolveAreaDespacho(item, state.menu);
                             const unitUsd = getValorUsdSeguro(
@@ -728,29 +682,29 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                               <li key={`${item.menuItemId}-${idx}`} className="flex justify-between gap-3">
                                 <div>
                                   <span className="font-mono-tabular font-semibold">{item.cantidad}×</span>{' '}
-                                  <span className="text-[#1C1917]">{item.nombre}</span>
+                                  <span className="text-[#2A1A15] dark:text-[#F8F1E6]">{item.nombre}</span>
                                   <span
                                     className={`ml-2 text-[10px] font-semibold px-1.5 py-0.5 rounded ${
                                       area === 'cocina'
-                                        ? 'bg-amber-100 text-amber-900'
+                                        ? 'bg-[#E5BE73]/35 text-[#2A1A15] dark:bg-[#E5BE73]/20 dark:text-[#E5BE73]'
                                         : area === 'mostrador'
-                                          ? 'bg-stone-200 text-stone-800'
-                                          : 'bg-sky-100 text-sky-900'
+                                          ? 'bg-[#6B453A]/15 text-[#6B453A] dark:bg-[#6B453A]/40 dark:text-[#F8F1E6]'
+                                          : 'bg-sky-100 text-sky-900 dark:bg-sky-900/40 dark:text-sky-200'
                                     }`}
                                   >
                                     {AREA_DESPACHO_CORTA[area]}
                                   </span>
                                   {item.nota && (
-                                    <span className="block text-xs text-[#B45309] pl-5">
+                                    <span className="block text-xs text-[#CE5A11] dark:text-[#E5BE73] pl-5">
                                       Nota: {item.nota}
                                     </span>
                                   )}
                                 </div>
                                 <div className="text-right shrink-0">
-                                  <span className="font-mono-tabular text-xs font-semibold text-[#1C1917] block">
+                                  <span className="font-mono-tabular text-xs font-semibold text-[#2A1A15] dark:text-[#F8F1E6] block">
                                     {formatUsd(unitUsd * item.cantidad)}
                                   </span>
-                                  <span className="font-mono-tabular text-[11px] text-[#78716C]">
+                                  <span className="font-mono-tabular text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
                                     {formatBs(item.precioUnitarioBs * item.cantidad)}
                                   </span>
                                 </div>
@@ -764,7 +718,7 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                             type="button"
                             disabled={state.jornadaCerrada}
                             onClick={() => abrirModalRechazo(pedido)}
-                            className="min-h-[44px] px-4 py-2 text-xs font-semibold text-[#DC2626] bg-white border border-red-200 rounded-xl hover:bg-red-50 disabled:opacity-40 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
+                            className="min-h-[44px] px-4 py-2 text-xs font-semibold text-[#CE1408] dark:text-[#FCA5A5] bg-white dark:bg-[#221714] border border-[#CE1408]/35 dark:border-[#CE1408]/50 rounded-xl hover:bg-[#CE1408]/10 disabled:opacity-40 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
                           >
                             <XCircle className="w-4 h-4" />
                             <span>Rechazar</span>
@@ -775,8 +729,8 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                             onClick={() => aprobarPedido(pedido.id)}
                             className={`min-h-[44px] px-4 py-2 text-xs font-semibold text-white rounded-xl disabled:opacity-40 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap ${
                               requiereCocina
-                                ? 'bg-[#B45309] hover:bg-[#92400E]'
-                                : 'bg-[#15803D] hover:bg-[#166534]'
+                                ? 'bg-[#CE5A11] hover:bg-[#B24B0C]'
+                                : 'bg-emerald-700 hover:bg-emerald-800'
                             }`}
                           >
                             {requiereCocina ? (
@@ -800,23 +754,23 @@ export function CajaView({ onNavigate }: CajaViewProps) {
             </section>
 
             {/* 2. Pedidos aprobados en curso y por cobrar */}
-            <section className="bg-white border border-[#E4E0D8] rounded-2xl p-5 space-y-4">
-              <div className="flex items-center justify-between border-b border-[#EFECE6] pb-3">
+            <section className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-5 space-y-4">
+              <div className="flex items-center justify-between border-b border-[#E5D8C8] dark:border-[#432D26] pb-3">
                 <div>
-                  <h2 className="text-lg font-bold text-[#1C1917]">
+                  <h2 className="text-lg font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
                     Pedidos Aprobados y Cobro
                   </h2>
-                  <p className="text-xs text-[#78716C]">
+                  <p className="text-xs text-[#8E6D61] dark:text-[#A78D80]">
                     Seguimiento en cocina y confirmación de pago
                   </p>
                 </div>
-                <span className="font-mono-tabular text-sm font-bold text-[#1C1917]">
+                <span className="font-mono-tabular text-sm font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
                   {pedidosActivosAprobados.length}
                 </span>
               </div>
 
               {pedidosActivosAprobados.length === 0 ? (
-                <p className="py-6 text-center text-sm text-[#78716C]">
+                <p className="py-6 text-center text-sm text-[#8E6D61] dark:text-[#A78D80]">
                   No hay pedidos en cocina ni por cobrar en este momento.
                 </p>
               ) : (
@@ -828,23 +782,25 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                         key={pedido.id}
                         className={`rounded-xl p-4 border space-y-3 ${
                           estaListo
-                            ? 'bg-[#F0FDF4] border-[#86EFAC]'
-                            : 'bg-[#FAF9F6] border-[#E4E0D8]'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800/60'
+                            : 'bg-[#FCF8F2] dark:bg-[#160F0D] border-[#E5D8C8] dark:border-[#432D26]'
                         }`}
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2 text-sm">
-                            <span className="font-display font-bold text-base text-[#1C1917]">
+                            <span className="font-display font-bold text-base text-[#2A1A15] dark:text-[#F8F1E6]">
                               {getNombreMesa(pedido.mesaNumero, state.mesas)}
                             </span>
-                            <span aria-hidden="true" className="text-[#A8A29E]">·</span>
-                            <span className="font-mono-tabular text-xs text-[#57534E]">
+                            <span aria-hidden="true" className="text-[#8E6D61] dark:text-[#A78D80]">·</span>
+                            <span className="font-mono-tabular text-xs text-[#6B453A] dark:text-[#D8C3B0]">
                               {pedido.codigo}
                             </span>
-                            <span aria-hidden="true" className="text-[#A8A29E]">·</span>
+                            <span aria-hidden="true" className="text-[#8E6D61] dark:text-[#A78D80]">·</span>
                             <span
                               className={`text-xs font-semibold ${
-                                estaListo ? 'text-[#15803D]' : 'text-[#B45309]'
+                                estaListo
+                                  ? 'text-emerald-700 dark:text-emerald-400'
+                                  : 'text-[#CE5A11] dark:text-[#E5BE73]'
                               }`}
                             >
                               {estaListo
@@ -853,7 +809,7 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                             </span>
                           </div>
                           <div className="text-right">
-                            <span className="font-mono-tabular text-base font-bold text-[#1C1917] block">
+                            <span className="font-mono-tabular text-base font-bold text-[#2A1A15] dark:text-[#F8F1E6] block">
                               {formatUsd(
                                 getValorUsdSeguro(
                                   pedido.totalUsd,
@@ -862,19 +818,19 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                                 )
                               )}
                             </span>
-                            <span className="font-mono-tabular text-xs text-[#57534E]">
+                            <span className="font-mono-tabular text-xs text-[#6B453A] dark:text-[#D8C3B0]">
                               {formatBs(pedido.totalBs)}
                             </span>
                           </div>
                         </div>
 
-                        <div className="text-xs text-[#57534E] flex flex-wrap gap-x-3 gap-y-1">
+                        <div className="text-xs text-[#6B453A] dark:text-[#D8C3B0] flex flex-wrap gap-x-3 gap-y-1">
                           {pedido.items.map((it, i) => {
                             const area = resolveAreaDespacho(it, state.menu);
                             return (
                               <span key={`${it.menuItemId}-${i}`} className="inline-flex items-center gap-1">
-                                <strong className="font-mono-tabular">{it.cantidad}×</strong> {it.nombre}
-                                <span className="text-[10px] text-[#78716C]">
+                                <strong className="font-mono-tabular text-[#2A1A15] dark:text-[#F8F1E6]">{it.cantidad}×</strong> {it.nombre}
+                                <span className="text-[10px] text-[#8E6D61] dark:text-[#A78D80]">
                                   ({AREA_DESPACHO_CORTA[area]})
                                 </span>
                               </span>
@@ -882,25 +838,25 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                           })}
                         </div>
 
-                        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-black/5">
+                        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#E5D8C8]/60 dark:border-[#432D26]/60">
                           <div className="text-xs">
                             {pedido.metodoPago === 'tarjeta' ? (
-                              <span className="inline-flex items-center gap-1.5 font-bold text-amber-950 bg-amber-100 border border-amber-300 px-2.5 py-1 rounded-lg">
+                              <span className="inline-flex items-center gap-1.5 font-bold text-[#2A1A15] dark:text-[#E5BE73] bg-[#E5BE73]/30 dark:bg-[#E5BE73]/15 border border-[#E5BE73] dark:border-[#E5BE73]/40 px-2.5 py-1 rounded-lg">
                                 <CreditCard className="w-3.5 h-3.5 shrink-0" />
                                 <span>AVISO: Tarjeta — Llevar Punto de Venta</span>
                               </span>
                             ) : pedido.metodoPago === 'biopago' ? (
-                              <span className="inline-flex items-center gap-1.5 font-bold text-amber-950 bg-amber-100 border border-amber-300 px-2.5 py-1 rounded-lg">
+                              <span className="inline-flex items-center gap-1.5 font-bold text-[#2A1A15] dark:text-[#E5BE73] bg-[#E5BE73]/30 dark:bg-[#E5BE73]/15 border border-[#E5BE73] dark:border-[#E5BE73]/40 px-2.5 py-1 rounded-lg">
                                 <Store className="w-3.5 h-3.5 shrink-0" />
                                 <span>AVISO: Biopago en caja</span>
                               </span>
                             ) : pedido.metodoPago === 'efectivo' ? (
-                              <span className="inline-flex items-center gap-1.5 font-bold text-amber-950 bg-amber-100 border border-amber-300 px-2.5 py-1 rounded-lg">
+                              <span className="inline-flex items-center gap-1.5 font-bold text-[#2A1A15] dark:text-[#E5BE73] bg-[#E5BE73]/30 dark:bg-[#E5BE73]/15 border border-[#E5BE73] dark:border-[#E5BE73]/40 px-2.5 py-1 rounded-lg">
                                 <Banknote className="w-3.5 h-3.5 shrink-0" />
                                 <span>AVISO: Pago en Efectivo</span>
                               </span>
                             ) : pedido.metodoPago === 'pago_movil' && pedido.pagoMovilNotificado ? (
-                              <span className="inline-flex items-center gap-1.5 font-bold text-sky-950 bg-sky-100 border border-sky-300 px-2.5 py-1 rounded-lg">
+                              <span className="inline-flex items-center gap-1.5 font-bold text-sky-950 dark:text-sky-200 bg-sky-100 dark:bg-sky-900/40 border border-sky-300 dark:border-sky-700/60 px-2.5 py-1 rounded-lg">
                                 <Smartphone className="w-3.5 h-3.5 shrink-0" />
                                 <span>
                                   Pago Móvil notificado
@@ -908,11 +864,11 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                                 </span>
                               </span>
                             ) : pedido.metodoPago === 'pago_movil' ? (
-                              <span className="text-[#57534E]">
-                                Cliente eligió <strong className="text-[#1C1917]">{METODO_PAGO_LABELS[pedido.metodoPago]}</strong> (esperando aviso de pago)
+                              <span className="text-[#6B453A] dark:text-[#D8C3B0]">
+                                Cliente eligió <strong className="text-[#2A1A15] dark:text-[#F8F1E6]">{METODO_PAGO_LABELS[pedido.metodoPago]}</strong> (esperando aviso de pago)
                               </span>
                             ) : (
-                              <span className="text-[#57534E]">Método de pago aún no seleccionado por cliente</span>
+                              <span className="text-[#6B453A] dark:text-[#D8C3B0]">Método de pago aún no seleccionado por cliente</span>
                             )}
                           </div>
 
@@ -922,8 +878,8 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                             onClick={() => abrirModalCobro(pedido)}
                             className={`min-h-[42px] px-4 py-2 text-xs font-semibold rounded-xl transition-colors whitespace-nowrap inline-flex items-center gap-1.5 ${
                               estaListo
-                                ? 'bg-[#15803D] text-white hover:bg-[#166534]'
-                                : 'bg-[#1C1917] text-white hover:bg-[#44403C]'
+                                ? 'bg-emerald-700 text-white hover:bg-emerald-800'
+                                : 'bg-[#6B453A] text-white hover:bg-[#53342B] dark:bg-[#E5BE73] dark:text-[#2A1A15] dark:hover:bg-[#d6ad5f]'
                             }`}
                           >
                             <CheckCircle2 className="w-4 h-4" />
@@ -942,16 +898,16 @@ export function CajaView({ onNavigate }: CajaViewProps) {
           <div className="lg:col-span-5 space-y-6">
             {/* Control de mesas (editar, sumar/restar, renombrar) y QR */}
             <section
-              className={`bg-white border border-[#E4E0D8] rounded-2xl p-5 space-y-4 ${
+              className={`bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-5 space-y-4 ${
                 tabMovil === 'mesas' ? 'block' : 'hidden lg:block'
               }`}
             >
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFECE6] pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5D8C8] dark:border-[#432D26] pb-3">
                 <div>
-                  <h2 className="text-base font-bold text-[#1C1917]">
+                  <h2 className="text-base font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
                     Salón ({state.mesas.length} {state.mesas.length === 1 ? 'Mesa' : 'Mesas'}) y QR
                   </h2>
-                  <p className="text-xs text-[#78716C]">
+                  <p className="text-xs text-[#8E6D61] dark:text-[#A78D80]">
                     Suma, resta o renombra mesas · Se liberan al cobrar
                   </p>
                 </div>
@@ -959,24 +915,24 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                 <div className="flex items-center gap-1.5">
                   {isAdmin && (
                     <>
-                      <div className="inline-flex items-center border border-[#E4E0D8] rounded-xl bg-[#FAF9F6] p-0.5">
+                      <div className="inline-flex items-center border border-[#E5D8C8] dark:border-[#432D26] rounded-xl bg-[#FCF8F2] dark:bg-[#2E1F1B] p-0.5">
                         <button
                           type="button"
                           onClick={handleRestarMesaRapido}
                           disabled={state.mesas.length <= 1}
-                          className="w-8 h-8 flex items-center justify-center rounded-lg text-[#1C1917] hover:bg-white disabled:opacity-35 transition-colors"
+                          className="w-8 h-8 flex items-center justify-center rounded-lg text-[#2A1A15] dark:text-[#F8F1E6] hover:bg-white dark:hover:bg-[#3A2722] disabled:opacity-35 transition-colors"
                           title="Restar última mesa"
                           aria-label="Restar una mesa"
                         >
                           <Minus className="w-3.5 h-3.5" />
                         </button>
-                        <span className="font-mono-tabular text-xs font-bold px-2 text-[#1C1917]">
+                        <span className="font-mono-tabular text-xs font-bold px-2 text-[#2A1A15] dark:text-[#F8F1E6]">
                           {state.mesas.length}
                         </span>
                         <button
                           type="button"
                           onClick={handleSumarMesaRapido}
-                          className="w-8 h-8 flex items-center justify-center rounded-lg text-[#1C1917] hover:bg-white transition-colors"
+                          className="w-8 h-8 flex items-center justify-center rounded-lg text-[#2A1A15] dark:text-[#F8F1E6] hover:bg-white dark:hover:bg-[#3A2722] transition-colors"
                           title="Sumar una mesa nueva"
                           aria-label="Sumar una mesa"
                         >
@@ -987,7 +943,7 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                       <button
                         type="button"
                         onClick={() => abrirEditorMesas(null)}
-                        className="min-h-[36px] px-2.5 py-1.5 text-xs font-semibold text-[#1C1917] bg-[#FAF9F6] border border-[#E4E0D8] rounded-xl hover:border-[#B45309] inline-flex items-center gap-1.5 whitespace-nowrap"
+                        className="min-h-[36px] px-2.5 py-1.5 text-xs font-semibold text-[#2A1A15] dark:text-[#F8F1E6] bg-[#FCF8F2] dark:bg-[#2E1F1B] border border-[#E5D8C8] dark:border-[#432D26] rounded-xl hover:border-[#CE5A11] dark:hover:border-[#E5BE73] inline-flex items-center gap-1.5 whitespace-nowrap"
                       >
                         <Pencil className="w-3.5 h-3.5" />
                         <span>Editar</span>
@@ -998,7 +954,7 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                   <button
                     type="button"
                     onClick={() => abrirQrDeMesa('todas')}
-                    className="text-xs font-semibold text-[#B45309] hover:underline px-1.5 whitespace-nowrap"
+                    className="text-xs font-semibold text-[#CE5A11] dark:text-[#E5BE73] hover:underline px-1.5 whitespace-nowrap"
                   >
                     QRs
                   </button>
@@ -1006,7 +962,7 @@ export function CajaView({ onNavigate }: CajaViewProps) {
               </div>
 
               {errorMesas && (
-                <div className="bg-red-50 border border-red-200 rounded-xl px-3 py-2 text-xs text-red-800 flex items-start gap-2">
+                <div className="bg-[#CE1408]/10 dark:bg-[#CE1408]/15 border border-[#CE1408]/35 dark:border-[#CE1408]/50 rounded-xl px-3 py-2 text-xs text-[#CE1408] dark:text-[#FCA5A5] flex items-start gap-2">
                   <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                   <span>{errorMesas}</span>
                 </div>
@@ -1021,23 +977,25 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                       key={mesa.numero}
                       className={`rounded-xl p-3 border transition-colors ${
                         ocupada
-                          ? 'bg-[#FFFBEB] border-[#FCD34D]'
-                          : 'bg-[#FAF9F6] border-[#E4E0D8]'
+                          ? 'bg-[#E5BE73]/25 dark:bg-[#E5BE73]/15 border-[#E5BE73] dark:border-[#E5BE73]/50'
+                          : 'bg-[#FCF8F2] dark:bg-[#160F0D] border-[#E5D8C8] dark:border-[#432D26]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-display text-sm font-bold text-[#1C1917] truncate">
+                        <span className="font-display text-sm font-bold text-[#2A1A15] dark:text-[#F8F1E6] truncate">
                           {nombreMesa}
                         </span>
                         <span
                           className={`text-[11px] font-semibold shrink-0 ${
-                            ocupada ? 'text-[#B45309]' : 'text-[#15803D]'
+                            ocupada
+                              ? 'text-[#CE5A11] dark:text-[#E5BE73]'
+                              : 'text-emerald-700 dark:text-emerald-400'
                           }`}
                         >
                           {ocupada ? 'Ocupada' : 'Libre'}
                         </span>
                       </div>
-                      <p className="text-[11px] text-[#78716C] mt-0.5 truncate">
+                      <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80] mt-0.5 truncate">
                         {mesa.zona} · {mesa.capacidad} pers.
                       </p>
 
@@ -1045,7 +1003,7 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                         <button
                           type="button"
                           onClick={() => onNavigate(`/mesa/${mesa.numero}`, { fromCajaDemo: true })}
-                          className="flex-1 min-h-[34px] px-2 py-1 text-[11px] font-medium bg-white border border-[#E4E0D8] rounded-lg text-[#1C1917] hover:border-[#B45309] transition-colors whitespace-nowrap truncate"
+                          className="flex-1 min-h-[34px] px-2 py-1 text-[11px] font-medium bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-lg text-[#2A1A15] dark:text-[#F8F1E6] hover:border-[#CE5A11] dark:hover:border-[#E5BE73] transition-colors whitespace-nowrap truncate"
                           title={`Abrir vista cliente de ${nombreMesa}`}
                         >
                           Vista cliente
@@ -1054,7 +1012,7 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                           <button
                             type="button"
                             onClick={() => abrirEditorMesas(mesa.numero)}
-                            className="w-8 h-[34px] flex items-center justify-center bg-white border border-[#E4E0D8] rounded-lg text-[#57534E] hover:text-[#B45309]"
+                            className="w-8 h-[34px] flex items-center justify-center bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-lg text-[#6B453A] dark:text-[#D8C3B0] hover:text-[#CE5A11] dark:hover:text-[#E5BE73]"
                             title={`Editar nombre o datos de ${nombreMesa}`}
                             aria-label={`Editar ${nombreMesa}`}
                           >
@@ -1065,7 +1023,7 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                           href={`/mesa/${mesa.numero}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="w-8 h-[34px] flex items-center justify-center bg-white border border-[#E4E0D8] rounded-lg text-[#57534E] hover:text-[#1C1917]"
+                          className="w-8 h-[34px] flex items-center justify-center bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-lg text-[#6B453A] dark:text-[#D8C3B0] hover:text-[#2A1A15] dark:hover:text-[#F8F1E6]"
                           title={`Abrir ${nombreMesa} en otra pestaña`}
                           aria-label={`Abrir ${nombreMesa} en otra pestaña`}
                         >
@@ -1074,7 +1032,7 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                         <button
                           type="button"
                           onClick={() => abrirQrDeMesa(mesa.numero)}
-                          className="w-8 h-[34px] flex items-center justify-center bg-white border border-[#E4E0D8] rounded-lg text-[#57534E] hover:text-[#B45309]"
+                          className="w-8 h-[34px] flex items-center justify-center bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-lg text-[#6B453A] dark:text-[#D8C3B0] hover:text-[#CE5A11] dark:hover:text-[#E5BE73]"
                           title={`Generar e imprimir QR de ${nombreMesa}`}
                           aria-label={`QR ${nombreMesa}`}
                         >
@@ -1089,17 +1047,17 @@ export function CajaView({ onNavigate }: CajaViewProps) {
 
             {/* Categorización por área (Cocina / Mostrador / Nevera) y Agotados */}
             <section
-              className={`bg-white border border-[#E4E0D8] rounded-2xl p-5 space-y-3 ${
+              className={`bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-5 space-y-3 ${
                 tabMovil === 'carta' ? 'block' : 'hidden lg:block'
               }`}
             >
-              <div className="border-b border-[#EFECE6] pb-3 space-y-2.5">
+              <div className="border-b border-[#E5D8C8] dark:border-[#432D26] pb-3 space-y-2.5">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <h2 className="text-base font-bold text-[#1C1917]">
+                    <h2 className="text-base font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
                       Carta: Productos, Áreas y Agotados
                     </h2>
-                    <p className="text-xs text-[#78716C]">
+                    <p className="text-xs text-[#8E6D61] dark:text-[#A78D80]">
                       Agrega, edita o elimina platos y define su área de despacho
                     </p>
                   </div>
@@ -1107,7 +1065,7 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                     <button
                       type="button"
                       onClick={() => abrirEditorMenu(null)}
-                      className="min-h-[34px] px-3 py-1.5 text-xs font-semibold bg-[#B45309] text-white rounded-xl hover:bg-[#92400E] transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                      className="min-h-[34px] px-3 py-1.5 text-xs font-semibold bg-[#CE5A11] text-white rounded-xl hover:bg-[#B24B0C] transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Nuevo producto</span>
@@ -1115,7 +1073,7 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                   )}
                 </div>
 
-                <div className="flex items-center gap-1 p-1 bg-[#FAF9F6] border border-[#E4E0D8] rounded-xl overflow-x-auto">
+                <div className="flex items-center gap-1 p-1 bg-[#FCF8F2] dark:bg-[#160F0D] border border-[#E5D8C8] dark:border-[#432D26] rounded-xl overflow-x-auto">
                   {(
                     [
                       { id: 'todas', label: `Todos (${state.menu.length})` },
@@ -1139,8 +1097,8 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                       onClick={() => setFiltroAreaCarta(f.id)}
                       className={`px-2.5 py-1.5 text-[11px] font-semibold rounded-lg whitespace-nowrap shrink-0 transition-colors ${
                         filtroAreaCarta === f.id
-                          ? 'bg-white text-[#1C1917] shadow-xs border border-[#E4E0D8]'
-                          : 'text-[#57534E] hover:text-[#1C1917]'
+                          ? 'bg-white dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] shadow-xs border border-[#E5D8C8] dark:border-[#432D26]'
+                          : 'text-[#6B453A] dark:text-[#D8C3B0] hover:text-[#2A1A15] dark:hover:text-[#F8F1E6]'
                       }`}
                     >
                       {f.label}
@@ -1149,20 +1107,22 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                 </div>
               </div>
 
-              <div className="divide-y divide-[#F3F1EC] max-h-[380px] overflow-y-auto pr-1">
+              <div className="divide-y divide-[#E5D8C8]/70 dark:divide-[#432D26]/70 max-h-[380px] overflow-y-auto pr-1">
                 {menuFiltradoPorArea.map((item) => (
                   <div key={item.id} className="py-3 space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0">
                         <p
                           className={`text-xs font-semibold truncate ${
-                            item.agotado ? 'text-[#78716C] line-through' : 'text-[#1C1917]'
+                            item.agotado
+                              ? 'text-[#8E6D61] dark:text-[#A78D80] line-through'
+                              : 'text-[#2A1A15] dark:text-[#F8F1E6]'
                           }`}
                         >
                           {item.nombre}
                         </p>
-                        <span className="font-mono-tabular text-[11px] text-[#57534E]">
-                          <strong className="text-[#1C1917]">{formatUsd(item.precioUsd)}</strong> ·{' '}
+                        <span className="font-mono-tabular text-[11px] text-[#6B453A] dark:text-[#D8C3B0]">
+                          <strong className="text-[#2A1A15] dark:text-[#F8F1E6]">{formatUsd(item.precioUsd)}</strong> ·{' '}
                           {formatBs(usdToBs(item.precioUsd, tasaBcv))} · {AREA_DESPACHO_LABELS[item.areaDespacho]}
                         </span>
                       </div>
@@ -1172,7 +1132,7 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                             <button
                               type="button"
                               onClick={() => abrirEditorMenu(item.id)}
-                              className="w-8 h-8 flex items-center justify-center bg-[#FAF9F6] border border-[#E4E0D8] rounded-lg text-[#57534E] hover:text-[#B45309] hover:border-[#B45309]"
+                              className="w-8 h-8 flex items-center justify-center bg-[#FCF8F2] dark:bg-[#2E1F1B] border border-[#E5D8C8] dark:border-[#432D26] rounded-lg text-[#6B453A] dark:text-[#D8C3B0] hover:text-[#CE5A11] dark:hover:text-[#E5BE73] hover:border-[#CE5A11] dark:hover:border-[#E5BE73]"
                               title={`Editar ${item.nombre}`}
                               aria-label={`Editar ${item.nombre}`}
                             >
@@ -1191,8 +1151,8 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                               }}
                               className={`h-8 px-2 flex items-center justify-center rounded-lg border text-[11px] font-semibold transition-colors disabled:opacity-35 ${
                                 confirmEliminarProdId === item.id
-                                  ? 'bg-[#DC2626] text-white border-[#DC2626]'
-                                  : 'bg-[#FAF9F6] border-[#E4E0D8] text-[#DC2626] hover:bg-red-50'
+                                  ? 'bg-[#CE1408] text-white border-[#CE1408]'
+                                  : 'bg-[#FCF8F2] dark:bg-[#2E1F1B] border-[#E5D8C8] dark:border-[#432D26] text-[#CE1408] dark:text-[#FCA5A5] hover:bg-[#CE1408]/10'
                               }`}
                               title={
                                 confirmEliminarProdId === item.id
@@ -1214,8 +1174,8 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                           onClick={() => toggleAgotado(item.id)}
                           className={`min-h-[32px] px-2.5 py-1 text-[11px] font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
                             item.agotado
-                              ? 'bg-red-50 border-red-200 text-[#DC2626]'
-                              : 'bg-[#FAF9F6] border-[#E4E0D8] text-[#15803D] hover:border-[#B45309]'
+                              ? 'bg-[#CE1408]/10 dark:bg-[#CE1408]/20 border-[#CE1408]/35 dark:border-[#CE1408]/50 text-[#CE1408] dark:text-[#FCA5A5]'
+                              : 'bg-[#FCF8F2] dark:bg-[#2E1F1B] border-[#E5D8C8] dark:border-[#432D26] text-emerald-700 dark:text-emerald-400 hover:border-[#CE5A11] dark:hover:border-[#E5BE73]'
                           }`}
                         >
                           {item.agotado ? 'Agotado' : 'Disponible'}
@@ -1234,11 +1194,11 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                             className={`py-1.5 px-2 text-[11px] font-semibold rounded-lg border transition-colors whitespace-nowrap ${
                               seleccionado
                                 ? area === 'cocina'
-                                  ? 'bg-[#B45309] text-white border-[#B45309]'
+                                  ? 'bg-[#CE5A11] text-white border-[#CE5A11]'
                                   : area === 'mostrador'
-                                    ? 'bg-[#1C1917] text-white border-[#1C1917]'
+                                    ? 'bg-[#6B453A] text-white border-[#6B453A] dark:bg-[#E5BE73] dark:text-[#2A1A15] dark:border-[#E5BE73]'
                                     : 'bg-sky-700 text-white border-sky-700'
-                                : 'bg-[#FAF9F6] text-[#57534E] border-[#E4E0D8] hover:border-[#A8A29E]'
+                                : 'bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#6B453A] dark:text-[#D8C3B0] border-[#E5D8C8] dark:border-[#432D26] hover:border-[#CE5A11] dark:hover:border-[#E5BE73]'
                             }`}
                           >
                             {AREA_DESPACHO_CORTA[area]}
@@ -1253,80 +1213,80 @@ export function CajaView({ onNavigate }: CajaViewProps) {
 
             {/* Cierre del día */}
             <section
-              className={`bg-white border border-[#E4E0D8] rounded-2xl p-5 space-y-4 ${
+              className={`bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-5 space-y-4 ${
                 tabMovil === 'cierre' ? 'block' : 'hidden lg:block'
               }`}
             >
-              <div className="border-b border-[#EFECE6] pb-3">
-                <h2 className="text-base font-bold text-[#1C1917]">Cierre del Día</h2>
-                <p className="text-xs text-[#78716C]">
+              <div className="border-b border-[#E5D8C8] dark:border-[#432D26] pb-3">
+                <h2 className="text-base font-bold text-[#2A1A15] dark:text-[#F8F1E6]">Cierre del Día</h2>
+                <p className="text-xs text-[#8E6D61] dark:text-[#A78D80]">
                   Resumen de ventas cobradas en la jornada actual
                 </p>
               </div>
 
               <div className="grid grid-cols-3 gap-3">
-                <div className="bg-[#FAF9F6] border border-[#E4E0D8] rounded-xl p-3">
-                  <span className="block text-[11px] text-[#78716C]">Ventas hoy</span>
-                  <span className="font-mono-tabular text-sm font-bold text-[#1C1917] mt-0.5 block">
+                <div className="bg-[#FCF8F2] dark:bg-[#160F0D] border border-[#E5D8C8] dark:border-[#432D26] rounded-xl p-3">
+                  <span className="block text-[11px] text-[#8E6D61] dark:text-[#A78D80]">Ventas hoy</span>
+                  <span className="font-mono-tabular text-sm font-bold text-[#2A1A15] dark:text-[#F8F1E6] mt-0.5 block">
                     {formatUsd(resumenHoy.totalVentasUsd)}
                   </span>
-                  <span className="font-mono-tabular text-[11px] text-[#78716C] block">
+                  <span className="font-mono-tabular text-[11px] text-[#8E6D61] dark:text-[#A78D80] block">
                     {formatBs(resumenHoy.totalVentasBs)}
                   </span>
                 </div>
-                <div className="bg-[#FAF9F6] border border-[#E4E0D8] rounded-xl p-3">
-                  <span className="block text-[11px] text-[#78716C]">Pedidos</span>
-                  <span className="font-mono-tabular text-sm font-bold text-[#1C1917] mt-0.5 block">
+                <div className="bg-[#FCF8F2] dark:bg-[#160F0D] border border-[#E5D8C8] dark:border-[#432D26] rounded-xl p-3">
+                  <span className="block text-[11px] text-[#8E6D61] dark:text-[#A78D80]">Pedidos</span>
+                  <span className="font-mono-tabular text-sm font-bold text-[#2A1A15] dark:text-[#F8F1E6] mt-0.5 block">
                     {resumenHoy.cantidad}
                   </span>
                 </div>
-                <div className="bg-[#FAF9F6] border border-[#E4E0D8] rounded-xl p-3">
-                  <span className="block text-[11px] text-[#78716C]">Ticket prom.</span>
-                  <span className="font-mono-tabular text-sm font-bold text-[#1C1917] mt-0.5 block">
+                <div className="bg-[#FCF8F2] dark:bg-[#160F0D] border border-[#E5D8C8] dark:border-[#432D26] rounded-xl p-3">
+                  <span className="block text-[11px] text-[#8E6D61] dark:text-[#A78D80]">Ticket prom.</span>
+                  <span className="font-mono-tabular text-sm font-bold text-[#2A1A15] dark:text-[#F8F1E6] mt-0.5 block">
                     {formatUsd(resumenHoy.promedioUsd)}
                   </span>
-                  <span className="font-mono-tabular text-[11px] text-[#78716C] block">
+                  <span className="font-mono-tabular text-[11px] text-[#8E6D61] dark:text-[#A78D80] block">
                     {formatBs(resumenHoy.promedioBs)}
                   </span>
                 </div>
               </div>
 
-              <div className="space-y-1.5 text-xs bg-[#FAF9F6] border border-[#E4E0D8] rounded-xl p-3.5">
-                <div className="flex justify-between text-[#57534E]">
+              <div className="space-y-1.5 text-xs bg-[#FCF8F2] dark:bg-[#160F0D] border border-[#E5D8C8] dark:border-[#432D26] rounded-xl p-3.5">
+                <div className="flex justify-between text-[#6B453A] dark:text-[#D8C3B0]">
                   <span>Pago Móvil</span>
-                  <span className="font-mono-tabular font-semibold text-[#1C1917]">
+                  <span className="font-mono-tabular font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">
                     {formatUsd(resumenHoy.porMetodoUsd.pago_movil)} · {formatBs(resumenHoy.porMetodoBs.pago_movil)}
                   </span>
                 </div>
-                <div className="flex justify-between text-[#57534E]">
+                <div className="flex justify-between text-[#6B453A] dark:text-[#D8C3B0]">
                   <span>Tarjeta (Punto de Venta)</span>
-                  <span className="font-mono-tabular font-semibold text-[#1C1917]">
+                  <span className="font-mono-tabular font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">
                     {formatUsd(resumenHoy.porMetodoUsd.tarjeta)} · {formatBs(resumenHoy.porMetodoBs.tarjeta)}
                   </span>
                 </div>
-                <div className="flex justify-between text-[#57534E]">
+                <div className="flex justify-between text-[#6B453A] dark:text-[#D8C3B0]">
                   <span>Biopago</span>
-                  <span className="font-mono-tabular font-semibold text-[#1C1917]">
+                  <span className="font-mono-tabular font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">
                     {formatUsd(resumenHoy.porMetodoUsd.biopago)} · {formatBs(resumenHoy.porMetodoBs.biopago)}
                   </span>
                 </div>
-                <div className="flex justify-between text-[#57534E]">
+                <div className="flex justify-between text-[#6B453A] dark:text-[#D8C3B0]">
                   <span>Efectivo</span>
-                  <span className="font-mono-tabular font-semibold text-[#1C1917]">
+                  <span className="font-mono-tabular font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">
                     {formatUsd(resumenHoy.porMetodoUsd.efectivo)} · {formatBs(resumenHoy.porMetodoBs.efectivo)}
                   </span>
                 </div>
               </div>
 
               {errorCierre && (
-                <div className="bg-red-50 border border-red-200 rounded-xl p-3 text-xs text-red-800 flex items-start gap-2">
+                <div className="bg-[#CE1408]/10 dark:bg-[#CE1408]/15 border border-[#CE1408]/35 dark:border-[#CE1408]/50 rounded-xl p-3 text-xs text-[#CE1408] dark:text-[#FCA5A5] flex items-start gap-2">
                   <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>{errorCierre}</span>
                 </div>
               )}
 
               {cierreExitoMsg && (
-                <div className="bg-[#F0FDF4] border border-[#BBF7D0] rounded-xl p-3 text-xs text-[#166534]">
+                <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 rounded-xl p-3 text-xs text-emerald-800 dark:text-emerald-300">
                   {cierreExitoMsg}
                 </div>
               )}
@@ -1335,7 +1295,7 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                 <button
                   type="button"
                   onClick={handleCerrarDia}
-                  className="w-full min-h-[46px] bg-[#1C1917] text-white text-xs font-semibold rounded-xl hover:bg-[#B45309] transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
+                  className="w-full min-h-[46px] bg-[#6B453A] text-white hover:bg-[#53342B] dark:bg-[#E5BE73] dark:text-[#2A1A15] dark:hover:bg-[#d6ad5f] text-xs font-semibold rounded-xl transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
                 >
                   <Lock className="w-4 h-4" />
                   <span>Cerrar día y guardar resumen</span>
@@ -1344,7 +1304,7 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                 <button
                   type="button"
                   onClick={iniciarNuevaJornada}
-                  className="w-full min-h-[46px] bg-[#B45309] text-white text-xs font-semibold rounded-xl hover:bg-[#92400E] transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
+                  className="w-full min-h-[46px] bg-[#CE5A11] text-white text-xs font-semibold rounded-xl hover:bg-[#B24B0C] transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
                 >
                   <RefreshCw className="w-4 h-4" />
                   <span>Abrir nueva jornada</span>
@@ -1352,74 +1312,19 @@ export function CajaView({ onNavigate }: CajaViewProps) {
               )}
             </section>
 
-            {/* Panel de Administración: Respaldo SQLite, Usuarios/PIN y Reinicio (solo Admin) */}
-            {isAdmin && (
-              <section className="bg-white border border-[#E4E0D8] rounded-2xl p-5 space-y-3.5">
-                <div className="border-b border-[#EFECE6] pb-3">
-                  <h2 className="text-base font-bold text-[#1C1917]">
-                    Administración, Respaldo y Sistema
-                  </h2>
-                  <p className="text-xs text-[#78716C]">
-                    Exclusivo Administrador · Copias SQLite, usuarios con PIN y reinicio
-                  </p>
-                </div>
-
-                {adminFeedback && (
-                  <p
-                    className={`text-xs font-medium rounded-xl px-3 py-2 border ${
-                      adminFeedback.tipo === 'ok'
-                        ? 'bg-[#F0FDF4] border-[#BBF7D0] text-[#166534]'
-                        : 'bg-red-50 border-red-200 text-[#DC2626]'
-                    }`}
-                  >
-                    {adminFeedback.msg}
-                  </p>
-                )}
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <button
-                    type="button"
-                    disabled={descargandoBackup}
-                    onClick={handleDescargarRespaldo}
-                    className="min-h-[44px] px-3.5 py-2 text-xs font-semibold bg-[#1C1917] text-white rounded-xl hover:bg-[#44403C] disabled:opacity-50 transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
-                  >
-                    <Download className="w-4 h-4" />
-                    <span>{descargandoBackup ? 'Generando .db...' : 'Descargar respaldo (.db)'}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setStaffModalAbierto(true)}
-                    className="min-h-[44px] px-3.5 py-2 text-xs font-semibold bg-[#FAF9F6] border border-[#E4E0D8] text-[#1C1917] rounded-xl hover:border-[#B45309] transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
-                  >
-                    <Shield className="w-4 h-4 text-[#B45309]" />
-                    <span>Usuarios y PINs</span>
-                  </button>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setModalReinicioAbierto(true)}
-                  className="w-full min-h-[42px] px-3.5 py-2 text-xs font-semibold text-[#DC2626] bg-red-50/70 border border-red-200 rounded-xl hover:bg-red-100 transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
-                >
-                  <RotateCcw className="w-4 h-4" />
-                  <span>Reiniciar sistema desde cero</span>
-                </button>
-              </section>
-            )}
           </div>
         </div>
       </main>
 
       {/* Modal Rechazar Pedido */}
       {pedidoRechazando && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white border border-[#E4E0D8] rounded-2xl max-w-md w-full p-6 space-y-4">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl max-w-md w-full p-6 space-y-4">
             <div>
-              <h3 className="text-lg font-bold text-[#1C1917]">
+              <h3 className="text-lg font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
                 Rechazar Pedido {pedidoRechazando.codigo}
               </h3>
-              <p className="text-xs text-[#57534E] mt-1">
+              <p className="text-xs text-[#6B453A] dark:text-[#D8C3B0] mt-1">
                 {getNombreMesa(pedidoRechazando.mesaNumero, state.mesas)} · Se notificará al cliente y se liberará la mesa.
               </p>
             </div>
@@ -1430,7 +1335,7 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                   key={mot}
                   type="button"
                   onClick={() => setMotivoRechazo(mot)}
-                  className="text-xs px-2.5 py-1.5 rounded-lg border border-[#E4E0D8] bg-[#FAF9F6] text-[#44403C] hover:border-[#B45309]"
+                  className="text-xs px-2.5 py-1.5 rounded-lg border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#6B453A] dark:text-[#D8C3B0] hover:border-[#CE5A11] dark:hover:border-[#E5BE73]"
                 >
                   {mot}
                 </button>
@@ -1442,14 +1347,14 @@ export function CajaView({ onNavigate }: CajaViewProps) {
               value={motivoRechazo}
               onChange={(e) => setMotivoRechazo(e.target.value)}
               placeholder="Escribe el motivo del rechazo para el cliente..."
-              className="w-full text-sm px-3 py-2.5 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6] focus:outline-none focus:border-[#B45309]"
+              className="w-full text-sm px-3 py-2.5 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
             />
 
             <div className="flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setPedidoRechazando(null)}
-                className="min-h-[42px] px-4 py-2 text-xs font-semibold text-[#57534E] hover:text-[#1C1917]"
+                className="min-h-[42px] px-4 py-2 text-xs font-semibold text-[#6B453A] dark:text-[#D8C3B0] hover:text-[#2A1A15] dark:hover:text-[#F8F1E6]"
               >
                 Cancelar
               </button>
@@ -1457,7 +1362,7 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                 type="button"
                 disabled={!motivoRechazo.trim()}
                 onClick={confirmarRechazo}
-                className="min-h-[42px] px-4 py-2 bg-[#DC2626] text-white text-xs font-semibold rounded-xl hover:bg-[#B91C1C] disabled:opacity-40 transition-colors"
+                className="min-h-[42px] px-4 py-2 bg-[#CE1408] text-white text-xs font-semibold rounded-xl hover:bg-[#A61006] disabled:opacity-40 transition-colors"
               >
                 Confirmar rechazo
               </button>
@@ -1468,14 +1373,14 @@ export function CajaView({ onNavigate }: CajaViewProps) {
 
       {/* Modal Cobro */}
       {pedidoCobrando && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white border border-[#E4E0D8] rounded-2xl max-w-md w-full p-6 space-y-4">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl max-w-md w-full p-6 space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-lg font-bold text-[#1C1917]">
+                <h3 className="text-lg font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
                   Registrar Cobro · {getNombreMesa(pedidoCobrando.mesaNumero, state.mesas)}
                 </h3>
-                <p className="text-xs text-[#57534E]">
+                <p className="text-xs text-[#6B453A] dark:text-[#D8C3B0]">
                   Orden {pedidoCobrando.codigo} · Base{' '}
                   {formatUsd(
                     getValorUsdSeguro(
@@ -1496,7 +1401,7 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                 </p>
               </div>
               <div className="text-right shrink-0">
-                <span className="font-mono-tabular text-lg font-bold text-[#1C1917] block">
+                <span className="font-mono-tabular text-lg font-bold text-[#2A1A15] dark:text-[#F8F1E6] block">
                   {formatUsd(
                     getValorUsdSeguro(
                       pedidoCobrando.totalUsd,
@@ -1505,14 +1410,14 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                     )
                   )}
                 </span>
-                <span className="font-mono-tabular text-xs font-medium text-[#57534E]">
+                <span className="font-mono-tabular text-xs font-medium text-[#6B453A] dark:text-[#D8C3B0]">
                   {formatBs(pedidoCobrando.totalBs)}
                 </span>
               </div>
             </div>
 
             <div className="space-y-2">
-              <p className="text-xs font-semibold text-[#44403C]">Método de pago recibido:</p>
+              <p className="text-xs font-semibold text-[#6B453A] dark:text-[#D8C3B0]">Método de pago recibido:</p>
               <div className="grid grid-cols-1 gap-2">
                 {(
                   [
@@ -1531,8 +1436,8 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                       onClick={() => setMetodoCobro(opt.id)}
                       className={`min-h-[48px] px-4 py-2.5 rounded-xl border flex items-center justify-between text-xs font-semibold transition-colors ${
                         activo
-                          ? 'bg-[#B45309] text-white border-[#B45309]'
-                          : 'bg-[#FAF9F6] text-[#1C1917] border-[#E4E0D8] hover:border-[#B45309]'
+                          ? 'bg-[#CE5A11] text-white border-[#CE5A11]'
+                          : 'bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] border-[#E5D8C8] dark:border-[#432D26] hover:border-[#CE5A11] dark:hover:border-[#E5BE73]'
                       }`}
                     >
                       <span className="inline-flex items-center gap-2.5">
@@ -1552,14 +1457,14 @@ export function CajaView({ onNavigate }: CajaViewProps) {
               <button
                 type="button"
                 onClick={() => setPedidoCobrando(null)}
-                className="min-h-[42px] px-4 py-2 text-xs font-semibold text-[#57534E]"
+                className="min-h-[42px] px-4 py-2 text-xs font-semibold text-[#6B453A] dark:text-[#D8C3B0] hover:text-[#2A1A15] dark:hover:text-[#F8F1E6]"
               >
                 Cancelar
               </button>
               <button
                 type="button"
                 onClick={ejecutarCobro}
-                className="min-h-[42px] px-5 py-2 bg-[#15803D] text-white text-xs font-semibold rounded-xl hover:bg-[#166534] transition-colors whitespace-nowrap"
+                className="min-h-[42px] px-5 py-2 bg-emerald-700 text-white text-xs font-semibold rounded-xl hover:bg-emerald-800 transition-colors whitespace-nowrap"
               >
                 Marcar pagado y liberar mesa
               </button>
@@ -1603,63 +1508,6 @@ export function CajaView({ onNavigate }: CajaViewProps) {
         />
       )}
 
-      {/* Modal Usuarios, PINs y Privilegios */}
-      {staffModalAbierto && (
-        <StaffManagerModal onClose={() => setStaffModalAbierto(false)} />
-      )}
-
-      {/* Modal Confirmar Reinicio del Sistema desde Cero */}
-      {modalReinicioAbierto && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white border border-[#E4E0D8] rounded-2xl max-w-md w-full p-6 space-y-4">
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-red-50 border border-red-200 text-[#DC2626] flex items-center justify-center shrink-0">
-                <AlertTriangle className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-lg font-bold text-[#1C1917]">
-                  Reiniciar sistema desde cero
-                </h3>
-                <p className="text-xs text-[#57534E] mt-1 leading-relaxed">
-                  Se borrarán todos los pedidos actuales, el historial de cierres diarios y se liberarán todas las mesas para comenzar en blanco.
-                </p>
-              </div>
-            </div>
-
-            <label className="flex items-start gap-2.5 p-3 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6] text-xs text-[#1C1917] cursor-pointer">
-              <input
-                type="checkbox"
-                checked={reiniciarIncluirCartaMesas}
-                onChange={(e) => setReiniciarIncluirCartaMesas(e.target.checked)}
-                className="mt-0.5 rounded border-[#E4E0D8] text-[#B45309]"
-              />
-              <span>
-                <strong>También restaurar carta y mesas de fábrica</strong> (desmarca esta casilla si quieres conservar tus platos y mesas actuales).
-              </span>
-            </label>
-
-            <div className="flex items-center justify-end gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setModalReinicioAbierto(false);
-                  setReiniciarIncluirCartaMesas(false);
-                }}
-                className="min-h-[42px] px-4 py-2 text-xs font-semibold text-[#57534E] hover:text-[#1C1917]"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmarReinicioDesdeCero}
-                className="min-h-[42px] px-4 py-2 bg-[#DC2626] text-white text-xs font-semibold rounded-xl hover:bg-[#B91C1C] transition-colors"
-              >
-                Sí, reiniciar desde cero
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

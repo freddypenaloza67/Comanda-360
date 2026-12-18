@@ -19,7 +19,7 @@ function EditorialIllustration({ item }: { item: MenuItem }) {
 
   if (key === 'plato_fuerte') {
     return (
-      <div className="w-full h-full bg-[#F4EFE6] flex items-center justify-center relative overflow-hidden">
+      <div className="w-full h-full bg-[#F4EDE3] dark:bg-[#2E1F1B] flex items-center justify-center relative overflow-hidden">
         <svg viewBox="0 0 240 180" className="w-4/5 h-4/5" aria-hidden="true">
           <ellipse cx="120" cy="142" rx="84" ry="16" fill="#E3D9C8" />
           <circle cx="120" cy="96" r="58" fill="#FAF7F2" stroke="#D6CCB8" strokeWidth="2" />
@@ -35,7 +35,7 @@ function EditorialIllustration({ item }: { item: MenuItem }) {
 
   if (key === 'empanadas') {
     return (
-      <div className="w-full h-full bg-[#F4EFE6] flex items-center justify-center relative overflow-hidden">
+      <div className="w-full h-full bg-[#F4EDE3] dark:bg-[#2E1F1B] flex items-center justify-center relative overflow-hidden">
         <svg viewBox="0 0 240 180" className="w-4/5 h-4/5" aria-hidden="true">
           <ellipse cx="120" cy="142" rx="82" ry="16" fill="#E4DACB" />
           <circle cx="120" cy="96" r="56" fill="#FAF7F2" stroke="#D6CCB8" strokeWidth="2" />
@@ -52,7 +52,7 @@ function EditorialIllustration({ item }: { item: MenuItem }) {
 
   if (key === 'tostones') {
     return (
-      <div className="w-full h-full bg-[#F3EFE8] flex items-center justify-center relative overflow-hidden">
+      <div className="w-full h-full bg-[#F4EDE3] dark:bg-[#2E1F1B] flex items-center justify-center relative overflow-hidden">
         <svg viewBox="0 0 240 180" className="w-4/5 h-4/5" aria-hidden="true">
           <ellipse cx="120" cy="140" rx="80" ry="15" fill="#E2D9C8" />
           <ellipse cx="120" cy="96" rx="64" ry="44" fill="#FAF7F2" stroke="#D6CCB8" strokeWidth="2" />
@@ -70,7 +70,7 @@ function EditorialIllustration({ item }: { item: MenuItem }) {
 
   if (key === 'golfeado') {
     return (
-      <div className="w-full h-full bg-[#F5EFE6] flex items-center justify-center relative overflow-hidden">
+      <div className="w-full h-full bg-[#F4EDE3] dark:bg-[#2E1F1B] flex items-center justify-center relative overflow-hidden">
         <svg viewBox="0 0 240 180" className="w-4/5 h-4/5" aria-hidden="true">
           <ellipse cx="120" cy="138" rx="76" ry="14" fill="#E2D6C5" />
           <circle cx="120" cy="94" r="54" fill="#FAF7F2" stroke="#D6CCB8" strokeWidth="2" />
@@ -90,7 +90,7 @@ function EditorialIllustration({ item }: { item: MenuItem }) {
 
   if (key === 'tres_leches') {
     return (
-      <div className="w-full h-full bg-[#F5F1EB] flex items-center justify-center relative overflow-hidden">
+      <div className="w-full h-full bg-[#F4EDE3] dark:bg-[#2E1F1B] flex items-center justify-center relative overflow-hidden">
         <svg viewBox="0 0 240 180" className="w-4/5 h-4/5" aria-hidden="true">
           <ellipse cx="120" cy="142" rx="78" ry="14" fill="#E5DDD0" />
           <path d="M74 114 L166 114 L156 132 L84 132 Z" fill="#FDE68A" />
@@ -104,7 +104,7 @@ function EditorialIllustration({ item }: { item: MenuItem }) {
 
   if (key === 'cocada') {
     return (
-      <div className="w-full h-full bg-[#EFF2EF] flex items-center justify-center relative overflow-hidden">
+      <div className="w-full h-full bg-[#EFE9DF] dark:bg-[#2B1D19] flex items-center justify-center relative overflow-hidden">
         <svg viewBox="0 0 240 180" className="w-4/5 h-4/5" aria-hidden="true">
           <ellipse cx="120" cy="148" rx="48" ry="10" fill="#DCE3DC" />
           <path d="M90 66 L150 66 L140 142 L100 142 Z" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="2" />
@@ -120,7 +120,7 @@ function EditorialIllustration({ item }: { item: MenuItem }) {
   }
 
   return (
-    <div className="w-full h-full bg-[#F3EFE9] flex items-center justify-center relative overflow-hidden">
+    <div className="w-full h-full bg-[#F4EDE3] dark:bg-[#2E1F1B] flex items-center justify-center relative overflow-hidden">
       <svg viewBox="0 0 240 180" className="w-4/5 h-4/5" aria-hidden="true">
         <ellipse cx="120" cy="148" rx="46" ry="10" fill="#E2D9CB" />
         <path d="M92 64 L148 64 L140 142 L100 142 Z" fill="#FFFFFF" stroke="#D6CCB8" strokeWidth="2" />
@@ -141,7 +141,7 @@ export function DishMedia({ item, className = '' }: DishMediaProps) {
 
   if (item.imagenUrl && !imgError) {
     return (
-      <div className={`relative overflow-hidden bg-[#EFECE6] ${className}`}>
+      <div className={`relative overflow-hidden bg-[#F4EDE3] dark:bg-[#2E1F1B] ${className}`}>
         <img
           key={item.imagenUrl}
           src={item.imagenUrl}

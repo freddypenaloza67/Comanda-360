@@ -6,12 +6,43 @@
     --font-display: 'Outfit', system-ui, sans-serif;
     --font-sans: 'DM Sans', system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+    /* Paleta oficial Comanda 360 */
+    --brand-red: #CE1408;
+    --brand-cacao: #6B453A;
+    --brand-orange: #CE5A11;
+    --brand-gold: #E5BE73;
+
+    /* Superficies y texto — Tema Claro */
+    --bg-canvas: #FCF8F2;
+    --bg-surface: #FFFFFF;
+    --bg-subtle: #F4EDE3;
+    --border-subtle: #E5D8C8;
+    --text-primary: #2A1A15;
+    --text-secondary: #6B453A;
+    --text-muted: #8E6D61;
+  }
+
+  .dark {
+    --bg-canvas: #160F0D;
+    --bg-surface: #221714;
+    --bg-subtle: #2E1F1B;
+    --border-subtle: #432D26;
+    --text-primary: #F8F1E6;
+    --text-secondary: #D8C3B0;
+    --text-muted: #A78D80;
   }
 
   body {
     font-family: var(--font-sans);
-    background-color: #FAF9F6;
-    color: #1C1917;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  .dark body {
+    -webkit-font-smoothing: antialiased;
+    letter-spacing: 0.005em;
   }
 
   h1, h2, h3, .font-display {
@@ -53,6 +84,7 @@
     inset: 0 !important;
     width: 100% !important;
     background: #ffffff !important;
+    color: #2A1A15 !important;
     padding: 24px !important;
     z-index: 9999 !important;
   }

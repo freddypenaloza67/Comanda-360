@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Lock } from 'lucide-react';
+import { BrandLogo } from './components/BrandLogo';
 import { PinLoginGate } from './components/PinLoginGate';
 import { AuthProvider, ROL_LABELS, useAuth } from './store/authStore';
+import { ThemeProvider, ThemeToggleButton } from './store/themeStore';
 import { AdministracionView } from './views/AdministracionView';
 import { CajaView } from './views/CajaView';
 import { ClienteView } from './views/ClienteView';
@@ -12,7 +14,9 @@ type RouteMatch =
   | { view: 'cliente'; mesaNumero: number }
   | { view: 'caja' }
   | { view: 'cocina' }
-  | { view: 'administracion' }
+  | { view: 'compras' }
+  | { view: 'inventario' }
+  | { view: 'cuentas'; initialTab?: 'cxp' | 'cxc' }
   | { view: 'resumen' };
 
 function parsePathname(pathname: string): RouteMatch {
@@ -25,14 +29,20 @@ function parsePathname(pathname: string): RouteMatch {
   if (clean === '/cocina') {
     return { view: 'cocina' };
   }
-  if (
-    clean === '/administracion' ||
-    clean === '/compras' ||
-    clean === '/inventario' ||
-    clean === '/cxp' ||
-    clean === '/cxc'
-  ) {
-    return { view: 'administracion' };
+  if (clean === '/administracion' || clean === '/compras') {
+    return { view: 'compras' };
+  }
+  if (clean === '/inventario') {
+    return { view: 'inventario' };
+  }
+  if (clean === '/cuentas') {
+    return { view: 'cuentas' };
+  }
+  if (clean === '/cxp') {
+    return { view: 'cuentas', initialTab: 'cxp' };
+  }
+  if (clean === '/cxc') {
+    return { view: 'cuentas', initialTab: 'cxc' };
   }
   if (clean === '/resumen' || clean === '/dueno') {
     return { view: 'resumen' };
@@ -56,29 +66,34 @@ function RestrictedRoleView({
   onSwitchUser: () => void;
 }) {
   return (
-    <div className="min-h-screen bg-[#FAF9F6] text-[#1C1917] flex items-center justify-center p-4">
-      <div className="max-w-md w-full bg-white border border-[#E4E0D8] rounded-3xl p-7 text-center space-y-4">
-        <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 text-[#B45309] flex items-center justify-center mx-auto">
-          <Lock className="w-5 h-5" />
+    <div className="min-h-screen bg-[#FCF8F2] text-[#2A1A15] dark:bg-[#160F0D] dark:text-[#F8F1E6] flex items-center justify-center p-4 relative">
+      <div className="absolute top-4 right-4">
+        <ThemeToggleButton />
+      </div>
+      <div className="max-w-md w-full bg-white border border-[#E5D8C8] dark:bg-[#221714] dark:border-[#432D26] rounded-3xl p-7 text-center space-y-4 shadow-sm">
+        <BrandLogo variant="mark" className="w-12 h-12 mx-auto" />
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#E5BE73]/25 border border-[#E5BE73] text-[#CE5A11] dark:bg-[#2E1F1B] dark:border-[#CE5A11]/50 dark:text-[#E5BE73] text-[11px] font-semibold">
+          <Lock className="w-3.5 h-3.5" />
+          <span>Acceso restringido</span>
         </div>
-        <h1 className="font-display text-xl font-bold text-[#1C1917]">
+        <h1 className="font-display text-xl font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
           Acceso restringido a {destino}
         </h1>
-        <p className="text-xs text-[#57534E] leading-relaxed">
+        <p className="text-xs text-[#6B453A] dark:text-[#D8C3B0] leading-relaxed">
           Has iniciado sesión con el perfil <strong>{rolActual}</strong>, el cual no tiene privilegios para acceder a esta sección.
         </p>
         <div className="flex flex-col sm:flex-row gap-2 pt-2">
           <button
             type="button"
             onClick={() => onNavigate(rutaPermitida)}
-            className="flex-1 min-h-[42px] px-4 py-2 bg-[#1C1917] text-white text-xs font-semibold rounded-xl hover:bg-[#B45309] transition-colors"
+            className="flex-1 min-h-[42px] px-4 py-2 bg-[#CE5A11] text-white text-xs font-semibold rounded-xl hover:bg-[#B24B0C] transition-colors"
           >
             {labelPermitida}
           </button>
           <button
             type="button"
             onClick={onSwitchUser}
-            className="flex-1 min-h-[42px] px-4 py-2 bg-[#FAF9F6] border border-[#E4E0D8] text-[#1C1917] text-xs font-semibold rounded-xl hover:border-[#B45309] transition-colors"
+            className="flex-1 min-h-[42px] px-4 py-2 bg-[#F4EDE3] border border-[#E5D8C8] text-[#2A1A15] hover:border-[#6B453A] dark:bg-[#2E1F1B] dark:border-[#432D26] dark:text-[#F8F1E6] dark:hover:border-[#E5BE73] text-xs font-semibold rounded-xl transition-colors"
           >
             Cambiar de PIN
           </button>
@@ -130,9 +145,13 @@ function AppRouter() {
         ? 'Cocina (KDS)'
         : route.view === 'resumen'
           ? 'Resumen del Dueño'
-          : route.view === 'administracion'
-            ? 'Compras e Inventario'
-            : 'Caja';
+          : route.view === 'compras'
+            ? 'Compras'
+            : route.view === 'inventario'
+              ? 'Inventario'
+              : route.view === 'cuentas'
+                ? 'Cuentas (CXC y CXP)'
+                : 'Caja';
     return <PinLoginGate destinoLabel={destinoLabel} onNavigate={navigate} />;
   }
 
@@ -140,11 +159,17 @@ function AppRouter() {
     return <CocinaView onNavigate={navigate} />;
   }
 
-  if (route.view === 'administracion') {
+  if (route.view === 'compras' || route.view === 'inventario' || route.view === 'cuentas') {
     if (user.rol === 'cocina') {
+      const destino =
+        route.view === 'compras'
+          ? 'Compras'
+          : route.view === 'inventario'
+            ? 'Inventario'
+            : 'Cuentas (CXC y CXP)';
       return (
         <RestrictedRoleView
-          destino="Compras, Inventario, CXP y CXC"
+          destino={destino}
           rolActual={ROL_LABELS[user.rol]}
           rutaPermitida="/cocina"
           labelPermitida="Ir a Pantalla de Cocina"
@@ -153,7 +178,14 @@ function AppRouter() {
         />
       );
     }
-    return <AdministracionView onNavigate={navigate} />;
+    return (
+      <AdministracionView
+        key={route.view}
+        section={route.view}
+        initialCuentasTab={route.view === 'cuentas' ? route.initialTab : undefined}
+        onNavigate={navigate}
+      />
+    );
   }
 
   if (route.view === 'resumen') {
@@ -190,8 +222,10 @@ function AppRouter() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <AppRouter />
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <AppRouter />
+      </AuthProvider>
+    </ThemeProvider>
   );
 }

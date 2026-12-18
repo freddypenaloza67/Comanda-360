@@ -34,11 +34,15 @@ import type {
 } from '../types/erp';
 import { formatBs, formatTasaBcv, formatUsd, getFechaHoyISO, usdToBs } from '../utils/formatters';
 
+export type AdminSection = 'compras' | 'inventario' | 'cuentas';
+
 interface AdministracionViewProps {
   onNavigate: (path: string) => void;
+  section?: AdminSection;
+  initialCuentasTab?: 'cxp' | 'cxc';
 }
 
-type ErpTab = 'inventario' | 'compras' | 'cxp' | 'cxc';
+type CuentasTab = 'cxc' | 'cxp';
 
 const ORIGEN_LABELS: Record<OrigenProductoInventario, string> = {
   produccion_propia: 'Elaboración propia',
@@ -109,13 +113,17 @@ function formatFechaHoraCorta(ts: number): string {
   }
 }
 
-export function AdministracionView({ onNavigate }: AdministracionViewProps) {
+export function AdministracionView({
+  onNavigate,
+  section = 'compras',
+  initialCuentasTab,
+}: AdministracionViewProps) {
   const { token, user } = useAuth();
   const { state } = useRestaurantStore();
   const tasaBcv = state.cotizacionBcv?.tasaBsPorUsd || 1;
   const hoyISO = getFechaHoyISO(0);
 
-  const [tab, setTab] = useState<ErpTab>('inventario');
+  const [cuentasTab, setCuentasTab] = useState<CuentasTab>(initialCuentasTab ?? 'cxc');
   const [erp, setErp] = useState<ErpSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -633,10 +641,33 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
     [state.pedidos]
   );
 
+  const activeHeaderPath =
+    section === 'compras'
+      ? ('/compras' as const)
+      : section === 'inventario'
+        ? ('/inventario' as const)
+        : ('/cuentas' as const);
+
+  const sectionTitle =
+    section === 'compras'
+      ? 'Compras'
+      : section === 'inventario'
+        ? 'Inventario'
+        : 'Cuentas';
+
+  const sectionSubtitle =
+    section === 'compras'
+      ? 'Registro de compras a proveedores y facturas'
+      : section === 'inventario'
+        ? 'Productos terminados, venta directa y kardex'
+        : 'Control de Cuentas por Cobrar (CXC) y Cuentas por Pagar (CXP)';
+
+  const balanceCuentasUsd = kpis.totalCxcUsd - kpis.totalCxpUsd;
+
   return (
-    <div className="min-h-screen bg-[#FAF9F6] text-[#1C1917]">
+    <div className="min-h-screen bg-[#FCF8F2] text-[#2A1A15] dark:bg-[#160F0D] dark:text-[#F8F1E6] transition-colors">
       <OperationalHeader
-        activePath="/administracion"
+        activePath={activeHeaderPath}
         onNavigate={onNavigate}
         primaryActionLabel="Ir a Caja"
         onPrimaryAction={() => onNavigate('/caja')}
@@ -646,11 +677,11 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
         {/* Encabezado del módulo */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#1C1917]">
-              Compras, Inventario, CXP y CXC
+            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#2A1A15] dark:text-[#F8F1E6]">
+              {sectionTitle}
             </h1>
-            <p className="text-xs text-[#57534E] mt-1 flex flex-wrap items-center gap-2">
-              <span>Control administrativo en SQLite</span>
+            <p className="text-xs text-[#6B453A] dark:text-[#D8C3B0] mt-1 flex flex-wrap items-center gap-2">
+              <span>{sectionSubtitle}</span>
               <span aria-hidden="true">·</span>
               <span className="font-mono-tabular">
                 Tasa BCV activa: {formatTasaBcv(tasaBcv)}
@@ -659,28 +690,64 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setModalProveedorAbierto(true)}
-              className="min-h-[40px] px-4 py-2 bg-white border border-[#E4E0D8] text-[#1C1917] text-xs font-semibold rounded-xl hover:border-[#B45309] transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
-            >
-              <UserPlus className="w-4 h-4 text-[#B45309]" />
-              <span>Nuevo Proveedor</span>
-            </button>
-            <button
-              type="button"
-              onClick={abrirNuevaCompra}
-              className="min-h-[40px] px-4 py-2 bg-[#B45309] text-white text-xs font-semibold rounded-xl hover:bg-[#92400E] transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
-            >
-              <ShoppingCart className="w-4 h-4" />
-              <span>Registrar Compra</span>
-            </button>
+            {section === 'compras' && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setModalProveedorAbierto(true)}
+                  className="min-h-[40px] px-4 py-2 bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] text-[#2A1A15] dark:text-[#F8F1E6] text-xs font-semibold rounded-xl hover:border-[#CE5A11] dark:hover:border-[#E5BE73] transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                >
+                  <UserPlus className="w-4 h-4 text-[#CE5A11] dark:text-[#E5BE73]" />
+                  <span>Nuevo Proveedor</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={abrirNuevaCompra}
+                  className="min-h-[40px] px-4 py-2 bg-[#CE5A11] text-white text-xs font-semibold rounded-xl hover:bg-[#B24B0C] transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                >
+                  <ShoppingCart className="w-4 h-4" />
+                  <span>Registrar Compra</span>
+                </button>
+              </>
+            )}
+
+            {section === 'inventario' && (
+              <button
+                type="button"
+                onClick={abrirNuevoProducto}
+                className="min-h-[40px] px-4 py-2 bg-[#CE5A11] text-white text-xs font-semibold rounded-xl hover:bg-[#B24B0C] transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Nuevo Producto</span>
+              </button>
+            )}
+
+            {section === 'cuentas' && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setModalCxpAbierto(true)}
+                  className="min-h-[40px] px-4 py-2 bg-[#6B453A] text-white hover:bg-[#CE5A11] dark:bg-[#E5BE73] dark:text-[#2A1A15] dark:hover:bg-[#d6ad5f] text-xs font-semibold rounded-xl transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Nueva Cuenta por Pagar</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModalCxcAbierto(true)}
+                  className="min-h-[40px] px-4 py-2 bg-[#CE5A11] text-white text-xs font-semibold rounded-xl hover:bg-[#B24B0C] transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Nueva Cuenta por Cobrar</span>
+                </button>
+              </>
+            )}
           </div>
         </div>
 
         {/* Avisos de estado */}
         {errorMsg && (
-          <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-2.5 text-xs text-red-800 flex items-center justify-between gap-2">
+          <div className="bg-[#CE1408]/10 dark:bg-[#CE1408]/15 border border-[#CE1408]/35 dark:border-[#CE1408]/50 rounded-xl px-4 py-2.5 text-xs text-[#CE1408] dark:text-[#FCA5A5] flex items-center justify-between gap-2">
             <span className="flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>{errorMsg}</span>
@@ -692,7 +759,7 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
         )}
 
         {successMsg && (
-          <div className="bg-[#F0FDF4] border border-[#BBF7D0] rounded-xl px-4 py-2.5 text-xs text-[#166534] flex items-center justify-between gap-2">
+          <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 rounded-xl px-4 py-2.5 text-xs text-emerald-800 dark:text-emerald-300 flex items-center justify-between gap-2">
             <span className="flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{successMsg}</span>
@@ -703,120 +770,201 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
           </div>
         )}
 
-        {/* KPIs principales (4 columnas) */}
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white border border-[#E4E0D8] rounded-2xl p-4 space-y-1">
-            <p className="text-xs font-medium text-[#57534E]">Valor en Inventario</p>
-            <p className="font-mono-tabular text-2xl font-bold text-[#1C1917]">
-              {formatUsd(kpis.valorInvUsd)}
-            </p>
-            <p className="font-mono-tabular text-xs text-[#57534E]">
-              {formatBs(usdToBs(kpis.valorInvUsd, tasaBcv))}
-            </p>
-            <p className="text-[11px] text-[#78716C] pt-1 flex flex-wrap items-center gap-1.5">
-              <span>
-                {kpis.totalPropios} propios · {kpis.totalDirectos} directos
-              </span>
-              <span aria-hidden="true">·</span>
-              <span className={kpis.bajosStock > 0 ? 'text-[#B45309] font-semibold' : ''}>
-                {kpis.bajosStock} stock bajo
-              </span>
-            </p>
-          </div>
+        {/* KPIs específicos del módulo */}
+        {section === 'compras' && (
+          <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-4 space-y-1">
+              <p className="text-xs font-medium text-[#6B453A] dark:text-[#D8C3B0]">Compras del Mes</p>
+              <p className="font-mono-tabular text-2xl font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+                {formatUsd(kpis.totalComprasMesUsd)}
+              </p>
+              <p className="font-mono-tabular text-xs text-[#6B453A] dark:text-[#D8C3B0]">
+                {formatBs(usdToBs(kpis.totalComprasMesUsd, tasaBcv))}
+              </p>
+              <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80] pt-1">
+                {kpis.cantidadComprasMes} factura{kpis.cantidadComprasMes === 1 ? '' : 's'} en el mes
+              </p>
+            </div>
 
-          <div className="bg-white border border-[#E4E0D8] rounded-2xl p-4 space-y-1">
-            <p className="text-xs font-medium text-[#57534E]">Compras del Mes</p>
-            <p className="font-mono-tabular text-2xl font-bold text-[#1C1917]">
-              {formatUsd(kpis.totalComprasMesUsd)}
-            </p>
-            <p className="font-mono-tabular text-xs text-[#57534E]">
-              {formatBs(usdToBs(kpis.totalComprasMesUsd, tasaBcv))}
-            </p>
-            <p className="text-[11px] text-[#78716C] pt-1">
-              {kpis.cantidadComprasMes} factura{kpis.cantidadComprasMes === 1 ? '' : 's'} ·{' '}
-              {erp?.proveedores.length ?? 0} proveedores
-            </p>
-          </div>
+            <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-4 space-y-1">
+              <p className="text-xs font-medium text-[#6B453A] dark:text-[#D8C3B0]">Historial Total</p>
+              <p className="font-mono-tabular text-2xl font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+                {erp?.compras.length ?? 0}
+              </p>
+              <p className="text-xs text-[#6B453A] dark:text-[#D8C3B0]">
+                Compras registradas
+              </p>
+              <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80] pt-1">
+                {erp?.proveedores.length ?? 0} proveedores activos
+              </p>
+            </div>
 
-          <div className="bg-white border border-[#E4E0D8] rounded-2xl p-4 space-y-1">
-            <p className="text-xs font-medium text-[#57534E]">Cuentas por Pagar (CXP)</p>
-            <p className="font-mono-tabular text-2xl font-bold text-[#DC2626]">
-              {formatUsd(kpis.totalCxpUsd)}
-            </p>
-            <p className="font-mono-tabular text-xs text-[#57534E]">
-              {formatBs(usdToBs(kpis.totalCxpUsd, tasaBcv))}
-            </p>
-            <p className="text-[11px] text-[#78716C] pt-1">
-              {kpis.cantidadCxpAbiertas} por pagar
-              {kpis.cxpVencidas > 0 ? ` · ${kpis.cxpVencidas} vencida(s)` : ''}
-            </p>
-          </div>
+            <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-4 space-y-1">
+              <p className="text-xs font-medium text-[#6B453A] dark:text-[#D8C3B0]">Catálogo de Compra Directa</p>
+              <p className="font-mono-tabular text-2xl font-bold text-[#CE5A11] dark:text-[#E5BE73]">
+                {inventarioParaCompras.length}
+              </p>
+              <p className="text-xs text-[#6B453A] dark:text-[#D8C3B0]">
+                Productos disponibles para reponer
+              </p>
+              <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80] pt-1">
+                Cada compra actualiza existencias automáticamente
+              </p>
+            </div>
+          </section>
+        )}
 
-          <div className="bg-white border border-[#E4E0D8] rounded-2xl p-4 space-y-1">
-            <p className="text-xs font-medium text-[#57534E]">Cuentas por Cobrar (CXC)</p>
-            <p className="font-mono-tabular text-2xl font-bold text-[#16A34A]">
-              {formatUsd(kpis.totalCxcUsd)}
-            </p>
-            <p className="font-mono-tabular text-xs text-[#57534E]">
-              {formatBs(usdToBs(kpis.totalCxcUsd, tasaBcv))}
-            </p>
-            <p className="text-[11px] text-[#78716C] pt-1">
-              {kpis.cantidadCxcAbiertas} por cobrar
-              {kpis.cxcVencidas > 0 ? ` · ${kpis.cxcVencidas} vencida(s)` : ''}
-            </p>
-          </div>
-        </section>
+        {section === 'inventario' && (
+          <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-4 space-y-1">
+              <p className="text-xs font-medium text-[#6B453A] dark:text-[#D8C3B0]">Valor en Inventario</p>
+              <p className="font-mono-tabular text-2xl font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+                {formatUsd(kpis.valorInvUsd)}
+              </p>
+              <p className="font-mono-tabular text-xs text-[#6B453A] dark:text-[#D8C3B0]">
+                {formatBs(usdToBs(kpis.valorInvUsd, tasaBcv))}
+              </p>
+              <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80] pt-1">
+                Costo total de existencias actuales
+              </p>
+            </div>
 
-        {/* Navegación por sub-módulos */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-[#EFECE6] rounded-xl">
-            {(
-              [
-                { id: 'inventario', label: 'Inventario', count: erp?.inventario.length ?? 0 },
-                { id: 'compras', label: 'Compras', count: erp?.compras.length ?? 0 },
-                { id: 'cxp', label: 'Cuentas por Pagar (CXP)', count: kpis.cantidadCxpAbiertas },
-                { id: 'cxc', label: 'Cuentas por Cobrar (CXC)', count: kpis.cantidadCxcAbiertas },
-              ] as const
-            ).map((item) => {
-              const active = tab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setTab(item.id)}
-                  className={`px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
-                    active
-                      ? 'bg-white text-[#1C1917] shadow-xs'
-                      : 'text-[#57534E] hover:text-[#1C1917]'
+            <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-4 space-y-1">
+              <p className="text-xs font-medium text-[#6B453A] dark:text-[#D8C3B0]">Productos Terminados</p>
+              <p className="font-mono-tabular text-2xl font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+                {kpis.totalProductos}
+              </p>
+              <p className="text-xs text-[#6B453A] dark:text-[#D8C3B0]">
+                {kpis.totalPropios} elaboración propia · {kpis.totalDirectos} venta directa
+              </p>
+              <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80] pt-1">
+                {erp?.movimientos.length ?? 0} movimientos en kardex
+              </p>
+            </div>
+
+            <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-4 space-y-1">
+              <p className="text-xs font-medium text-[#6B453A] dark:text-[#D8C3B0]">Alertas de Stock Bajo</p>
+              <p
+                className={`font-mono-tabular text-2xl font-bold ${
+                  kpis.bajosStock > 0
+                    ? 'text-[#CE1408] dark:text-[#FCA5A5]'
+                    : 'text-emerald-700 dark:text-emerald-400'
+                }`}
+              >
+                {kpis.bajosStock}
+              </p>
+              <p className="text-xs text-[#6B453A] dark:text-[#D8C3B0]">
+                {kpis.bajosStock > 0 ? 'Productos en mínimo o agotados' : 'Todo con stock saludable'}
+              </p>
+              <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80] pt-1">
+                Descuento automático al aprobar en Caja
+              </p>
+            </div>
+          </section>
+        )}
+
+        {section === 'cuentas' && (
+          <>
+            <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-4 space-y-1">
+                <p className="text-xs font-medium text-[#6B453A] dark:text-[#D8C3B0]">Cuentas por Cobrar (CXC)</p>
+                <p className="font-mono-tabular text-2xl font-bold text-emerald-700 dark:text-emerald-400">
+                  {formatUsd(kpis.totalCxcUsd)}
+                </p>
+                <p className="font-mono-tabular text-xs text-[#6B453A] dark:text-[#D8C3B0]">
+                  {formatBs(usdToBs(kpis.totalCxcUsd, tasaBcv))}
+                </p>
+                <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80] pt-1">
+                  {kpis.cantidadCxcAbiertas} por cobrar
+                  {kpis.cxcVencidas > 0 ? ` · ${kpis.cxcVencidas} vencida(s)` : ''}
+                </p>
+              </div>
+
+              <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-4 space-y-1">
+                <p className="text-xs font-medium text-[#6B453A] dark:text-[#D8C3B0]">Cuentas por Pagar (CXP)</p>
+                <p className="font-mono-tabular text-2xl font-bold text-[#CE1408] dark:text-[#FCA5A5]">
+                  {formatUsd(kpis.totalCxpUsd)}
+                </p>
+                <p className="font-mono-tabular text-xs text-[#6B453A] dark:text-[#D8C3B0]">
+                  {formatBs(usdToBs(kpis.totalCxpUsd, tasaBcv))}
+                </p>
+                <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80] pt-1">
+                  {kpis.cantidadCxpAbiertas} por pagar
+                  {kpis.cxpVencidas > 0 ? ` · ${kpis.cxpVencidas} vencida(s)` : ''}
+                </p>
+              </div>
+
+              <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-4 space-y-1">
+                <p className="text-xs font-medium text-[#6B453A] dark:text-[#D8C3B0]">Balance Neto (CXC − CXP)</p>
+                <p
+                  className={`font-mono-tabular text-2xl font-bold ${
+                    balanceCuentasUsd >= 0
+                      ? 'text-emerald-700 dark:text-emerald-400'
+                      : 'text-[#CE1408] dark:text-[#FCA5A5]'
                   }`}
                 >
-                  {item.label} ({item.count})
-                </button>
-              );
-            })}
-          </div>
-        </div>
+                  {balanceCuentasUsd >= 0 ? '+' : ''}
+                  {formatUsd(balanceCuentasUsd)}
+                </p>
+                <p className="font-mono-tabular text-xs text-[#6B453A] dark:text-[#D8C3B0]">
+                  {formatBs(usdToBs(balanceCuentasUsd, tasaBcv))}
+                </p>
+                <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80] pt-1">
+                  {balanceCuentasUsd >= 0 ? 'Saldo neto a favor' : 'Saldo neto por cubrir'}
+                </p>
+              </div>
+            </section>
+
+            {/* Sub-pestañas exclusivas de Cuentas: CXC y CXP */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-[#F4EDE3] dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-xl">
+                {(
+                  [
+                    { id: 'cxc', label: 'Cuentas por Cobrar (CXC)', count: kpis.cantidadCxcAbiertas },
+                    { id: 'cxp', label: 'Cuentas por Pagar (CXP)', count: kpis.cantidadCxpAbiertas },
+                  ] as const
+                ).map((item) => {
+                  const active = cuentasTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setCuentasTab(item.id)}
+                      className={`px-4 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        active
+                          ? 'bg-white dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] shadow-xs'
+                          : 'text-[#6B453A] dark:text-[#D8C3B0] hover:text-[#2A1A15] dark:hover:text-[#F8F1E6]'
+                      }`}
+                    >
+                      {item.label} ({item.count})
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </>
+        )}
 
         {/* Contenido principal */}
         {loading ? (
-          <div className="bg-white border border-[#E4E0D8] rounded-2xl p-8 text-center text-xs text-[#78716C]">
+          <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-8 text-center text-xs text-[#8E6D61] dark:text-[#A78D80]">
             Cargando datos desde SQLite...
           </div>
         ) : (
           <>
-            {/* ================= TAB 1: INVENTARIO ================= */}
-            {tab === 'inventario' && (
+            {/* ================= SECCIÓN: INVENTARIO ================= */}
+            {section === 'inventario' && (
               <section className="space-y-4">
-                <div className="bg-white border border-[#E4E0D8] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[260px]">
                     <div className="relative flex-1 min-w-[200px] max-w-xs">
-                      <Search className="w-4 h-4 text-[#78716C] absolute left-3 top-1/2 -translate-y-1/2" />
+                      <Search className="w-4 h-4 text-[#8E6D61] dark:text-[#A78D80] absolute left-3 top-1/2 -translate-y-1/2" />
                       <input
                         type="text"
                         value={busquedaInv}
                         onChange={(e) => setBusquedaInv(e.target.value)}
                         placeholder="Buscar producto o código..."
-                        className="w-full text-xs pl-9 pr-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6] focus:outline-none focus:border-[#B45309]"
+                        className="w-full text-xs pl-9 pr-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
                       />
                     </div>
 
@@ -825,7 +973,7 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                       onChange={(e) =>
                         setOrigenFiltroInv(e.target.value as 'todos' | OrigenProductoInventario)
                       }
-                      className="text-xs px-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                      className="text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
                     >
                       <option value="todos">Todos los orígenes</option>
                       <option value="produccion_propia">Elaboración propia</option>
@@ -835,7 +983,7 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                     <select
                       value={catFiltroInv}
                       onChange={(e) => setCatFiltroInv(e.target.value as 'todas' | CategoriaInventario)}
-                      className="text-xs px-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                      className="text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
                     >
                       <option value="todas">Todas las categorías</option>
                       {(Object.keys(CATEGORIA_INV_LABELS) as CategoriaInventario[]).map((cat) => (
@@ -850,8 +998,8 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                       onClick={() => setSoloStockBajo((v) => !v)}
                       className={`min-h-[36px] px-3 py-1.5 text-xs font-semibold rounded-xl border transition-colors whitespace-nowrap ${
                         soloStockBajo
-                          ? 'bg-amber-50 border-[#B45309] text-[#B45309]'
-                          : 'bg-[#FAF9F6] border-[#E4E0D8] text-[#57534E]'
+                          ? 'bg-[#E5BE73]/25 dark:bg-[#E5BE73]/15 border-[#CE5A11] dark:border-[#E5BE73] text-[#CE5A11] dark:text-[#E5BE73]'
+                          : 'bg-[#FCF8F2] dark:bg-[#2E1F1B] border-[#E5D8C8] dark:border-[#432D26] text-[#6B453A] dark:text-[#D8C3B0]'
                       }`}
                     >
                       Stock bajo ({kpis.bajosStock})
@@ -862,8 +1010,8 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                       onClick={() => setVerKardex((v) => !v)}
                       className={`min-h-[36px] px-3 py-1.5 text-xs font-semibold rounded-xl border transition-colors whitespace-nowrap ${
                         verKardex
-                          ? 'bg-[#1C1917] border-[#1C1917] text-white'
-                          : 'bg-[#FAF9F6] border-[#E4E0D8] text-[#57534E]'
+                          ? 'bg-[#6B453A] border-[#6B453A] text-white dark:bg-[#E5BE73] dark:border-[#E5BE73] dark:text-[#2A1A15]'
+                          : 'bg-[#FCF8F2] dark:bg-[#2E1F1B] border-[#E5D8C8] dark:border-[#432D26] text-[#6B453A] dark:text-[#D8C3B0]'
                       }`}
                     >
                       {verKardex ? 'Ver Existencias' : `Kardex (${erp?.movimientos.length ?? 0})`}
@@ -873,7 +1021,7 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                   <button
                     type="button"
                     onClick={abrirNuevoProducto}
-                    className="min-h-[40px] px-4 py-2 bg-[#1C1917] text-white text-xs font-semibold rounded-xl hover:bg-[#B45309] transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
+                    className="min-h-[40px] px-4 py-2 bg-[#6B453A] text-white hover:bg-[#CE5A11] dark:bg-[#E5BE73] dark:text-[#2A1A15] dark:hover:bg-[#d6ad5f] text-xs font-semibold rounded-xl transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
                   >
                     <Plus className="w-4 h-4" />
                     <span>Nuevo Producto</span>
@@ -881,16 +1029,16 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                 </div>
 
                 {verKardex ? (
-                  <div className="bg-white border border-[#E4E0D8] rounded-2xl overflow-hidden">
-                    <div className="px-5 py-3.5 border-b border-[#E4E0D8] flex items-center justify-between">
-                      <h2 className="text-sm font-bold text-[#1C1917]">
+                  <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl overflow-hidden">
+                    <div className="px-5 py-3.5 border-b border-[#E5D8C8] dark:border-[#432D26] flex items-center justify-between">
+                      <h2 className="text-sm font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
                         Historial de Movimientos de Inventario (Kardex)
                       </h2>
                     </div>
                     <div className="overflow-x-auto">
                       <table className="w-full text-left border-collapse">
                         <thead>
-                          <tr className="border-b border-[#E4E0D8] bg-[#FAF9F6] text-[11px] font-semibold text-[#57534E]">
+                          <tr className="border-b border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#160F0D] text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0]">
                             <th className="py-2.5 px-4">Fecha / Hora</th>
                             <th className="py-2.5 px-4">Producto</th>
                             <th className="py-2.5 px-4">Movimiento</th>
@@ -899,10 +1047,10 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                             <th className="py-2.5 px-4">Responsable</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#EFECE6] text-xs">
+                        <tbody className="divide-y divide-[#E5D8C8]/60 dark:divide-[#432D26]/60 text-xs">
                           {(erp?.movimientos ?? []).length === 0 ? (
                             <tr>
-                              <td colSpan={6} className="py-8 text-center text-[#78716C]">
+                              <td colSpan={6} className="py-8 text-center text-[#8E6D61] dark:text-[#A78D80]">
                                 Sin movimientos registrados todavía.
                               </td>
                             </tr>
@@ -913,26 +1061,28 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                                 mov.tipo === 'entrada_produccion' ||
                                 mov.tipo === 'ajuste_entrada';
                               return (
-                                <tr key={mov.id} className="hover:bg-[#FAF9F6]/70">
-                                  <td className="py-2.5 px-4 font-mono-tabular text-[#57534E] whitespace-nowrap">
+                                <tr key={mov.id} className="hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B]/60">
+                                  <td className="py-2.5 px-4 font-mono-tabular text-[#6B453A] dark:text-[#D8C3B0] whitespace-nowrap">
                                     {formatFechaHoraCorta(mov.creadoEn)}
                                   </td>
-                                  <td className="py-2.5 px-4 font-semibold text-[#1C1917]">
+                                  <td className="py-2.5 px-4 font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">
                                     {mov.itemNombre}
                                   </td>
-                                  <td className="py-2.5 px-4 text-[#57534E]">
+                                  <td className="py-2.5 px-4 text-[#6B453A] dark:text-[#D8C3B0]">
                                     {TIPO_MOV_LABELS[mov.tipo] ?? mov.tipo}
                                   </td>
                                   <td
                                     className={`py-2.5 px-4 text-right font-mono-tabular font-bold whitespace-nowrap ${
-                                      esEntrada ? 'text-[#16A34A]' : 'text-[#DC2626]'
+                                      esEntrada
+                                        ? 'text-emerald-700 dark:text-emerald-400'
+                                        : 'text-[#CE1408] dark:text-[#FCA5A5]'
                                     }`}
                                   >
                                     {esEntrada ? '+' : '-'}
                                     {mov.cantidad} {mov.unidad}
                                   </td>
-                                  <td className="py-2.5 px-4 text-[#57534E]">{mov.referencia}</td>
-                                  <td className="py-2.5 px-4 text-[#57534E]">{mov.creadoPor}</td>
+                                  <td className="py-2.5 px-4 text-[#6B453A] dark:text-[#D8C3B0]">{mov.referencia}</td>
+                                  <td className="py-2.5 px-4 text-[#6B453A] dark:text-[#D8C3B0]">{mov.creadoPor}</td>
                                 </tr>
                               );
                             })
@@ -942,11 +1092,11 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                     </div>
                   </div>
                 ) : (
-                  <div className="bg-white border border-[#E4E0D8] rounded-2xl overflow-hidden">
+                  <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl overflow-hidden">
                     <div className="overflow-x-auto">
                       <table className="w-full text-left border-collapse">
                         <thead>
-                          <tr className="border-b border-[#E4E0D8] bg-[#FAF9F6] text-[11px] font-semibold text-[#57534E]">
+                          <tr className="border-b border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#160F0D] text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0]">
                             <th className="py-2.5 px-4">Código</th>
                             <th className="py-2.5 px-4">Producto / Origen y Ubicación</th>
                             <th className="py-2.5 px-4">Categoría</th>
@@ -957,15 +1107,15 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                             <th className="py-2.5 px-4 text-right">Acciones</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#EFECE6] text-xs">
+                        <tbody className="divide-y divide-[#E5D8C8]/60 dark:divide-[#432D26]/60 text-xs">
                           {inventarioFiltrado.length === 0 ? (
                             <tr>
-                              <td colSpan={8} className="py-10 text-center text-[#78716C] space-y-2">
+                              <td colSpan={8} className="py-10 text-center text-[#8E6D61] dark:text-[#A78D80] space-y-2">
                                 <p>No hay productos que coincidan con el filtro.</p>
                                 <button
                                   type="button"
                                   onClick={abrirNuevoProducto}
-                                  className="px-4 py-2 bg-[#1C1917] text-white rounded-xl font-semibold"
+                                  className="px-4 py-2 bg-[#CE5A11] text-white rounded-xl font-semibold hover:bg-[#B24B0C]"
                                 >
                                   Registrar primer producto
                                 </button>
@@ -978,18 +1128,18 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                                 ? state.menu.find((m) => m.id === item.menuItemId)
                                 : undefined;
                               return (
-                                <tr key={item.id} className="hover:bg-[#FAF9F6]/80">
-                                  <td className="py-3 px-4 font-mono-tabular text-[#57534E] whitespace-nowrap">
+                                <tr key={item.id} className="hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B]/60">
+                                  <td className="py-3 px-4 font-mono-tabular text-[#6B453A] dark:text-[#D8C3B0] whitespace-nowrap">
                                     {item.codigo}
                                   </td>
                                   <td className="py-3 px-4">
-                                    <p className="font-semibold text-[#1C1917]">{item.nombre}</p>
-                                    <p className="text-[11px] text-[#78716C]">
+                                    <p className="font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">{item.nombre}</p>
+                                    <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
                                       <span
                                         className={
                                           item.origen === 'produccion_propia'
-                                            ? 'font-medium text-[#B45309]'
-                                            : 'font-medium text-[#166534]'
+                                            ? 'font-medium text-[#CE5A11] dark:text-[#E5BE73]'
+                                            : 'font-medium text-emerald-700 dark:text-emerald-400'
                                         }
                                       >
                                         {ORIGEN_LABELS[item.origen]}
@@ -1000,47 +1150,47 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                                       )}
                                     </p>
                                   </td>
-                                  <td className="py-3 px-4 text-[#57534E]">
+                                  <td className="py-3 px-4 text-[#6B453A] dark:text-[#D8C3B0]">
                                     {CATEGORIA_INV_LABELS[item.categoria] ?? item.categoria}
                                   </td>
                                   <td className="py-3 px-4 text-right font-mono-tabular whitespace-nowrap">
-                                    <span className="font-bold text-[#1C1917]">
+                                    <span className="font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
                                       {item.stockActual} {UNIDAD_LABELS[item.unidad] ?? item.unidad}
                                     </span>
-                                    <span className="block text-[11px] text-[#78716C]">
+                                    <span className="block text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
                                       Mín: {item.stockMinimo} {UNIDAD_LABELS[item.unidad] ?? item.unidad}
                                     </span>
                                   </td>
                                   <td className="py-3 px-4 text-right font-mono-tabular whitespace-nowrap">
-                                    <span className="font-semibold text-[#1C1917]">
+                                    <span className="font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">
                                       {formatUsd(item.costoUnitarioUsd)}
                                     </span>
-                                    <span className="block text-[11px] text-[#78716C]">
+                                    <span className="block text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
                                       {formatBs(usdToBs(item.costoUnitarioUsd, tasaBcv))}
                                     </span>
                                   </td>
                                   <td className="py-3 px-4 text-right font-mono-tabular whitespace-nowrap">
                                     {item.precioVentaUsd > 0 ? (
                                       <>
-                                        <span className="font-bold text-[#16A34A]">
+                                        <span className="font-bold text-emerald-700 dark:text-emerald-400">
                                           {formatUsd(item.precioVentaUsd)}
                                         </span>
-                                        <span className="block text-[11px] text-[#78716C]">
+                                        <span className="block text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
                                           {formatBs(usdToBs(item.precioVentaUsd, tasaBcv))}
                                         </span>
                                       </>
                                     ) : (
-                                      <span className="text-[11px] text-[#78716C]">Sin PVP</span>
+                                      <span className="text-[11px] text-[#8E6D61] dark:text-[#A78D80]">Sin PVP</span>
                                     )}
                                   </td>
                                   <td className="py-3 px-4 whitespace-nowrap">
                                     {bajo ? (
-                                      <span className="inline-flex items-center gap-1 text-[#B45309] font-semibold">
+                                      <span className="inline-flex items-center gap-1 text-[#CE5A11] dark:text-[#E5BE73] font-semibold">
                                         <AlertTriangle className="w-3.5 h-3.5" />
                                         <span>Stock bajo</span>
                                       </span>
                                     ) : (
-                                      <span className="inline-flex items-center gap-1 text-[#16A34A] font-medium">
+                                      <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-medium">
                                         <CheckCircle2 className="w-3.5 h-3.5" />
                                         <span>Disponible</span>
                                       </span>
@@ -1060,7 +1210,7 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                                           setAjusteCant('');
                                           setAjusteRef('');
                                         }}
-                                        className="px-2.5 py-1.5 rounded-lg border border-[#E4E0D8] bg-white text-[#1C1917] font-semibold hover:border-[#B45309] inline-flex items-center gap-1"
+                                        className="px-2.5 py-1.5 rounded-lg border border-[#E5D8C8] dark:border-[#432D26] bg-white dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] font-semibold hover:border-[#CE5A11] dark:hover:border-[#E5BE73] inline-flex items-center gap-1"
                                       >
                                         <ArrowDownUp className="w-3 h-3" />
                                         <span>Mover</span>
@@ -1068,7 +1218,7 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                                       <button
                                         type="button"
                                         onClick={() => abrirEditarProducto(item)}
-                                        className="px-2.5 py-1.5 rounded-lg border border-[#E4E0D8] bg-white text-[#57534E] hover:text-[#1C1917] font-semibold"
+                                        className="px-2.5 py-1.5 rounded-lg border border-[#E5D8C8] dark:border-[#432D26] bg-white dark:bg-[#2E1F1B] text-[#6B453A] dark:text-[#D8C3B0] hover:text-[#2A1A15] dark:hover:text-[#F8F1E6] font-semibold"
                                       >
                                         Editar
                                       </button>
@@ -1076,7 +1226,7 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                                         <button
                                           type="button"
                                           onClick={() => void handleEliminarProducto(item)}
-                                          className="p-1.5 rounded-lg border border-[#E4E0D8] text-[#DC2626] hover:bg-red-50"
+                                          className="p-1.5 rounded-lg border border-[#E5D8C8] dark:border-[#432D26] text-[#CE1408] dark:text-[#FCA5A5] hover:bg-[#CE1408]/10"
                                           aria-label={`Eliminar ${item.nombre}`}
                                         >
                                           <Trash2 className="w-3.5 h-3.5" />
@@ -1096,19 +1246,19 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
               </section>
             )}
 
-            {/* ================= TAB 2: COMPRAS ================= */}
-            {tab === 'compras' && (
+            {/* ================= SECCIÓN: COMPRAS ================= */}
+            {section === 'compras' && (
               <section className="space-y-4">
-                <div className="bg-white border border-[#E4E0D8] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[260px]">
                     <div className="relative flex-1 min-w-[200px] max-w-xs">
-                      <Search className="w-4 h-4 text-[#78716C] absolute left-3 top-1/2 -translate-y-1/2" />
+                      <Search className="w-4 h-4 text-[#8E6D61] dark:text-[#A78D80] absolute left-3 top-1/2 -translate-y-1/2" />
                       <input
                         type="text"
                         value={busquedaCompras}
                         onChange={(e) => setBusquedaCompras(e.target.value)}
                         placeholder="Buscar proveedor, factura o código..."
-                        className="w-full text-xs pl-9 pr-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6] focus:outline-none focus:border-[#B45309]"
+                        className="w-full text-xs pl-9 pr-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
                       />
                     </div>
                     <select
@@ -1116,7 +1266,7 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                       onChange={(e) =>
                         setFiltroCondicion(e.target.value as 'todas' | CondicionPagoCompra)
                       }
-                      className="text-xs px-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                      className="text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
                     >
                       <option value="todas">Todas las condiciones</option>
                       <option value="contado">Contado</option>
@@ -1127,18 +1277,18 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                   <button
                     type="button"
                     onClick={abrirNuevaCompra}
-                    className="min-h-[40px] px-4 py-2 bg-[#B45309] text-white text-xs font-semibold rounded-xl hover:bg-[#92400E] transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
+                    className="min-h-[40px] px-4 py-2 bg-[#CE5A11] text-white text-xs font-semibold rounded-xl hover:bg-[#B24B0C] transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
                   >
                     <Plus className="w-4 h-4" />
                     <span>Nueva Compra</span>
                   </button>
                 </div>
 
-                <div className="bg-white border border-[#E4E0D8] rounded-2xl overflow-hidden">
+                <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl overflow-hidden">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                       <thead>
-                        <tr className="border-b border-[#E4E0D8] bg-[#FAF9F6] text-[11px] font-semibold text-[#57534E]">
+                        <tr className="border-b border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#160F0D] text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0]">
                           <th className="py-2.5 px-4">Código / Fecha</th>
                           <th className="py-2.5 px-4">Proveedor</th>
                           <th className="py-2.5 px-4">Factura</th>
@@ -1148,15 +1298,15 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                           <th className="py-2.5 px-4 text-right">Detalle</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#EFECE6] text-xs">
+                      <tbody className="divide-y divide-[#E5D8C8]/60 dark:divide-[#432D26]/60 text-xs">
                         {comprasFiltradas.length === 0 ? (
                           <tr>
-                            <td colSpan={7} className="py-10 text-center text-[#78716C] space-y-2">
+                            <td colSpan={7} className="py-10 text-center text-[#8E6D61] dark:text-[#A78D80] space-y-2">
                               <p>No hay compras registradas con este filtro.</p>
                               <button
                                 type="button"
                                 onClick={abrirNuevaCompra}
-                                className="px-4 py-2 bg-[#B45309] text-white rounded-xl font-semibold"
+                                className="px-4 py-2 bg-[#CE5A11] text-white rounded-xl font-semibold hover:bg-[#B24B0C]"
                               >
                                 Registrar primera compra
                               </button>
@@ -1167,32 +1317,32 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                             const abierto = compraDetalleId === c.id;
                             return (
                               <Fragment key={c.id}>
-                                <tr className="hover:bg-[#FAF9F6]/80">
+                                <tr className="hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B]/60">
                                   <td className="py-3 px-4 font-mono-tabular whitespace-nowrap">
-                                    <span className="font-bold text-[#1C1917]">{c.codigo}</span>
-                                    <span className="block text-[11px] text-[#78716C]">
+                                    <span className="font-bold text-[#2A1A15] dark:text-[#F8F1E6]">{c.codigo}</span>
+                                    <span className="block text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
                                       {c.fechaISO}
                                     </span>
                                   </td>
                                   <td className="py-3 px-4">
-                                    <p className="font-semibold text-[#1C1917]">
+                                    <p className="font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">
                                       {c.proveedorNombre}
                                     </p>
-                                    <p className="text-[11px] text-[#78716C]">
+                                    <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
                                       {c.items.length} ítem{c.items.length === 1 ? '' : 's'} · por{' '}
                                       {c.creadoPor}
                                     </p>
                                   </td>
-                                  <td className="py-3 px-4 font-mono-tabular text-[#57534E]">
+                                  <td className="py-3 px-4 font-mono-tabular text-[#6B453A] dark:text-[#D8C3B0]">
                                     {c.numeroFactura}
                                   </td>
                                   <td className="py-3 px-4 whitespace-nowrap">
                                     {c.condicionPago === 'credito' ? (
-                                      <span className="text-[#B45309] font-semibold">
+                                      <span className="text-[#CE5A11] dark:text-[#E5BE73] font-semibold">
                                         Crédito · vence {c.fechaVencimientoISO}
                                       </span>
                                     ) : (
-                                      <span className="text-[#16A34A] font-semibold">
+                                      <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
                                         Contado ·{' '}
                                         {c.metodoPagoContado
                                           ? METODO_ERP_LABELS[c.metodoPagoContado]
@@ -1200,10 +1350,10 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                                       </span>
                                     )}
                                   </td>
-                                  <td className="py-3 px-4 text-right font-mono-tabular font-bold text-[#1C1917] whitespace-nowrap">
+                                  <td className="py-3 px-4 text-right font-mono-tabular font-bold text-[#2A1A15] dark:text-[#F8F1E6] whitespace-nowrap">
                                     {formatUsd(c.totalUsd)}
                                   </td>
-                                  <td className="py-3 px-4 text-right font-mono-tabular text-[#57534E] whitespace-nowrap">
+                                  <td className="py-3 px-4 text-right font-mono-tabular text-[#6B453A] dark:text-[#D8C3B0] whitespace-nowrap">
                                     {formatBs(c.totalBs)}
                                   </td>
                                   <td className="py-3 px-4 text-right whitespace-nowrap">
@@ -1212,7 +1362,7 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                                       onClick={() =>
                                         setCompraDetalleId(abierto ? null : c.id)
                                       }
-                                      className="px-2.5 py-1.5 rounded-lg border border-[#E4E0D8] bg-white text-[#1C1917] font-semibold hover:border-[#B45309] inline-flex items-center gap-1"
+                                      className="px-2.5 py-1.5 rounded-lg border border-[#E5D8C8] dark:border-[#432D26] bg-white dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] font-semibold hover:border-[#CE5A11] dark:hover:border-[#E5BE73] inline-flex items-center gap-1"
                                     >
                                       <Eye className="w-3.5 h-3.5" />
                                       <span>{abierto ? 'Ocultar' : 'Ver ítems'}</span>
@@ -1220,10 +1370,10 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                                   </td>
                                 </tr>
                                 {abierto && (
-                                  <tr className="bg-[#FAF9F6]">
+                                  <tr className="bg-[#FCF8F2] dark:bg-[#160F0D]">
                                     <td colSpan={7} className="px-6 py-3">
                                       <div className="space-y-1.5 text-xs">
-                                        <p className="font-semibold text-[#1C1917]">
+                                        <p className="font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">
                                           Productos ingresados al inventario (Tasa BCV aplicada:{' '}
                                           {formatTasaBcv(c.tasaBcv)}):
                                         </p>
@@ -1231,25 +1381,25 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                                           {c.items.map((it, idx) => (
                                             <li
                                               key={`${c.id}-it-${idx}`}
-                                              className="flex justify-between font-mono-tabular text-[#57534E]"
+                                              className="flex justify-between font-mono-tabular text-[#6B453A] dark:text-[#D8C3B0]"
                                             >
                                               <span>
                                                 {it.cantidad} {it.unidad} × {it.nombre} (
                                                 {formatUsd(it.costoUnitarioUsd)} c/u)
                                               </span>
-                                              <span className="font-semibold text-[#1C1917]">
+                                              <span className="font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">
                                                 {formatUsd(it.subtotalUsd)}
                                               </span>
                                             </li>
                                           ))}
                                         </ul>
                                         {c.aplicaIva && (
-                                          <p className="text-[11px] text-[#57534E] font-mono-tabular">
+                                          <p className="text-[11px] text-[#6B453A] dark:text-[#D8C3B0] font-mono-tabular">
                                             IVA 16%: {formatUsd(c.ivaUsd)}
                                           </p>
                                         )}
                                         {c.notas && (
-                                          <p className="text-[11px] text-[#78716C]">
+                                          <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
                                             Nota: {c.notas}
                                           </p>
                                         )}
@@ -1268,11 +1418,11 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
               </section>
             )}
 
-            {/* ================= TAB 3: CUENTAS POR PAGAR (CXP) ================= */}
-            {tab === 'cxp' && (
+            {/* ================= SECCIÓN CUENTAS: CXP ================= */}
+            {section === 'cuentas' && cuentasTab === 'cxp' && (
               <section className="space-y-4">
-                <div className="bg-white border border-[#E4E0D8] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-                  <div className="inline-flex items-center gap-1 p-1 bg-[#FAF9F6] border border-[#E4E0D8] rounded-xl">
+                <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="inline-flex items-center gap-1 p-1 bg-[#FCF8F2] dark:bg-[#160F0D] border border-[#E5D8C8] dark:border-[#432D26] rounded-xl">
                     {(
                       [
                         { id: 'abiertas', label: 'Pendientes / Parciales' },
@@ -1286,8 +1436,8 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                         onClick={() => setFiltroCxp(f.id)}
                         className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
                           filtroCxp === f.id
-                            ? 'bg-white text-[#1C1917] shadow-xs'
-                            : 'text-[#57534E]'
+                            ? 'bg-white dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] shadow-xs'
+                            : 'text-[#6B453A] dark:text-[#D8C3B0]'
                         }`}
                       >
                         {f.label}
@@ -1298,18 +1448,18 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                   <button
                     type="button"
                     onClick={() => setModalCxpAbierto(true)}
-                    className="min-h-[40px] px-4 py-2 bg-[#1C1917] text-white text-xs font-semibold rounded-xl hover:bg-[#B45309] transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
+                    className="min-h-[40px] px-4 py-2 bg-[#6B453A] text-white hover:bg-[#CE5A11] dark:bg-[#E5BE73] dark:text-[#2A1A15] dark:hover:bg-[#d6ad5f] text-xs font-semibold rounded-xl transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
                   >
                     <Plus className="w-4 h-4" />
                     <span>Nueva Cuenta por Pagar</span>
                   </button>
                 </div>
 
-                <div className="bg-white border border-[#E4E0D8] rounded-2xl overflow-hidden">
+                <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl overflow-hidden">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                       <thead>
-                        <tr className="border-b border-[#E4E0D8] bg-[#FAF9F6] text-[11px] font-semibold text-[#57534E]">
+                        <tr className="border-b border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#160F0D] text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0]">
                           <th className="py-2.5 px-4">Código / Doc.</th>
                           <th className="py-2.5 px-4">Proveedor / Concepto</th>
                           <th className="py-2.5 px-4">Vencimiento</th>
@@ -1319,10 +1469,10 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                           <th className="py-2.5 px-4 text-right">Acciones</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#EFECE6] text-xs">
+                      <tbody className="divide-y divide-[#E5D8C8]/60 dark:divide-[#432D26]/60 text-xs">
                         {cxpFiltradas.length === 0 ? (
                           <tr>
-                            <td colSpan={7} className="py-10 text-center text-[#78716C]">
+                            <td colSpan={7} className="py-10 text-center text-[#8E6D61] dark:text-[#A78D80]">
                               No hay cuentas por pagar en esta vista.
                             </td>
                           </tr>
@@ -1330,40 +1480,40 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                           cxpFiltradas.map((c) => {
                             const vencida = c.estado !== 'pagada' && c.fechaVencimientoISO < hoyISO;
                             return (
-                              <tr key={c.id} className="hover:bg-[#FAF9F6]/80">
+                              <tr key={c.id} className="hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B]/60">
                                 <td className="py-3 px-4 font-mono-tabular whitespace-nowrap">
-                                  <span className="font-bold text-[#1C1917]">{c.codigo}</span>
-                                  <span className="block text-[11px] text-[#78716C]">
+                                  <span className="font-bold text-[#2A1A15] dark:text-[#F8F1E6]">{c.codigo}</span>
+                                  <span className="block text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
                                     {c.numeroDocumento}
                                   </span>
                                 </td>
                                 <td className="py-3 px-4">
-                                  <p className="font-semibold text-[#1C1917]">{c.proveedorNombre}</p>
-                                  <p className="text-[11px] text-[#57534E]">{c.concepto}</p>
+                                  <p className="font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">{c.proveedorNombre}</p>
+                                  <p className="text-[11px] text-[#6B453A] dark:text-[#D8C3B0]">{c.concepto}</p>
                                 </td>
                                 <td className="py-3 px-4 font-mono-tabular whitespace-nowrap">
-                                  <span className={vencida ? 'text-[#DC2626] font-bold' : 'text-[#57534E]'}>
+                                  <span className={vencida ? 'text-[#CE1408] dark:text-[#FCA5A5] font-bold' : 'text-[#6B453A] dark:text-[#D8C3B0]'}>
                                     {c.fechaVencimientoISO}
                                   </span>
                                   {vencida && (
-                                    <span className="block text-[11px] text-[#DC2626] font-semibold">
+                                    <span className="block text-[11px] text-[#CE1408] dark:text-[#FCA5A5] font-semibold">
                                       Vencida
                                     </span>
                                   )}
                                 </td>
                                 <td className="py-3 px-4 text-right font-mono-tabular whitespace-nowrap">
-                                  <span className="text-[#1C1917] font-semibold">
+                                  <span className="text-[#2A1A15] dark:text-[#F8F1E6] font-semibold">
                                     {formatUsd(c.montoTotalUsd)}
                                   </span>
-                                  <span className="block text-[11px] text-[#78716C]">
+                                  <span className="block text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
                                     Abonado: {formatUsd(c.montoPagadoUsd)}
                                   </span>
                                 </td>
                                 <td className="py-3 px-4 text-right font-mono-tabular whitespace-nowrap">
-                                  <span className="font-bold text-[#DC2626]">
+                                  <span className="font-bold text-[#CE1408] dark:text-[#FCA5A5]">
                                     {formatUsd(c.saldoPendienteUsd)}
                                   </span>
-                                  <span className="block text-[11px] text-[#78716C]">
+                                  <span className="block text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
                                     {formatBs(usdToBs(c.saldoPendienteUsd, tasaBcv))}
                                   </span>
                                 </td>
@@ -1371,10 +1521,10 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                                   <span
                                     className={`inline-flex items-center gap-1 font-semibold ${
                                       c.estado === 'pagada'
-                                        ? 'text-[#16A34A]'
+                                        ? 'text-emerald-700 dark:text-emerald-400'
                                         : c.estado === 'parcial'
-                                          ? 'text-[#B45309]'
-                                          : 'text-[#DC2626]'
+                                          ? 'text-[#CE5A11] dark:text-[#E5BE73]'
+                                          : 'text-[#CE1408] dark:text-[#FCA5A5]'
                                     }`}
                                   >
                                     {c.estado === 'pagada' ? (
@@ -1391,8 +1541,8 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                                     onClick={() => abrirModalAbono({ kind: 'cxp', cuenta: c })}
                                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1 ${
                                       c.estado === 'pagada'
-                                        ? 'border border-[#E4E0D8] bg-white text-[#57534E]'
-                                        : 'bg-[#1C1917] text-white hover:bg-[#B45309]'
+                                        ? 'border border-[#E5D8C8] dark:border-[#432D26] bg-white dark:bg-[#2E1F1B] text-[#6B453A] dark:text-[#D8C3B0]'
+                                        : 'bg-[#6B453A] text-white hover:bg-[#CE5A11] dark:bg-[#E5BE73] dark:text-[#2A1A15] dark:hover:bg-[#d6ad5f]'
                                     }`}
                                   >
                                     <Wallet className="w-3.5 h-3.5" />
@@ -1412,11 +1562,11 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
               </section>
             )}
 
-            {/* ================= TAB 4: CUENTAS POR COBRAR (CXC) ================= */}
-            {tab === 'cxc' && (
+            {/* ================= SECCIÓN CUENTAS: CXC ================= */}
+            {section === 'cuentas' && cuentasTab === 'cxc' && (
               <section className="space-y-4">
-                <div className="bg-white border border-[#E4E0D8] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-                  <div className="inline-flex items-center gap-1 p-1 bg-[#FAF9F6] border border-[#E4E0D8] rounded-xl">
+                <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="inline-flex items-center gap-1 p-1 bg-[#FCF8F2] dark:bg-[#160F0D] border border-[#E5D8C8] dark:border-[#432D26] rounded-xl">
                     {(
                       [
                         { id: 'abiertas', label: 'Pendientes / Parciales' },
@@ -1430,8 +1580,8 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                         onClick={() => setFiltroCxc(f.id)}
                         className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
                           filtroCxc === f.id
-                            ? 'bg-white text-[#1C1917] shadow-xs'
-                            : 'text-[#57534E]'
+                            ? 'bg-white dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] shadow-xs'
+                            : 'text-[#6B453A] dark:text-[#D8C3B0]'
                         }`}
                       >
                         {f.label}
@@ -1442,18 +1592,18 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                   <button
                     type="button"
                     onClick={() => setModalCxcAbierto(true)}
-                    className="min-h-[40px] px-4 py-2 bg-[#B45309] text-white text-xs font-semibold rounded-xl hover:bg-[#92400E] transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
+                    className="min-h-[40px] px-4 py-2 bg-[#CE5A11] text-white text-xs font-semibold rounded-xl hover:bg-[#B24B0C] transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
                   >
                     <Plus className="w-4 h-4" />
                     <span>Nueva Cuenta por Cobrar</span>
                   </button>
                 </div>
 
-                <div className="bg-white border border-[#E4E0D8] rounded-2xl overflow-hidden">
+                <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl overflow-hidden">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                       <thead>
-                        <tr className="border-b border-[#E4E0D8] bg-[#FAF9F6] text-[11px] font-semibold text-[#57534E]">
+                        <tr className="border-b border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#160F0D] text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0]">
                           <th className="py-2.5 px-4">Código</th>
                           <th className="py-2.5 px-4">Cliente / Concepto</th>
                           <th className="py-2.5 px-4">Vencimiento</th>
@@ -1463,10 +1613,10 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                           <th className="py-2.5 px-4 text-right">Acciones</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#EFECE6] text-xs">
+                      <tbody className="divide-y divide-[#E5D8C8]/60 dark:divide-[#432D26]/60 text-xs">
                         {cxcFiltradas.length === 0 ? (
                           <tr>
-                            <td colSpan={7} className="py-10 text-center text-[#78716C]">
+                            <td colSpan={7} className="py-10 text-center text-[#8E6D61] dark:text-[#A78D80]">
                               No hay cuentas por cobrar en esta vista.
                             </td>
                           </tr>
@@ -1474,43 +1624,43 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                           cxcFiltradas.map((c) => {
                             const vencida = c.estado !== 'pagada' && c.fechaVencimientoISO < hoyISO;
                             return (
-                              <tr key={c.id} className="hover:bg-[#FAF9F6]/80">
+                              <tr key={c.id} className="hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B]/60">
                                 <td className="py-3 px-4 font-mono-tabular whitespace-nowrap">
-                                  <span className="font-bold text-[#1C1917]">{c.codigo}</span>
-                                  <span className="block text-[11px] text-[#78716C]">
+                                  <span className="font-bold text-[#2A1A15] dark:text-[#F8F1E6]">{c.codigo}</span>
+                                  <span className="block text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
                                     {c.clienteDocumento || 'Cliente'}
                                   </span>
                                 </td>
                                 <td className="py-3 px-4">
-                                  <p className="font-semibold text-[#1C1917]">{c.clienteNombre}</p>
-                                  <p className="text-[11px] text-[#57534E]">
+                                  <p className="font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">{c.clienteNombre}</p>
+                                  <p className="text-[11px] text-[#6B453A] dark:text-[#D8C3B0]">
                                     {c.concepto}
                                     {c.clienteTelefono ? ` · ${c.clienteTelefono}` : ''}
                                   </p>
                                 </td>
                                 <td className="py-3 px-4 font-mono-tabular whitespace-nowrap">
-                                  <span className={vencida ? 'text-[#DC2626] font-bold' : 'text-[#57534E]'}>
+                                  <span className={vencida ? 'text-[#CE1408] dark:text-[#FCA5A5] font-bold' : 'text-[#6B453A] dark:text-[#D8C3B0]'}>
                                     {c.fechaVencimientoISO}
                                   </span>
                                   {vencida && (
-                                    <span className="block text-[11px] text-[#DC2626] font-semibold">
+                                    <span className="block text-[11px] text-[#CE1408] dark:text-[#FCA5A5] font-semibold">
                                       Vencida
                                     </span>
                                   )}
                                 </td>
                                 <td className="py-3 px-4 text-right font-mono-tabular whitespace-nowrap">
-                                  <span className="text-[#1C1917] font-semibold">
+                                  <span className="text-[#2A1A15] dark:text-[#F8F1E6] font-semibold">
                                     {formatUsd(c.montoTotalUsd)}
                                   </span>
-                                  <span className="block text-[11px] text-[#78716C]">
+                                  <span className="block text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
                                     Cobrado: {formatUsd(c.montoCobradoUsd)}
                                   </span>
                                 </td>
                                 <td className="py-3 px-4 text-right font-mono-tabular whitespace-nowrap">
-                                  <span className="font-bold text-[#16A34A]">
+                                  <span className="font-bold text-emerald-700 dark:text-emerald-400">
                                     {formatUsd(c.saldoPendienteUsd)}
                                   </span>
-                                  <span className="block text-[11px] text-[#78716C]">
+                                  <span className="block text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
                                     {formatBs(usdToBs(c.saldoPendienteUsd, tasaBcv))}
                                   </span>
                                 </td>
@@ -1518,10 +1668,10 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                                   <span
                                     className={`inline-flex items-center gap-1 font-semibold ${
                                       c.estado === 'pagada'
-                                        ? 'text-[#16A34A]'
+                                        ? 'text-emerald-700 dark:text-emerald-400'
                                         : c.estado === 'parcial'
-                                          ? 'text-[#B45309]'
-                                          : 'text-[#57534E]'
+                                          ? 'text-[#CE5A11] dark:text-[#E5BE73]'
+                                          : 'text-[#6B453A] dark:text-[#D8C3B0]'
                                     }`}
                                   >
                                     {c.estado === 'pagada' ? (
@@ -1542,8 +1692,8 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                                     onClick={() => abrirModalAbono({ kind: 'cxc', cuenta: c })}
                                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1 ${
                                       c.estado === 'pagada'
-                                        ? 'border border-[#E4E0D8] bg-white text-[#57534E]'
-                                        : 'bg-[#16A34A] text-white hover:bg-[#15803D]'
+                                        ? 'border border-[#E5D8C8] dark:border-[#432D26] bg-white dark:bg-[#2E1F1B] text-[#6B453A] dark:text-[#D8C3B0]'
+                                        : 'bg-emerald-700 text-white hover:bg-emerald-800'
                                     }`}
                                   >
                                     <ReceiptText className="w-3.5 h-3.5" />
@@ -1568,26 +1718,26 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
 
       {/* ================= MODAL: NUEVO / EDITAR PRODUCTO ================= */}
       {modalProductoAbierto && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white border border-[#E4E0D8] rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col overflow-hidden">
-            <div className="px-6 py-4 border-b border-[#E4E0D8] flex items-center justify-between">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col overflow-hidden">
+            <div className="px-6 py-4 border-b border-[#E5D8C8] dark:border-[#432D26] flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Package className="w-5 h-5 text-[#B45309]" />
-                <h2 className="text-base font-bold text-[#1C1917]">
+                <Package className="w-5 h-5 text-[#CE5A11] dark:text-[#E5BE73]" />
+                <h2 className="text-base font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
                   {editProductoId ? 'Editar Producto' : 'Nuevo Producto en Inventario'}
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setModalProductoAbierto(false)}
-                className="w-9 h-9 flex items-center justify-center rounded-xl text-[#57534E] hover:bg-[#FAF9F6]"
+                className="w-9 h-9 flex items-center justify-center rounded-xl text-[#6B453A] dark:text-[#D8C3B0] hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B]"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleGuardarProducto} className="p-6 overflow-y-auto space-y-4">
               <div>
-                <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                   Origen del producto
                 </label>
                 <div className="grid grid-cols-2 gap-2">
@@ -1624,12 +1774,12 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                         }}
                         className={`text-left p-2.5 rounded-xl border transition-colors ${
                           active
-                            ? 'border-[#B45309] bg-amber-50/60'
-                            : 'border-[#E4E0D8] bg-[#FAF9F6]'
+                            ? 'border-[#CE5A11] dark:border-[#E5BE73] bg-[#E5BE73]/20 dark:bg-[#E5BE73]/15'
+                            : 'border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B]'
                         }`}
                       >
-                        <p className="text-xs font-bold text-[#1C1917]">{op.title}</p>
-                        <p className="text-[10px] text-[#78716C] leading-tight mt-0.5">
+                        <p className="text-xs font-bold text-[#2A1A15] dark:text-[#F8F1E6]">{op.title}</p>
+                        <p className="text-[10px] text-[#8E6D61] dark:text-[#A78D80] leading-tight mt-0.5">
                           {op.sub}
                         </p>
                       </button>
@@ -1639,7 +1789,7 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                   Nombre del producto terminado / artículo
                 </label>
                 <input
@@ -1648,19 +1798,19 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                   value={prodNombre}
                   onChange={(e) => setProdNombre(e.target.value)}
                   placeholder="Ej: Empanada de Carne, Pastel de Pollo, Refresco Lata, Chocolate..."
-                  className="w-full text-sm px-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                  className="w-full text-sm px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
                 />
               </div>
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                     Categoría
                   </label>
                   <select
                     value={prodCat}
                     onChange={(e) => setProdCat(e.target.value as CategoriaInventario)}
-                    className="w-full text-xs px-2.5 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                    className="w-full text-xs px-2.5 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
                   >
                     {(Object.keys(CATEGORIA_INV_LABELS) as CategoriaInventario[]).map((c) => (
                       <option key={c} value={c}>
@@ -1670,13 +1820,13 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                     Unidad
                   </label>
                   <select
                     value={prodUnidad}
                     onChange={(e) => setProdUnidad(e.target.value as UnidadInventario)}
-                    className="w-full text-xs px-2.5 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                    className="w-full text-xs px-2.5 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
                   >
                     {(Object.keys(UNIDAD_LABELS) as UnidadInventario[]).map((u) => (
                       <option key={u} value={u}>
@@ -1686,13 +1836,13 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                     Ubicación
                   </label>
                   <select
                     value={prodUbicacion}
                     onChange={(e) => setProdUbicacion(e.target.value as UbicacionInventario)}
-                    className="w-full text-xs px-2.5 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                    className="w-full text-xs px-2.5 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
                   >
                     {UBICACIONES.map((u) => (
                       <option key={u} value={u}>
@@ -1706,7 +1856,7 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {!editProductoId && (
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                    <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                       Stock Inicial
                     </label>
                     <input
@@ -1715,12 +1865,12 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                       min="0"
                       value={prodStockActual}
                       onChange={(e) => setProdStockActual(e.target.value)}
-                      className="w-full font-mono-tabular text-sm px-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                      className="w-full font-mono-tabular text-sm px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
                     />
                   </div>
                 )}
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                     Stock Mínimo
                   </label>
                   <input
@@ -1729,11 +1879,11 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                     min="0"
                     value={prodStockMin}
                     onChange={(e) => setProdStockMin(e.target.value)}
-                    className="w-full font-mono-tabular text-sm px-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                    className="w-full font-mono-tabular text-sm px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                     Costo Unit. ($)
                   </label>
                   <input
@@ -1744,11 +1894,11 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                     value={prodCostoUsd}
                     onChange={(e) => setProdCostoUsd(e.target.value)}
                     placeholder="0.00"
-                    className="w-full font-mono-tabular text-sm px-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                    className="w-full font-mono-tabular text-sm px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
                   />
                 </div>
                 <div className={editProductoId ? 'sm:col-span-2' : ''}>
-                  <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                     P. Venta ($)
                   </label>
                   <input
@@ -1758,20 +1908,20 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                     value={prodPrecioVentaUsd}
                     onChange={(e) => setProdPrecioVentaUsd(e.target.value)}
                     placeholder="0.00"
-                    className="w-full font-mono-tabular text-sm px-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                    className="w-full font-mono-tabular text-sm px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
                   />
                 </div>
               </div>
 
               {(Number(prodCostoUsd) > 0 || Number(prodPrecioVentaUsd) > 0) && (
-                <p className="text-xs font-mono-tabular text-[#57534E]">
+                <p className="text-xs font-mono-tabular text-[#6B453A] dark:text-[#D8C3B0]">
                   Costo BCV: {formatBs(usdToBs(Number(prodCostoUsd) || 0, tasaBcv))} · PVP BCV:{' '}
                   {formatBs(usdToBs(Number(prodPrecioVentaUsd) || 0, tasaBcv))}
                 </p>
               )}
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                   Vincular a producto de la Carta (descuenta stock al aprobar pedido en Caja)
                 </label>
                 <select
@@ -1784,7 +1934,7 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                       setProdPrecioVentaUsd(String(plato.precioUsd));
                     }
                   }}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
                 >
                   <option value="">Sin vínculo directo en la Carta</option>
                   {state.menu.map((m) => (
@@ -1799,14 +1949,14 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                 <button
                   type="button"
                   onClick={() => setModalProductoAbierto(false)}
-                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-[#E4E0D8]"
+                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-[#E5D8C8] dark:border-[#432D26] text-[#6B453A] dark:text-[#D8C3B0]"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={enviando}
-                  className="px-5 py-2 bg-[#1C1917] text-white text-xs font-semibold rounded-xl hover:bg-[#B45309] disabled:opacity-50"
+                  className="px-5 py-2 bg-[#CE5A11] text-white text-xs font-semibold rounded-xl hover:bg-[#B24B0C] disabled:opacity-50"
                 >
                   {enviando ? 'Guardando...' : 'Guardar Producto'}
                 </button>
@@ -1818,29 +1968,29 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
 
       {/* ================= MODAL: MOVIMIENTO / LOTE DE PRODUCCIÓN ================= */}
       {ajusteItem && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white border border-[#E4E0D8] rounded-2xl max-w-md w-full overflow-hidden">
-            <div className="px-6 py-4 border-b border-[#E4E0D8] flex items-center justify-between">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl max-w-md w-full overflow-hidden">
+            <div className="px-6 py-4 border-b border-[#E5D8C8] dark:border-[#432D26] flex items-center justify-between">
               <div>
-                <h2 className="text-base font-bold text-[#1C1917]">
+                <h2 className="text-base font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
                   Movimiento de Stock: {ajusteItem.nombre}
                 </h2>
-                <p className="text-[11px] text-[#78716C]">
+                <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
                   {ORIGEN_LABELS[ajusteItem.origen]} · {ajusteItem.ubicacion}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setAjusteItem(null)}
-                className="w-9 h-9 flex items-center justify-center rounded-xl text-[#57534E]"
+                className="w-9 h-9 flex items-center justify-center rounded-xl text-[#6B453A] dark:text-[#D8C3B0] hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B]"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleAjustarStock} className="p-6 space-y-4">
-              <p className="text-xs text-[#57534E] font-mono-tabular">
+              <p className="text-xs text-[#6B453A] dark:text-[#D8C3B0] font-mono-tabular">
                 Existencia actual:{' '}
-                <strong className="text-[#1C1917]">
+                <strong className="text-[#2A1A15] dark:text-[#F8F1E6]">
                   {ajusteItem.stockActual} {UNIDAD_LABELS[ajusteItem.unidad] ?? ajusteItem.unidad}
                 </strong>
               </p>
@@ -1860,8 +2010,8 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                     onClick={() => setAjusteTipo(t.id)}
                     className={`py-2 px-2.5 text-xs font-semibold rounded-xl border ${
                       ajusteTipo === t.id
-                        ? 'bg-[#1C1917] text-white border-[#1C1917]'
-                        : 'bg-[#FAF9F6] text-[#57534E] border-[#E4E0D8]'
+                        ? 'bg-[#6B453A] text-white border-[#6B453A] dark:bg-[#E5BE73] dark:text-[#2A1A15] dark:border-[#E5BE73]'
+                        : 'bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#6B453A] dark:text-[#D8C3B0] border-[#E5D8C8] dark:border-[#432D26]'
                     }`}
                   >
                     {t.label}
@@ -1870,7 +2020,7 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                   Cantidad ({UNIDAD_LABELS[ajusteItem.unidad] ?? ajusteItem.unidad})
                 </label>
                 <input
@@ -1880,12 +2030,12 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                   required
                   value={ajusteCant}
                   onChange={(e) => setAjusteCant(e.target.value)}
-                  className="w-full font-mono-tabular text-sm px-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                  className="w-full font-mono-tabular text-sm px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                   Motivo / Referencia
                 </label>
                 <input
@@ -1894,7 +2044,7 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                   value={ajusteRef}
                   onChange={(e) => setAjusteRef(e.target.value)}
                   placeholder="Ej: Bandeja recién horneada, conteo de vitrina, producto vencido..."
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
                 />
               </div>
 
@@ -1902,14 +2052,14 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                 <button
                   type="button"
                   onClick={() => setAjusteItem(null)}
-                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-[#E4E0D8]"
+                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-[#E5D8C8] dark:border-[#432D26] text-[#6B453A] dark:text-[#D8C3B0]"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={enviando}
-                  className="px-5 py-2 bg-[#B45309] text-white text-xs font-semibold rounded-xl hover:bg-[#92400E]"
+                  className="px-5 py-2 bg-[#CE5A11] text-white text-xs font-semibold rounded-xl hover:bg-[#B24B0C]"
                 >
                   Aplicar Movimiento
                 </button>
@@ -1921,21 +2071,21 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
 
       {/* ================= MODAL: NUEVO PROVEEDOR ================= */}
       {modalProveedorAbierto && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white border border-[#E4E0D8] rounded-2xl max-w-md w-full overflow-hidden">
-            <div className="px-6 py-4 border-b border-[#E4E0D8] flex items-center justify-between">
-              <h2 className="text-base font-bold text-[#1C1917]">Registrar Proveedor</h2>
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl max-w-md w-full overflow-hidden">
+            <div className="px-6 py-4 border-b border-[#E5D8C8] dark:border-[#432D26] flex items-center justify-between">
+              <h2 className="text-base font-bold text-[#2A1A15] dark:text-[#F8F1E6]">Registrar Proveedor</h2>
               <button
                 type="button"
                 onClick={() => setModalProveedorAbierto(false)}
-                className="w-9 h-9 flex items-center justify-center rounded-xl text-[#57534E]"
+                className="w-9 h-9 flex items-center justify-center rounded-xl text-[#6B453A] dark:text-[#D8C3B0] hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B]"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleGuardarProveedor} className="p-6 space-y-3.5">
               <div>
-                <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                   Razón social o nombre
                 </label>
                 <input
@@ -1944,12 +2094,12 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                   value={provNombre}
                   onChange={(e) => setProvNombre(e.target.value)}
                   placeholder="Ej: Inversiones El Valle C.A."
-                  className="w-full text-sm px-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                  className="w-full text-sm px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                     RIF / C.I.
                   </label>
                   <input
@@ -1957,11 +2107,11 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                     value={provRif}
                     onChange={(e) => setProvRif(e.target.value)}
                     placeholder="J-12345678-9"
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                     Teléfono
                   </label>
                   <input
@@ -1969,31 +2119,31 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                     value={provTelefono}
                     onChange={(e) => setProvTelefono(e.target.value)}
                     placeholder="0414-000-0000"
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
                   />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                     Persona de contacto
                   </label>
                   <input
                     type="text"
                     value={provContacto}
                     onChange={(e) => setProvContacto(e.target.value)}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                     Rubro principal
                   </label>
                   <input
                     type="text"
                     value={provCat}
                     onChange={(e) => setProvCat(e.target.value)}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
                   />
                 </div>
               </div>
@@ -2001,14 +2151,14 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                 <button
                   type="button"
                   onClick={() => setModalProveedorAbierto(false)}
-                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-[#E4E0D8]"
+                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-[#E5D8C8] dark:border-[#432D26] text-[#6B453A] dark:text-[#D8C3B0]"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={enviando}
-                  className="px-5 py-2 bg-[#1C1917] text-white text-xs font-semibold rounded-xl hover:bg-[#B45309]"
+                  className="px-5 py-2 bg-[#CE5A11] text-white text-xs font-semibold rounded-xl hover:bg-[#B24B0C]"
                 >
                   Guardar Proveedor
                 </button>
@@ -2020,21 +2170,21 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
 
       {/* ================= MODAL: REGISTRAR COMPRA ================= */}
       {modalCompraAbierto && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white border border-[#E4E0D8] rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
-            <div className="px-6 py-4 border-b border-[#E4E0D8] flex items-center justify-between">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="px-6 py-4 border-b border-[#E5D8C8] dark:border-[#432D26] flex items-center justify-between">
               <div>
-                <h2 className="text-base font-bold text-[#1C1917]">
+                <h2 className="text-base font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
                   Registrar Compra a Proveedor
                 </h2>
-                <p className="text-xs text-[#57534E]">
+                <p className="text-xs text-[#6B453A] dark:text-[#D8C3B0]">
                   Suma existencias al inventario y genera CXP si es a crédito
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setModalCompraAbierto(false)}
-                className="w-9 h-9 flex items-center justify-center rounded-xl text-[#57534E]"
+                className="w-9 h-9 flex items-center justify-center rounded-xl text-[#6B453A] dark:text-[#D8C3B0] hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2043,14 +2193,14 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
             <form onSubmit={handleGuardarCompra} className="p-6 overflow-y-auto space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="sm:col-span-2">
-                  <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                     Proveedor
                   </label>
                   <select
                     required
                     value={cmpProveedorId}
                     onChange={(e) => setCmpProveedorId(e.target.value)}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
                   >
                     <option value="">Selecciona proveedor...</option>
                     {(erp?.proveedores ?? []).map((p) => (
@@ -2061,7 +2211,7 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                     N° Factura / Nota
                   </label>
                   <input
@@ -2069,31 +2219,31 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                     value={cmpFactura}
                     onChange={(e) => setCmpFactura(e.target.value)}
                     placeholder="Ej: 004512"
-                    className="w-full font-mono-tabular text-xs px-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                    className="w-full font-mono-tabular text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                     Fecha
                   </label>
                   <input
                     type="date"
                     value={cmpFecha}
                     onChange={(e) => setCmpFecha(e.target.value)}
-                    className="w-full font-mono-tabular text-xs px-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                    className="w-full font-mono-tabular text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                     Condición de Pago
                   </label>
                   <select
                     value={cmpCondicion}
                     onChange={(e) => setCmpCondicion(e.target.value as CondicionPagoCompra)}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
                   >
                     <option value="contado">Contado</option>
                     <option value="credito">Crédito (genera CXP)</option>
@@ -2101,13 +2251,13 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                 </div>
                 {cmpCondicion === 'contado' ? (
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                    <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                       Método de Pago
                     </label>
                     <select
                       value={cmpMetodoContado}
                       onChange={(e) => setCmpMetodoContado(e.target.value as MetodoPagoErp)}
-                      className="w-full text-xs px-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                      className="w-full text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
                     >
                       {(Object.keys(METODO_ERP_LABELS) as MetodoPagoErp[]).map((m) => (
                         <option key={m} value={m}>
@@ -2118,23 +2268,23 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                   </div>
                 ) : (
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                    <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                       Vence el
                     </label>
                     <input
                       type="date"
                       value={cmpVencimiento}
                       onChange={(e) => setCmpVencimiento(e.target.value)}
-                      className="w-full font-mono-tabular text-xs px-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                      className="w-full font-mono-tabular text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
                     />
                   </div>
                 )}
               </div>
 
               {/* Líneas de compra */}
-              <div className="space-y-2 pt-2 border-t border-[#EFECE6]">
+              <div className="space-y-2 pt-2 border-t border-[#E5D8C8] dark:border-[#432D26]">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#1C1917]">Productos comprados</span>
+                  <span className="text-xs font-bold text-[#2A1A15] dark:text-[#F8F1E6]">Productos comprados</span>
                   <button
                     type="button"
                     onClick={() =>
@@ -2147,7 +2297,7 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                         },
                       ])
                     }
-                    className="text-xs font-semibold text-[#B45309] hover:underline inline-flex items-center gap-1"
+                    className="text-xs font-semibold text-[#CE5A11] dark:text-[#E5BE73] hover:underline inline-flex items-center gap-1"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Agregar línea</span>
@@ -2175,7 +2325,7 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                           )
                         );
                       }}
-                      className="col-span-6 text-xs px-2.5 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                      className="col-span-6 text-xs px-2.5 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
                     >
                       <option value="">Selecciona producto...</option>
                       {inventarioParaCompras.map((it) => (
@@ -2196,7 +2346,7 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                           prev.map((l, i) => (i === idx ? { ...l, cantidad: e.target.value } : l))
                         )
                       }
-                      className="col-span-2 font-mono-tabular text-xs px-2.5 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                      className="col-span-2 font-mono-tabular text-xs px-2.5 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
                     />
 
                     <input
@@ -2212,7 +2362,7 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                           )
                         )
                       }
-                      className="col-span-3 font-mono-tabular text-xs px-2.5 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                      className="col-span-3 font-mono-tabular text-xs px-2.5 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
                     />
 
                     <button
@@ -2221,7 +2371,7 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                       onClick={() =>
                         setCmpLines((prev) => prev.filter((_, i) => i !== idx))
                       }
-                      className="col-span-1 flex justify-center text-[#DC2626] disabled:opacity-30"
+                      className="col-span-1 flex justify-center text-[#CE1408] dark:text-[#FCA5A5] disabled:opacity-30 cursor-pointer"
                       aria-label="Quitar línea"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -2230,29 +2380,29 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                 ))}
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#EFECE6]">
-                <label className="inline-flex items-center gap-2 text-xs text-[#57534E] cursor-pointer">
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#E5D8C8] dark:border-[#432D26]">
+                <label className="inline-flex items-center gap-2 text-xs text-[#6B453A] dark:text-[#D8C3B0] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={cmpAplicaIva}
                     onChange={(e) => setCmpAplicaIva(e.target.checked)}
-                    className="rounded border-[#E4E0D8]"
+                    className="rounded border-[#E5D8C8] dark:border-[#432D26] accent-[#CE5A11]"
                   />
                   <span>Incluir IVA 16% ({formatUsd(cmpIvaUsd)})</span>
                 </label>
 
                 <div className="text-right font-mono-tabular">
-                  <p className="text-sm font-bold text-[#1C1917]">
+                  <p className="text-sm font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
                     Total: {formatUsd(cmpTotalUsd)}
                   </p>
-                  <p className="text-xs text-[#57534E]">
+                  <p className="text-xs text-[#6B453A] dark:text-[#D8C3B0]">
                     {formatBs(usdToBs(cmpTotalUsd, tasaBcv))}
                   </p>
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                   Notas (opcional)
                 </label>
                 <input
@@ -2260,7 +2410,7 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                   value={cmpNotas}
                   onChange={(e) => setCmpNotas(e.target.value)}
                   placeholder="Observaciones de entrega o condiciones"
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
                 />
               </div>
 
@@ -2268,14 +2418,14 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                 <button
                   type="button"
                   onClick={() => setModalCompraAbierto(false)}
-                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-[#E4E0D8]"
+                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-[#E5D8C8] dark:border-[#432D26] text-[#6B453A] dark:text-[#D8C3B0] hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B] cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={enviando || cmpTotalUsd <= 0}
-                  className="px-5 py-2 bg-[#B45309] text-white text-xs font-semibold rounded-xl hover:bg-[#92400E] disabled:opacity-50"
+                  className="px-5 py-2 bg-[#CE5A11] text-white text-xs font-semibold rounded-xl hover:bg-[#B24B0C] disabled:opacity-50 cursor-pointer"
                 >
                   {enviando ? 'Registrando...' : 'Guardar Compra'}
                 </button>
@@ -2287,23 +2437,23 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
 
       {/* ================= MODAL: NUEVA CXP MANUAL ================= */}
       {modalCxpAbierto && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white border border-[#E4E0D8] rounded-2xl max-w-lg w-full overflow-hidden">
-            <div className="px-6 py-4 border-b border-[#E4E0D8] flex items-center justify-between">
-              <h2 className="text-base font-bold text-[#1C1917]">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl max-w-lg w-full overflow-hidden">
+            <div className="px-6 py-4 border-b border-[#E5D8C8] dark:border-[#432D26] flex items-center justify-between">
+              <h2 className="text-base font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
                 Registrar Cuenta por Pagar (CXP)
               </h2>
               <button
                 type="button"
                 onClick={() => setModalCxpAbierto(false)}
-                className="w-9 h-9 flex items-center justify-center rounded-xl text-[#57534E]"
+                className="w-9 h-9 flex items-center justify-center rounded-xl text-[#6B453A] dark:text-[#D8C3B0] hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleGuardarCxp} className="p-6 space-y-3.5">
               <div>
-                <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                   Proveedor guardado (opcional)
                 </label>
                 <select
@@ -2314,7 +2464,7 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                     const p = erp?.proveedores.find((pr) => pr.id === id);
                     if (p) setCxpProvNombre(p.nombre);
                   }}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
                 >
                   <option value="">Acreedor / Servicio directo (ej. Alquiler, Luz, Gas)</option>
                   {(erp?.proveedores ?? []).map((p) => (
@@ -2325,7 +2475,7 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                   Nombre del acreedor / proveedor
                 </label>
                 <input
@@ -2334,11 +2484,11 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                   value={cxpProvNombre}
                   onChange={(e) => setCxpProvNombre(e.target.value)}
                   placeholder="Ej: Arrendadora Centro, Corpoelec, Distribuidora..."
-                  className="w-full text-sm px-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                  className="w-full text-sm px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                   Concepto
                 </label>
                 <input
@@ -2347,12 +2497,12 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                   value={cxpConcepto}
                   onChange={(e) => setCxpConcepto(e.target.value)}
                   placeholder="Ej: Alquiler mensual local, Servicio de gas..."
-                  className="w-full text-sm px-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                  className="w-full text-sm px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
                 />
               </div>
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                     N° Documento
                   </label>
                   <input
@@ -2360,34 +2510,34 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                     value={cxpDoc}
                     onChange={(e) => setCxpDoc(e.target.value)}
                     placeholder="Recibo / Fac."
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                     Emisión
                   </label>
                   <input
                     type="date"
                     value={cxpEmision}
                     onChange={(e) => setCxpEmision(e.target.value)}
-                    className="w-full font-mono-tabular text-xs px-2.5 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                    className="w-full font-mono-tabular text-xs px-2.5 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                     Vencimiento
                   </label>
                   <input
                     type="date"
                     value={cxpVenc}
                     onChange={(e) => setCxpVenc(e.target.value)}
-                    className="w-full font-mono-tabular text-xs px-2.5 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                    className="w-full font-mono-tabular text-xs px-2.5 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                   Monto Total (USD)
                 </label>
                 <input
@@ -2398,10 +2548,10 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                   value={cxpMontoUsd}
                   onChange={(e) => setCxpMontoUsd(e.target.value)}
                   placeholder="0.00"
-                  className="w-full font-mono-tabular text-sm px-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                  className="w-full font-mono-tabular text-sm px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
                 />
                 {Number(cxpMontoUsd) > 0 && (
-                  <p className="text-[11px] font-mono-tabular text-[#57534E] mt-1">
+                  <p className="text-[11px] font-mono-tabular text-[#6B453A] dark:text-[#D8C3B0] mt-1">
                     Equivalente BCV: {formatBs(usdToBs(Number(cxpMontoUsd), tasaBcv))}
                   </p>
                 )}
@@ -2410,14 +2560,14 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                 <button
                   type="button"
                   onClick={() => setModalCxpAbierto(false)}
-                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-[#E4E0D8]"
+                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-[#E5D8C8] dark:border-[#432D26] text-[#6B453A] dark:text-[#D8C3B0] hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B] cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={enviando}
-                  className="px-5 py-2 bg-[#1C1917] text-white text-xs font-semibold rounded-xl hover:bg-[#B45309]"
+                  className="px-5 py-2 bg-[#6B453A] text-white text-xs font-semibold rounded-xl hover:bg-[#CE5A11] dark:bg-[#E5BE73] dark:text-[#2A1A15] dark:hover:bg-[#d6ad5f] cursor-pointer"
                 >
                   Guardar CXP
                 </button>
@@ -2429,16 +2579,16 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
 
       {/* ================= MODAL: NUEVA CXC ================= */}
       {modalCxcAbierto && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white border border-[#E4E0D8] rounded-2xl max-w-lg w-full overflow-hidden">
-            <div className="px-6 py-4 border-b border-[#E4E0D8] flex items-center justify-between">
-              <h2 className="text-base font-bold text-[#1C1917]">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl max-w-lg w-full overflow-hidden">
+            <div className="px-6 py-4 border-b border-[#E5D8C8] dark:border-[#432D26] flex items-center justify-between">
+              <h2 className="text-base font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
                 Registrar Cuenta por Cobrar (CXC)
               </h2>
               <button
                 type="button"
                 onClick={() => setModalCxcAbierto(false)}
-                className="w-9 h-9 flex items-center justify-center rounded-xl text-[#57534E]"
+                className="w-9 h-9 flex items-center justify-center rounded-xl text-[#6B453A] dark:text-[#D8C3B0] hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2446,7 +2596,7 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
             <form onSubmit={handleGuardarCxc} className="p-6 space-y-3.5">
               {pedidosParaVincularCxc.length > 0 && (
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                     Vincular pedido de Caja (opcional)
                   </label>
                   <select
@@ -2461,7 +2611,7 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                         setCxcMontoUsd(usd.toFixed(2));
                       }
                     }}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
                   >
                     <option value="">Cuenta corporativa / crédito directo</option>
                     {pedidosParaVincularCxc.map((p) => (
@@ -2474,7 +2624,7 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
               )}
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                   Nombre del cliente / empresa
                 </label>
                 <input
@@ -2483,13 +2633,13 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                   value={cxcCliente}
                   onChange={(e) => setCxcCliente(e.target.value)}
                   placeholder="Ej: Consultora Andina C.A. o Juan Rodríguez"
-                  className="w-full text-sm px-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                  className="w-full text-sm px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                     C.I. / RIF
                   </label>
                   <input
@@ -2497,11 +2647,11 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                     value={cxcDoc}
                     onChange={(e) => setCxcDoc(e.target.value)}
                     placeholder="V-12345678 / J-..."
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                     Teléfono
                   </label>
                   <input
@@ -2509,13 +2659,13 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                     value={cxcTel}
                     onChange={(e) => setCxcTel(e.target.value)}
                     placeholder="0414-000-0000"
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                   Concepto por cobrar
                 </label>
                 <input
@@ -2524,13 +2674,13 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                   value={cxcConcepto}
                   onChange={(e) => setCxcConcepto(e.target.value)}
                   placeholder="Ej: Catering / Almuerzos a crédito semanal"
-                  className="w-full text-sm px-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                  className="w-full text-sm px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
                 />
               </div>
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                     Monto (USD)
                   </label>
                   <input
@@ -2541,35 +2691,35 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                     value={cxcMontoUsd}
                     onChange={(e) => setCxcMontoUsd(e.target.value)}
                     placeholder="0.00"
-                    className="w-full font-mono-tabular text-sm px-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                    className="w-full font-mono-tabular text-sm px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                     Emisión
                   </label>
                   <input
                     type="date"
                     value={cxcEmision}
                     onChange={(e) => setCxcEmision(e.target.value)}
-                    className="w-full font-mono-tabular text-xs px-2 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                    className="w-full font-mono-tabular text-xs px-2 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                     Vencimiento
                   </label>
                   <input
                     type="date"
                     value={cxcVenc}
                     onChange={(e) => setCxcVenc(e.target.value)}
-                    className="w-full font-mono-tabular text-xs px-2 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                    className="w-full font-mono-tabular text-xs px-2 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
                   />
                 </div>
               </div>
 
               {Number(cxcMontoUsd) > 0 && (
-                <p className="text-[11px] font-mono-tabular text-[#57534E]">
+                <p className="text-[11px] font-mono-tabular text-[#6B453A] dark:text-[#D8C3B0]">
                   Equivalente BCV: {formatBs(usdToBs(Number(cxcMontoUsd), tasaBcv))}
                 </p>
               )}
@@ -2578,14 +2728,14 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                 <button
                   type="button"
                   onClick={() => setModalCxcAbierto(false)}
-                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-[#E4E0D8]"
+                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-[#E5D8C8] dark:border-[#432D26] text-[#6B453A] dark:text-[#D8C3B0] hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B] cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={enviando}
-                  className="px-5 py-2 bg-[#B45309] text-white text-xs font-semibold rounded-xl hover:bg-[#92400E]"
+                  className="px-5 py-2 bg-[#CE5A11] text-white text-xs font-semibold rounded-xl hover:bg-[#B24B0C] disabled:opacity-50 cursor-pointer"
                 >
                   Guardar CXC
                 </button>
@@ -2597,16 +2747,16 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
 
       {/* ================= MODAL: ABONO / HISTORIAL CXP O CXC ================= */}
       {abonoTarget && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white border border-[#E4E0D8] rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden">
-            <div className="px-6 py-4 border-b border-[#E4E0D8] flex items-center justify-between">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="px-6 py-4 border-b border-[#E5D8C8] dark:border-[#432D26] flex items-center justify-between">
               <div>
-                <h2 className="text-base font-bold text-[#1C1917]">
+                <h2 className="text-base font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
                   {abonoTarget.kind === 'cxp'
                     ? `Pago / Abono ${abonoTarget.cuenta.codigo}`
                     : `Cobro / Abono ${abonoTarget.cuenta.codigo}`}
                 </h2>
-                <p className="text-xs text-[#57534E]">
+                <p className="text-xs text-[#6B453A] dark:text-[#D8C3B0]">
                   {abonoTarget.kind === 'cxp'
                     ? abonoTarget.cuenta.proveedorNombre
                     : abonoTarget.cuenta.clienteNombre}{' '}
@@ -2616,25 +2766,25 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
               <button
                 type="button"
                 onClick={() => setAbonoTarget(null)}
-                className="w-9 h-9 flex items-center justify-center rounded-xl text-[#57534E]"
+                className="w-9 h-9 flex items-center justify-center rounded-xl text-[#6B453A] dark:text-[#D8C3B0] hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="p-6 overflow-y-auto space-y-5">
-              <div className="grid grid-cols-3 gap-3 bg-[#FAF9F6] border border-[#E4E0D8] rounded-xl p-3 font-mono-tabular">
+              <div className="grid grid-cols-3 gap-3 bg-[#FCF8F2] dark:bg-[#2E1F1B] border border-[#E5D8C8] dark:border-[#432D26] rounded-xl p-3 font-mono-tabular">
                 <div>
-                  <p className="text-[11px] text-[#57534E]">Total</p>
-                  <p className="text-sm font-bold text-[#1C1917]">
+                  <p className="text-[11px] text-[#6B453A] dark:text-[#D8C3B0]">Total</p>
+                  <p className="text-sm font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
                     {formatUsd(abonoTarget.cuenta.montoTotalUsd)}
                   </p>
                 </div>
                 <div>
-                  <p className="text-[11px] text-[#57534E]">
+                  <p className="text-[11px] text-[#6B453A] dark:text-[#D8C3B0]">
                     {abonoTarget.kind === 'cxp' ? 'Pagado' : 'Cobrado'}
                   </p>
-                  <p className="text-sm font-bold text-[#16A34A]">
+                  <p className="text-sm font-bold text-emerald-700 dark:text-emerald-400">
                     {formatUsd(
                       abonoTarget.kind === 'cxp'
                         ? abonoTarget.cuenta.montoPagadoUsd
@@ -2643,8 +2793,8 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                   </p>
                 </div>
                 <div>
-                  <p className="text-[11px] text-[#57534E]">Saldo</p>
-                  <p className="text-sm font-bold text-[#B45309]">
+                  <p className="text-[11px] text-[#6B453A] dark:text-[#D8C3B0]">Saldo</p>
+                  <p className="text-sm font-bold text-[#CE5A11] dark:text-[#E5BE73]">
                     {formatUsd(abonoTarget.cuenta.saldoPendienteUsd)}
                   </p>
                 </div>
@@ -2654,7 +2804,7 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                 <form onSubmit={handleGuardarAbono} className="space-y-3">
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                      <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                         Monto (USD)
                       </label>
                       <input
@@ -2665,17 +2815,17 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                         required
                         value={abonoMonto}
                         onChange={(e) => setAbonoMonto(e.target.value)}
-                        className="w-full font-mono-tabular text-sm px-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                        className="w-full font-mono-tabular text-sm px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                      <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                         Método
                       </label>
                       <select
                         value={abonoMetodo}
                         onChange={(e) => setAbonoMetodo(e.target.value as MetodoPagoErp)}
-                        className="w-full text-xs px-3 py-2.5 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                        className="w-full text-xs px-3 py-2.5 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
                       >
                         {(Object.keys(METODO_ERP_LABELS) as MetodoPagoErp[]).map((m) => (
                           <option key={m} value={m}>
@@ -2687,14 +2837,14 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                   </div>
 
                   {Number(abonoMonto) > 0 && (
-                    <p className="text-xs font-mono-tabular text-[#57534E]">
+                    <p className="text-xs font-mono-tabular text-[#6B453A] dark:text-[#D8C3B0]">
                       Equivalente BCV: {formatBs(usdToBs(Number(abonoMonto), tasaBcv))}
                     </p>
                   )}
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                      <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                         Referencia (opcional)
                       </label>
                       <input
@@ -2702,11 +2852,11 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                         value={abonoRef}
                         onChange={(e) => setAbonoRef(e.target.value)}
                         placeholder="Ej: 492018"
-                        className="w-full font-mono-tabular text-xs px-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                        className="w-full font-mono-tabular text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                      <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                         Nota (opcional)
                       </label>
                       <input
@@ -2714,7 +2864,7 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                         value={abonoNota}
                         onChange={(e) => setAbonoNota(e.target.value)}
                         placeholder="Observación"
-                        className="w-full text-xs px-3 py-2 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6]"
+                        className="w-full text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
                       />
                     </div>
                   </div>
@@ -2722,7 +2872,7 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
                   <button
                     type="submit"
                     disabled={enviando}
-                    className="w-full min-h-[42px] bg-[#1C1917] text-white text-xs font-semibold rounded-xl hover:bg-[#B45309] disabled:opacity-50"
+                    className="w-full min-h-[42px] bg-[#6B453A] text-white text-xs font-semibold rounded-xl hover:bg-[#CE5A11] dark:bg-[#E5BE73] dark:text-[#2A1A15] dark:hover:bg-[#d6ad5f] disabled:opacity-50 cursor-pointer"
                   >
                     {enviando
                       ? 'Registrando...'
@@ -2734,32 +2884,38 @@ export function AdministracionView({ onNavigate }: AdministracionViewProps) {
               )}
 
               {/* Historial de abonos */}
-              <div className="space-y-2 pt-2 border-t border-[#EFECE6]">
-                <h3 className="text-xs font-bold text-[#57534E]">
+              <div className="space-y-2 pt-2 border-t border-[#E5D8C8] dark:border-[#432D26]">
+                <h3 className="text-xs font-bold text-[#6B453A] dark:text-[#D8C3B0]">
                   Historial ({abonoTarget.cuenta.abonos.length})
                 </h3>
                 {abonoTarget.cuenta.abonos.length === 0 ? (
-                  <p className="text-xs text-[#78716C]">Sin abonos registrados todavía.</p>
+                  <p className="text-xs text-[#8E6D61] dark:text-[#A78D80]">
+                    Sin abonos registrados todavía.
+                  </p>
                 ) : (
                   <div className="space-y-2">
                     {abonoTarget.cuenta.abonos.map((ab) => (
                       <div
                         key={ab.id}
-                        className="flex items-center justify-between gap-3 text-xs py-2 border-b border-[#F3F1EC] last:border-0"
+                        className="flex items-center justify-between gap-3 text-xs py-2 border-b border-[#E5D8C8]/60 dark:border-[#432D26]/60 last:border-0"
                       >
                         <div>
-                          <p className="font-semibold text-[#1C1917]">
+                          <p className="font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">
                             {METODO_ERP_LABELS[ab.metodo]}
                             {ab.referencia ? ` · Ref. ${ab.referencia}` : ''}
                           </p>
-                          <p className="text-[11px] text-[#78716C]">
+                          <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
                             {ab.fechaISO} · {ab.creadoPor}
                             {ab.nota ? ` · ${ab.nota}` : ''}
                           </p>
                         </div>
                         <div className="text-right font-mono-tabular">
-                          <p className="font-bold text-[#16A34A]">{formatUsd(ab.montoUsd)}</p>
-                          <p className="text-[11px] text-[#78716C]">{formatBs(ab.montoBs)}</p>
+                          <p className="font-bold text-emerald-700 dark:text-emerald-400">
+                            {formatUsd(ab.montoUsd)}
+                          </p>
+                          <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
+                            {formatBs(ab.montoBs)}
+                          </p>
                         </div>
                       </div>
                     ))}

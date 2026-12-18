@@ -4,16 +4,32 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Comanda 360 — Gestión</title>
+    <link rel="icon" type="image/png" href="/assets/aistudio/Comanda_360_logo_8858f381.png" />
+    <link rel="apple-touch-icon" href="/assets/aistudio/Comanda_360_logo_8858f381.png" />
     <meta name="description" content="Sistema integral de gestión para restaurante con vistas sincronizadas en vivo para cliente QR, caja, cocina táctil y resumen del dueño." />
     <meta property="og:title" content="Comanda 360 — Gestión" />
     <meta property="og:description" content="Carta digital QR, bandeja de caja, pantalla táctil de cocina y resumen ejecutivo sincronizados en tiempo real." />
+    <meta property="og:image" content="/assets/aistudio/Comanda_360_logo_8858f381.png" />
     <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#FCF8F2" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('comanda360_theme');
+          var dark = saved === 'dark' || (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (dark) {
+            document.documentElement.classList.add('dark');
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute('content', '#160F0D');
+          }
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet" />
   </head>
-  <body class="bg-[#FAF9F6] text-[#1C1917] antialiased selection:bg-[#C2410C]/15 selection:text-[#9A3412]">
+  <body class="bg-[#FCF8F2] text-[#2A1A15] dark:bg-[#160F0D] dark:text-[#F8F1E6] antialiased selection:bg-[#CE5A11]/20 selection:text-[#CE1408] dark:selection:bg-[#E5BE73]/25 dark:selection:text-[#E5BE73]">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { Delete, KeyRound, Lock, ShieldCheck, UtensilsCrossed } from 'lucide-react';
+import { Delete, KeyRound, UtensilsCrossed } from 'lucide-react';
 import { useAuth } from '../store/authStore';
+import { ThemeToggleButton } from '../store/themeStore';
+import { BrandLogo } from './BrandLogo';
 
 interface PinLoginGateProps {
   destinoLabel: string;
@@ -97,27 +99,22 @@ export function PinLoginGate({ destinoLabel, onNavigate }: PinLoginGateProps) {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] text-[#1C1917] flex flex-col items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white border border-[#E4E0D8] rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
-        <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-[#1C1917] text-white flex items-center justify-center mx-auto">
-            {status.needsAdminSetup ? (
-              <ShieldCheck className="w-6 h-6 text-[#F59E0B]" />
-            ) : (
-              <Lock className="w-5 h-5 text-[#F59E0B]" />
-            )}
-          </div>
-          <p className="text-[11px] font-bold uppercase tracking-widest text-[#B45309]">
-            Comanda 360
-          </p>
-          <h1 className="font-display text-2xl font-bold text-[#1C1917]">
+    <div className="min-h-screen bg-[#FCF8F2] text-[#2A1A15] dark:bg-[#160F0D] dark:text-[#F8F1E6] flex flex-col items-center justify-center p-4 relative">
+      <div className="absolute top-4 right-4">
+        <ThemeToggleButton />
+      </div>
+
+      <div className="w-full max-w-md bg-white border border-[#E5D8C8] dark:bg-[#221714] dark:border-[#432D26] rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
+        <div className="text-center space-y-3">
+          <BrandLogo variant="full" className="w-56 h-40 mx-auto" />
+          <h1 className="font-display text-2xl font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
             {loadingStatus
               ? 'Verificando acceso...'
               : status.needsAdminSetup
                 ? 'Configurar PIN de Administrador'
                 : `Acceso a ${destinoLabel}`}
           </h1>
-          <p className="text-xs text-[#57534E] leading-relaxed">
+          <p className="text-xs text-[#6B453A] dark:text-[#D8C3B0] leading-relaxed">
             {status.needsAdminSetup
               ? 'Primer ingreso: define el PIN maestro del Administrador para proteger Caja, Cocina, Resumen y respaldos.'
               : 'Ingresa tu PIN de Administrador, Cajero o Cocina para continuar.'}
@@ -125,23 +122,25 @@ export function PinLoginGate({ destinoLabel, onNavigate }: PinLoginGateProps) {
         </div>
 
         {errorMsg && (
-          <div className="bg-red-50 border border-red-200 rounded-xl px-3.5 py-2.5 text-xs text-red-800 text-center font-medium">
+          <div className="bg-[#CE1408]/10 border border-[#CE1408]/35 rounded-xl px-3.5 py-2.5 text-xs text-[#CE1408] dark:bg-[#CE1408]/15 dark:text-[#FCA5A5] text-center font-medium">
             {errorMsg}
           </div>
         )}
 
         {infoMsg && (
-          <div className="bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2.5 text-xs text-amber-900 text-center font-medium">
+          <div className="bg-[#E5BE73]/25 border border-[#E5BE73] rounded-xl px-3.5 py-2.5 text-xs text-[#2A1A15] dark:bg-[#E5BE73]/15 dark:border-[#E5BE73]/40 dark:text-[#E5BE73] text-center font-medium">
             {infoMsg}
           </div>
         )}
 
         {loadingStatus ? (
-          <div className="py-8 text-center text-xs text-[#78716C]">Conectando con el servidor...</div>
+          <div className="py-8 text-center text-xs text-[#8E6D61] dark:text-[#A78D80]">
+            Conectando con el servidor...
+          </div>
         ) : status.needsAdminSetup ? (
           <form onSubmit={handleBootstrapSubmit} className="space-y-4">
             <div>
-              <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+              <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                 Nombre del Administrador
               </label>
               <input
@@ -149,13 +148,13 @@ export function PinLoginGate({ destinoLabel, onNavigate }: PinLoginGateProps) {
                 value={adminNombre}
                 onChange={(e) => setAdminNombre(e.target.value)}
                 maxLength={40}
-                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6] text-[#1C1917] focus:outline-none focus:border-[#B45309]"
+                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-[#E5D8C8] bg-[#FCF8F2] text-[#2A1A15] focus:outline-none focus:border-[#CE5A11] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                   PIN (4–8 dígitos)
                 </label>
                 <input
@@ -167,11 +166,11 @@ export function PinLoginGate({ destinoLabel, onNavigate }: PinLoginGateProps) {
                   onChange={(e) => setAdminPin(e.target.value.replace(/\D/g, ''))}
                   placeholder="Ej: 1234"
                   autoFocus
-                  className="w-full font-mono-tabular text-center tracking-widest text-base px-3 py-2.5 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6] text-[#1C1917] focus:outline-none focus:border-[#B45309]"
+                  className="w-full font-mono-tabular text-center tracking-widest text-base px-3 py-2.5 rounded-xl border border-[#E5D8C8] bg-[#FCF8F2] text-[#2A1A15] focus:outline-none focus:border-[#CE5A11] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
                   Confirmar PIN
                 </label>
                 <input
@@ -182,7 +181,7 @@ export function PinLoginGate({ destinoLabel, onNavigate }: PinLoginGateProps) {
                   value={adminPinConfirm}
                   onChange={(e) => setAdminPinConfirm(e.target.value.replace(/\D/g, ''))}
                   placeholder="Repetir PIN"
-                  className="w-full font-mono-tabular text-center tracking-widest text-base px-3 py-2.5 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6] text-[#1C1917] focus:outline-none focus:border-[#B45309]"
+                  className="w-full font-mono-tabular text-center tracking-widest text-base px-3 py-2.5 rounded-xl border border-[#E5D8C8] bg-[#FCF8F2] text-[#2A1A15] focus:outline-none focus:border-[#CE5A11] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
                 />
               </div>
             </div>
@@ -190,7 +189,7 @@ export function PinLoginGate({ destinoLabel, onNavigate }: PinLoginGateProps) {
             <button
               type="submit"
               disabled={enviando}
-              className="w-full min-h-[46px] bg-[#1C1917] text-white text-sm font-semibold rounded-xl hover:bg-[#B45309] disabled:opacity-50 transition-colors inline-flex items-center justify-center gap-2"
+              className="w-full min-h-[46px] bg-[#CE5A11] text-white text-sm font-semibold rounded-xl hover:bg-[#B24B0C] disabled:opacity-50 transition-colors inline-flex items-center justify-center gap-2"
             >
               <KeyRound className="w-4 h-4" />
               <span>{enviando ? 'Guardando PIN...' : 'Guardar PIN y entrar'}</span>
@@ -200,7 +199,7 @@ export function PinLoginGate({ destinoLabel, onNavigate }: PinLoginGateProps) {
               type="button"
               disabled={enviando}
               onClick={() => void handleVerificarPinExistente()}
-              className="w-full text-xs font-semibold text-[#B45309] hover:underline py-1"
+              className="w-full text-xs font-semibold text-[#CE5A11] dark:text-[#E5BE73] hover:underline py-1"
             >
               ¿Ya configuraste el PIN? Ir al ingreso con PIN
             </button>
@@ -222,7 +221,7 @@ export function PinLoginGate({ destinoLabel, onNavigate }: PinLoginGateProps) {
                 placeholder="••••"
                 autoFocus
                 aria-label="PIN de acceso"
-                className="w-full font-mono-tabular text-center text-2xl tracking-[0.45em] py-3 px-4 rounded-2xl border border-[#E4E0D8] bg-[#FAF9F6] text-[#1C1917] focus:outline-none focus:border-[#B45309]"
+                className="w-full font-mono-tabular text-center text-2xl tracking-[0.45em] py-3 px-4 rounded-2xl border border-[#E5D8C8] bg-[#FCF8F2] text-[#2A1A15] focus:outline-none focus:border-[#CE5A11] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
               />
             </div>
 
@@ -233,7 +232,7 @@ export function PinLoginGate({ destinoLabel, onNavigate }: PinLoginGateProps) {
                   key={d}
                   type="button"
                   onClick={() => handleDigito(d)}
-                  className="h-12 rounded-xl bg-[#FAF9F6] border border-[#E4E0D8] text-lg font-mono-tabular font-bold text-[#1C1917] hover:border-[#B45309] active:bg-amber-50 transition-colors"
+                  className="h-12 rounded-xl bg-[#FCF8F2] border border-[#E5D8C8] text-lg font-mono-tabular font-bold text-[#2A1A15] hover:border-[#CE5A11] active:bg-[#E5BE73]/25 dark:bg-[#2E1F1B] dark:border-[#432D26] dark:text-[#F8F1E6] dark:hover:border-[#E5BE73] dark:active:bg-[#CE5A11]/25 transition-colors"
                 >
                   {d}
                 </button>
@@ -241,7 +240,7 @@ export function PinLoginGate({ destinoLabel, onNavigate }: PinLoginGateProps) {
               <button
                 type="button"
                 onClick={handleBorrar}
-                className="h-12 rounded-xl bg-[#FAF9F6] border border-[#E4E0D8] text-xs font-semibold text-[#57534E] hover:text-[#1C1917] flex items-center justify-center gap-1"
+                className="h-12 rounded-xl bg-[#F4EDE3] border border-[#E5D8C8] text-xs font-semibold text-[#6B453A] hover:text-[#CE1408] dark:bg-[#2E1F1B] dark:border-[#432D26] dark:text-[#D8C3B0] dark:hover:text-[#FCA5A5] flex items-center justify-center gap-1 transition-colors"
                 aria-label="Borrar último dígito"
               >
                 <Delete className="w-4 h-4" />
@@ -250,14 +249,14 @@ export function PinLoginGate({ destinoLabel, onNavigate }: PinLoginGateProps) {
               <button
                 type="button"
                 onClick={() => handleDigito('0')}
-                className="h-12 rounded-xl bg-[#FAF9F6] border border-[#E4E0D8] text-lg font-mono-tabular font-bold text-[#1C1917] hover:border-[#B45309] active:bg-amber-50 transition-colors"
+                className="h-12 rounded-xl bg-[#FCF8F2] border border-[#E5D8C8] text-lg font-mono-tabular font-bold text-[#2A1A15] hover:border-[#CE5A11] active:bg-[#E5BE73]/25 dark:bg-[#2E1F1B] dark:border-[#432D26] dark:text-[#F8F1E6] dark:hover:border-[#E5BE73] dark:active:bg-[#CE5A11]/25 transition-colors"
               >
                 0
               </button>
               <button
                 type="submit"
                 disabled={enviando || pin.length < 4}
-                className="h-12 rounded-xl bg-[#B45309] text-white text-xs font-bold hover:bg-[#92400E] disabled:opacity-40 transition-colors"
+                className="h-12 rounded-xl bg-[#CE5A11] text-white text-xs font-bold hover:bg-[#B24B0C] disabled:opacity-40 transition-colors"
               >
                 {enviando ? '...' : 'Entrar'}
               </button>
@@ -265,13 +264,13 @@ export function PinLoginGate({ destinoLabel, onNavigate }: PinLoginGateProps) {
           </form>
         )}
 
-        <div className="pt-3 border-t border-[#EFECE6] flex items-center justify-between text-[11px] text-[#78716C]">
+        <div className="pt-3 border-t border-[#E5D8C8] dark:border-[#432D26] flex items-center justify-between text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
           <span>Carta de clientes por QR es libre</span>
           {onNavigate && (
             <button
               type="button"
               onClick={() => onNavigate('/mesa/1')}
-              className="font-semibold text-[#B45309] hover:underline inline-flex items-center gap-1"
+              className="font-semibold text-[#CE5A11] dark:text-[#E5BE73] hover:underline inline-flex items-center gap-1"
             >
               <UtensilsCrossed className="w-3 h-3" />
               <span>Ver Carta QR</span>

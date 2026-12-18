@@ -17,8 +17,10 @@ import {
   X,
   AlertCircle,
 } from 'lucide-react';
+import { BrandLogo } from '../components/BrandLogo';
 import { DishMedia } from '../components/DishMedia';
 import { useRestaurantStore } from '../store/restaurantStore';
+import { ThemeToggleButton } from '../store/themeStore';
 import { CategoriaMenu, MenuItem, MetodoPago, PedidoItem } from '../types/restaurant';
 import {
   AREA_DESPACHO_CORTA,
@@ -189,16 +191,19 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
   if (!mesa) {
     const primeraMesa = state.mesas[0]?.numero ?? 1;
     return (
-      <div className="min-h-screen bg-[#FAF9F6] flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-white border border-[#E4E0D8] rounded-2xl p-6 text-center space-y-4">
-          <h1 className="text-2xl font-bold text-[#1C1917]">Mesa no encontrada</h1>
-          <p className="text-sm text-[#57534E]">
+      <div className="min-h-screen bg-[#FCF8F2] text-[#2A1A15] dark:bg-[#160F0D] dark:text-[#F8F1E6] flex items-center justify-center p-6 relative">
+        <div className="absolute top-4 right-4">
+          <ThemeToggleButton compact />
+        </div>
+        <div className="max-w-md w-full bg-white border border-[#E5D8C8] dark:bg-[#221714] dark:border-[#432D26] rounded-2xl p-6 text-center space-y-4">
+          <h1 className="text-2xl font-bold text-[#2A1A15] dark:text-[#F8F1E6]">Mesa no encontrada</h1>
+          <p className="text-sm text-[#6B453A] dark:text-[#D8C3B0]">
             La Mesa {mesaNumero} no está registrada. Escanea un código QR válido del salón.
           </p>
           {onNavigate && (
             <button
               onClick={() => onNavigate(`/mesa/${primeraMesa}`)}
-              className="px-4 py-2.5 bg-[#B45309] text-white text-sm font-medium rounded-xl hover:bg-[#92400E] transition-colors whitespace-nowrap"
+              className="px-4 py-2.5 bg-[#CE5A11] text-white text-sm font-medium rounded-xl hover:bg-[#B24B0C] transition-colors whitespace-nowrap"
             >
               Ir a {getNombreMesa(primeraMesa, state.mesas)}
             </button>
@@ -222,40 +227,49 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
     : -1;
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] text-[#1C1917] pb-24 lg:pb-12">
-      {/* Encabezado limpio compacto (max 56px en móvil) */}
-      <header className="sticky top-0 z-30 bg-[#FAF9F6]/95 backdrop-blur-md border-b border-[#E4E0D8]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+    <div className="min-h-screen bg-[#FCF8F2] text-[#2A1A15] dark:bg-[#160F0D] dark:text-[#F8F1E6] pb-24 lg:pb-12">
+      {/* Encabezado limpio compacto */}
+      <header className="sticky top-0 z-30 bg-[#FCF8F2]/95 dark:bg-[#160F0D]/95 backdrop-blur-md border-b border-[#E5D8C8] dark:border-[#432D26]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             {origenDemo && onNavigate && (
               <button
                 onClick={() => onNavigate('/caja')}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#57534E] hover:text-[#1C1917] px-2.5 py-1.5 rounded-lg border border-[#E4E0D8] bg-white transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6B453A] hover:text-[#2A1A15] px-2.5 py-1.5 rounded-lg border border-[#E5D8C8] bg-white dark:text-[#D8C3B0] dark:hover:text-[#F8F1E6] dark:border-[#432D26] dark:bg-[#221714] transition-colors whitespace-nowrap shrink-0"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Volver a Caja</span>
               </button>
             )}
-            <span className="font-display text-lg font-bold tracking-tight text-[#1C1917] whitespace-nowrap shrink-0">
-              {state.nombreRestaurante}
+            <span className="whitespace-nowrap shrink-0 inline-flex items-center gap-2.5">
+              <BrandLogo variant="mark" className="w-12 h-12" />
+              <span className="flex flex-col leading-none">
+                <span className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#2A1A15] dark:text-[#F8F1E6]">
+                  {state.nombreRestaurante}
+                </span>
+                <span className="text-[9px] font-semibold tracking-[0.16em] uppercase text-[#6B453A] dark:text-[#D8C3B0] mt-0.5">
+                  RESTAURANT ERP &amp; POS
+                </span>
+              </span>
             </span>
           </div>
 
-          <div className="flex items-center gap-3 text-sm text-[#57534E] whitespace-nowrap shrink-0">
-            <span className="font-semibold text-[#1C1917]">{getNombreMesa(mesa)}</span>
-            <span aria-hidden="true">·</span>
+          <div className="flex items-center gap-2.5 text-sm text-[#6B453A] dark:text-[#D8C3B0] whitespace-nowrap shrink-0">
+            <span className="font-semibold text-[#2A1A15] dark:text-[#E5BE73]">{getNombreMesa(mesa)}</span>
+            <span aria-hidden="true" className="hidden sm:inline">·</span>
             <span className="hidden sm:inline">{mesa.zona}</span>
+            <ThemeToggleButton compact className="min-h-[34px] px-2 py-1.5" />
           </div>
         </div>
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-6">
         {state.jornadaCerrada && !pedidoEnMesa && (
-          <div className="mb-6 bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
-            <AlertCircle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+          <div className="mb-6 bg-[#E5BE73]/25 border border-[#E5BE73] dark:bg-[#E5BE73]/15 dark:border-[#E5BE73]/40 rounded-2xl p-4 flex items-start gap-3">
+            <AlertCircle className="w-5 h-5 text-[#CE5A11] dark:text-[#E5BE73] shrink-0 mt-0.5" />
             <div>
-              <p className="text-sm font-semibold text-amber-900">Servicio cerrado por hoy</p>
-              <p className="text-sm text-amber-800 mt-0.5">
+              <p className="text-sm font-semibold text-[#2A1A15] dark:text-[#E5BE73]">Servicio cerrado por hoy</p>
+              <p className="text-sm text-[#6B453A] dark:text-[#D8C3B0] mt-0.5">
                 La caja realizó el cierre de la jornada. Puedes consultar la carta, pero los pedidos se reabrirán mañana.
               </p>
             </div>
@@ -264,11 +278,11 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
 
         {/* Seguimiento en vivo del pedido actual o recién cerrado */}
         {pedidoEnMesa && (
-          <section className="mb-8 bg-white border border-[#E4E0D8] rounded-2xl p-5 sm:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-[#EFECE6]">
+          <section className="mb-8 bg-white border border-[#E5D8C8] dark:bg-[#221714] dark:border-[#432D26] rounded-2xl p-5 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-[#E5D8C8] dark:border-[#432D26]">
               <div>
-                <div className="flex items-center gap-2 text-xs text-[#78716C] mb-1">
-                  <span className="font-mono-tabular font-semibold text-[#1C1917]">
+                <div className="flex items-center gap-2 text-xs text-[#8E6D61] dark:text-[#A78D80] mb-1">
+                  <span className="font-mono-tabular font-semibold text-[#2A1A15] dark:text-[#E5BE73]">
                     {pedidoEnMesa.codigo}
                   </span>
                   <span aria-hidden="true">·</span>
@@ -276,7 +290,7 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                   <span aria-hidden="true">·</span>
                   <span>{formatHora(pedidoEnMesa.creadoEn)}</span>
                 </div>
-                <h2 className="text-xl sm:text-2xl font-bold text-[#1C1917]">
+                <h2 className="text-xl sm:text-2xl font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
                   {pedidoEnMesa.estado === 'rechazado'
                     ? 'Pedido rechazado por caja'
                     : pedidoEnMesa.estado === 'pagado'
@@ -286,8 +300,8 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
               </div>
 
               <div className="text-right">
-                <span className="block text-xs text-[#78716C]">Total de la orden</span>
-                <span className="font-mono-tabular text-xl font-bold text-[#1C1917] block">
+                <span className="block text-xs text-[#8E6D61] dark:text-[#A78D80]">Total de la orden</span>
+                <span className="font-mono-tabular text-xl font-bold text-[#CE5A11] dark:text-[#E5BE73] block">
                   {formatUsd(
                     getValorUsdSeguro(
                       pedidoEnMesa.totalUsd,
@@ -296,7 +310,7 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                     )
                   )}
                 </span>
-                <span className="font-mono-tabular text-xs font-medium text-[#57534E]">
+                <span className="font-mono-tabular text-xs font-medium text-[#6B453A] dark:text-[#D8C3B0]">
                   {formatBs(pedidoEnMesa.totalBs)}
                 </span>
               </div>
@@ -304,13 +318,13 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
 
             {pedidoEnMesa.estado === 'rechazado' ? (
               <div className="pt-5 space-y-4">
-                <div className="bg-red-50 border border-red-200 rounded-xl p-4 text-sm text-red-900">
+                <div className="bg-[#CE1408]/10 border border-[#CE1408]/35 dark:bg-[#CE1408]/15 rounded-xl p-4 text-sm text-[#CE1408] dark:text-[#FCA5A5]">
                   <p className="font-semibold">Motivo indicado por caja:</p>
                   <p className="mt-1">{pedidoEnMesa.motivoRechazo || 'No especificado'}</p>
                 </div>
                 <button
                   onClick={() => setUltimoPedidoConfirmadoId(null)}
-                  className="px-5 py-3 bg-[#B45309] text-white text-sm font-semibold rounded-xl hover:bg-[#92400E] transition-colors whitespace-nowrap"
+                  className="px-5 py-3 bg-[#CE5A11] text-white text-sm font-semibold rounded-xl hover:bg-[#B24B0C] transition-colors whitespace-nowrap"
                 >
                   Armar un nuevo pedido
                 </button>
@@ -327,33 +341,33 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                         key={paso.key}
                         className={`rounded-xl p-3.5 border transition-colors ${
                           activo
-                            ? 'bg-[#FFFBEB] border-[#D97706]'
+                            ? 'bg-[#E5BE73]/25 border-[#CE5A11] dark:bg-[#CE5A11]/20 dark:border-[#E5BE73]'
                             : completado
-                              ? 'bg-[#F0FDF4] border-[#BBF7D0]'
-                              : 'bg-[#FAF9F6] border-[#E4E0D8]'
+                              ? 'bg-emerald-50 border-emerald-200 dark:bg-emerald-950/40 dark:border-emerald-800/60'
+                              : 'bg-[#FCF8F2] border-[#E5D8C8] dark:bg-[#160F0D] dark:border-[#432D26]'
                         }`}
                       >
                         <div className="flex items-center gap-2 mb-1">
                           {completado ? (
-                            <CheckCircle2 className="w-4 h-4 text-[#15803D] shrink-0" />
+                            <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
                           ) : activo ? (
-                            <Clock className="w-4 h-4 text-[#B45309] shrink-0" />
+                            <Clock className="w-4 h-4 text-[#CE5A11] dark:text-[#E5BE73] shrink-0" />
                           ) : (
-                            <span className="w-4 h-4 rounded-full border border-[#D6D3D1] inline-block shrink-0" />
+                            <span className="w-4 h-4 rounded-full border border-[#E5D8C8] dark:border-[#432D26] inline-block shrink-0" />
                           )}
                           <span
                             className={`text-xs font-semibold ${
                               activo
-                                ? 'text-[#92400E]'
+                                ? 'text-[#CE5A11] dark:text-[#E5BE73]'
                                 : completado
-                                  ? 'text-[#166534]'
-                                  : 'text-[#78716C]'
+                                  ? 'text-emerald-800 dark:text-emerald-300'
+                                  : 'text-[#8E6D61] dark:text-[#A78D80]'
                             }`}
                           >
                             {paso.titulo}
                           </span>
                         </div>
-                        <p className="text-xs text-[#57534E] pl-6">{paso.sub}</p>
+                        <p className="text-xs text-[#6B453A] dark:text-[#D8C3B0] pl-6">{paso.sub}</p>
                       </div>
                     );
                   })}
@@ -362,8 +376,8 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                 {/* Resumen de platos y desglose fiscal */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                   <div className="lg:col-span-6 space-y-2.5">
-                    <h3 className="text-sm font-semibold text-[#1C1917]">Detalle de tu pedido</h3>
-                    <div className="divide-y divide-[#EFECE6] border border-[#E4E0D8] rounded-xl bg-[#FAF9F6]/60">
+                    <h3 className="text-sm font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">Detalle de tu pedido</h3>
+                    <div className="divide-y divide-[#E5D8C8] dark:divide-[#432D26] border border-[#E5D8C8] dark:border-[#432D26] rounded-xl bg-[#FCF8F2]/80 dark:bg-[#160F0D]/70">
                       {pedidoEnMesa.items.map((it, i) => {
                         const area = resolveAreaDespacho(it, state.menu);
                         const unitUsd = getValorUsdSeguro(
@@ -374,24 +388,26 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                         return (
                           <div key={`${it.menuItemId}-${i}`} className="px-4 py-3 flex items-start justify-between gap-3">
                             <div className="min-w-0">
-                              <p className="text-sm font-medium text-[#1C1917]">
-                                <span className="font-mono-tabular font-semibold">{it.cantidad}×</span>{' '}
+                              <p className="text-sm font-medium text-[#2A1A15] dark:text-[#F8F1E6]">
+                                <span className="font-mono-tabular font-semibold text-[#CE5A11] dark:text-[#E5BE73]">
+                                  {it.cantidad}×
+                                </span>{' '}
                                 {it.nombre}
                               </p>
                               <div className="flex flex-wrap items-center gap-2 mt-0.5">
-                                <span className="text-[11px] font-medium text-[#78716C]">
+                                <span className="text-[11px] font-medium text-[#8E6D61] dark:text-[#A78D80]">
                                   {AREA_DESPACHO_LABELS[area]}
                                 </span>
                                 {it.nota && (
-                                  <span className="text-xs text-[#B45309]">· Nota: {it.nota}</span>
+                                  <span className="text-xs text-[#CE5A11] dark:text-[#E5BE73]">· Nota: {it.nota}</span>
                                 )}
                               </div>
                             </div>
                             <div className="text-right shrink-0">
-                              <span className="font-mono-tabular text-sm font-semibold text-[#1C1917] block">
+                              <span className="font-mono-tabular text-sm font-semibold text-[#2A1A15] dark:text-[#F8F1E6] block">
                                 {formatUsd(unitUsd * it.cantidad)}
                               </span>
-                              <span className="font-mono-tabular text-[11px] text-[#78716C]">
+                              <span className="font-mono-tabular text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
                                 {formatBs(it.precioUnitarioBs * it.cantidad)}
                               </span>
                             </div>
@@ -418,24 +434,26 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                         tasaOrden
                       );
                       return (
-                        <div className="px-4 py-3 bg-[#FAF9F6] border border-[#E4E0D8] rounded-xl space-y-1.5 text-xs">
-                          <div className="flex justify-between text-[#57534E]">
+                        <div className="px-4 py-3 bg-[#FCF8F2] border border-[#E5D8C8] dark:bg-[#160F0D] dark:border-[#432D26] rounded-xl space-y-1.5 text-xs">
+                          <div className="flex justify-between text-[#6B453A] dark:text-[#D8C3B0]">
                             <span>Base imponible</span>
                             <span className="font-mono-tabular">
                               {formatUsd(baseUsd)} · {formatBs(pedidoEnMesa.baseImponibleBs)}
                             </span>
                           </div>
-                          <div className="flex justify-between text-[#57534E]">
+                          <div className="flex justify-between text-[#6B453A] dark:text-[#D8C3B0]">
                             <span>IVA (16% incluido)</span>
                             <span className="font-mono-tabular">
                               {formatUsd(ivaUsd)} · {formatBs(pedidoEnMesa.ivaBs)}
                             </span>
                           </div>
-                          <div className="flex justify-between items-baseline text-sm font-bold text-[#1C1917] pt-1.5 border-t border-[#E4E0D8]">
+                          <div className="flex justify-between items-baseline text-sm font-bold text-[#2A1A15] dark:text-[#F8F1E6] pt-1.5 border-t border-[#E5D8C8] dark:border-[#432D26]">
                             <span>Total</span>
                             <div className="text-right">
-                              <span className="font-mono-tabular block">{formatUsd(totalUsd)}</span>
-                              <span className="font-mono-tabular text-xs font-medium text-[#57534E]">
+                              <span className="font-mono-tabular block text-[#CE5A11] dark:text-[#E5BE73]">
+                                {formatUsd(totalUsd)}
+                              </span>
+                              <span className="font-mono-tabular text-xs font-medium text-[#6B453A] dark:text-[#D8C3B0]">
                                 {formatBs(pedidoEnMesa.totalBs)}
                               </span>
                             </div>
@@ -448,12 +466,12 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                   {/* Sección de Pago (habilitada cuando está listo para entregar o pagado) */}
                   <div className="lg:col-span-6 space-y-4">
                     <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-sm font-semibold text-[#1C1917]">Pago de la cuenta</h3>
+                      <h3 className="text-sm font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">Pago de la cuenta</h3>
                       <span
                         className={`text-xs font-semibold ${
                           pedidoEnMesa.estadoPago === 'confirmado'
-                            ? 'text-[#15803D]'
-                            : 'text-[#B45309]'
+                            ? 'text-emerald-700 dark:text-emerald-400'
+                            : 'text-[#CE5A11] dark:text-[#E5BE73]'
                         }`}
                       >
                         {pedidoEnMesa.estadoPago === 'confirmado'
@@ -463,12 +481,12 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                     </div>
 
                     {pedidoEnMesa.estado !== 'listo' && pedidoEnMesa.estado !== 'pagado' ? (
-                      <div className="border border-[#E4E0D8] rounded-xl p-4 bg-[#FAF9F6] text-sm text-[#57534E]">
+                      <div className="border border-[#E5D8C8] dark:border-[#432D26] rounded-xl p-4 bg-[#FCF8F2] dark:bg-[#160F0D] text-sm text-[#6B453A] dark:text-[#D8C3B0]">
                         Podrás elegir tu método de pago (Pago Móvil, Tarjeta, Biopago o Efectivo) apenas cocina marque tu pedido como <strong>Listo para entregar</strong>.
                       </div>
                     ) : pedidoEnMesa.estado === 'pagado' ? (
-                      <div className="border border-[#BBF7D0] bg-[#F0FDF4] rounded-xl p-5 space-y-3">
-                        <div className="flex items-center gap-2 text-[#166534] font-semibold text-sm">
+                      <div className="border border-emerald-200 bg-emerald-50 dark:border-emerald-800/60 dark:bg-emerald-950/40 rounded-xl p-5 space-y-3">
+                        <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300 font-semibold text-sm">
                           <CheckCircle2 className="w-5 h-5" />
                           <span>
                             Pago confirmado vía{' '}
@@ -477,19 +495,19 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                               : 'Caja'}
                           </span>
                         </div>
-                        <p className="text-xs text-[#166534]">
+                        <p className="text-xs text-emerald-800 dark:text-emerald-300">
                           {getNombreMesa(mesa)} ha quedado libre. ¡Gracias por preferir {state.nombreRestaurante}!
                         </p>
                         <button
                           onClick={() => setUltimoPedidoConfirmadoId(null)}
-                          className="px-4 py-2.5 bg-[#15803D] text-white text-xs font-semibold rounded-xl hover:bg-[#166534] transition-colors whitespace-nowrap"
+                          className="px-4 py-2.5 bg-emerald-700 text-white text-xs font-semibold rounded-xl hover:bg-emerald-800 transition-colors whitespace-nowrap"
                         >
                           Hacer un nuevo pedido
                         </button>
                       </div>
                     ) : (
                       <div className="space-y-3">
-                        <p className="text-xs text-[#57534E]">
+                        <p className="text-xs text-[#6B453A] dark:text-[#D8C3B0]">
                           Tu pedido está listo. Selecciona cómo deseas pagar para notificar a caja:
                         </p>
 
@@ -511,8 +529,8 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                                 onClick={() => seleccionarMetodoPago(pedidoEnMesa.id, opt.id as MetodoPago)}
                                 className={`min-h-[52px] px-3 py-2.5 rounded-xl border text-left flex items-center gap-2.5 transition-colors ${
                                   activo
-                                    ? 'bg-[#B45309] text-white border-[#B45309]'
-                                    : 'bg-white text-[#1C1917] border-[#E4E0D8] hover:border-[#B45309]'
+                                    ? 'bg-[#CE5A11] text-white border-[#CE5A11]'
+                                    : 'bg-white text-[#2A1A15] border-[#E5D8C8] hover:border-[#CE5A11] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:border-[#432D26] dark:hover:border-[#E5BE73]'
                                 }`}
                               >
                                 <Icon className="w-4 h-4 shrink-0" />
@@ -523,66 +541,66 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                         </div>
 
                         {pedidoEnMesa.metodoPago === 'pago_movil' && (
-                          <div className="border border-[#E4E0D8] bg-[#FAF9F6] rounded-xl p-4 space-y-2.5 text-sm">
-                            <p className="text-xs font-semibold text-[#1C1917]">
+                          <div className="border border-[#E5D8C8] bg-[#FCF8F2] dark:border-[#432D26] dark:bg-[#160F0D] rounded-xl p-4 space-y-2.5 text-sm">
+                            <p className="text-xs font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">
                               Datos para Pago Móvil — {state.datosPagoMovil.titular}
                             </p>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                              <div className="bg-white border border-[#E4E0D8] rounded-lg px-3 py-2 flex items-center justify-between gap-2">
+                              <div className="bg-white border border-[#E5D8C8] dark:bg-[#221714] dark:border-[#432D26] rounded-lg px-3 py-2 flex items-center justify-between gap-2">
                                 <div>
-                                  <span className="block text-[#78716C]">Banco</span>
-                                  <span className="font-medium text-[#1C1917]">
+                                  <span className="block text-[#8E6D61] dark:text-[#A78D80]">Banco</span>
+                                  <span className="font-medium text-[#2A1A15] dark:text-[#F8F1E6]">
                                     {state.datosPagoMovil.codigoBanco} · {state.datosPagoMovil.banco}
                                   </span>
                                 </div>
                               </div>
-                              <div className="bg-white border border-[#E4E0D8] rounded-lg px-3 py-2 flex items-center justify-between gap-2">
+                              <div className="bg-white border border-[#E5D8C8] dark:bg-[#221714] dark:border-[#432D26] rounded-lg px-3 py-2 flex items-center justify-between gap-2">
                                 <div>
-                                  <span className="block text-[#78716C]">Teléfono</span>
-                                  <span className="font-mono-tabular font-semibold text-[#1C1917]">
+                                  <span className="block text-[#8E6D61] dark:text-[#A78D80]">Teléfono</span>
+                                  <span className="font-mono-tabular font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">
                                     {state.datosPagoMovil.telefono}
                                   </span>
                                 </div>
                                 <button
                                   type="button"
                                   onClick={() => handleCopiar(state.datosPagoMovil.telefono, 'tel')}
-                                  className="p-1.5 text-[#57534E] hover:text-[#1C1917]"
+                                  className="p-1.5 text-[#6B453A] hover:text-[#CE5A11] dark:text-[#D8C3B0] dark:hover:text-[#E5BE73]"
                                   aria-label="Copiar teléfono"
                                 >
                                   {copiadoCampo === 'tel' ? (
-                                    <Check className="w-4 h-4 text-[#15803D]" />
+                                    <Check className="w-4 h-4 text-emerald-600" />
                                   ) : (
                                     <Copy className="w-4 h-4" />
                                   )}
                                 </button>
                               </div>
-                              <div className="bg-white border border-[#E4E0D8] rounded-lg px-3 py-2 flex items-center justify-between gap-2">
+                              <div className="bg-white border border-[#E5D8C8] dark:bg-[#221714] dark:border-[#432D26] rounded-lg px-3 py-2 flex items-center justify-between gap-2">
                                 <div>
-                                  <span className="block text-[#78716C]">Cédula / RIF</span>
-                                  <span className="font-mono-tabular font-semibold text-[#1C1917]">
+                                  <span className="block text-[#8E6D61] dark:text-[#A78D80]">Cédula / RIF</span>
+                                  <span className="font-mono-tabular font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">
                                     {state.datosPagoMovil.rif}
                                   </span>
                                 </div>
                                 <button
                                   type="button"
                                   onClick={() => handleCopiar(state.datosPagoMovil.rif, 'rif')}
-                                  className="p-1.5 text-[#57534E] hover:text-[#1C1917]"
+                                  className="p-1.5 text-[#6B453A] hover:text-[#CE5A11] dark:text-[#D8C3B0] dark:hover:text-[#E5BE73]"
                                   aria-label="Copiar RIF"
                                 >
                                   {copiadoCampo === 'rif' ? (
-                                    <Check className="w-4 h-4 text-[#15803D]" />
+                                    <Check className="w-4 h-4 text-emerald-600" />
                                   ) : (
                                     <Copy className="w-4 h-4" />
                                   )}
                                 </button>
                               </div>
-                              <div className="bg-white border border-[#E4E0D8] rounded-lg px-3 py-2 flex items-center justify-between gap-2">
+                              <div className="bg-white border border-[#E5D8C8] dark:bg-[#221714] dark:border-[#432D26] rounded-lg px-3 py-2 flex items-center justify-between gap-2">
                                 <div>
-                                  <span className="block text-[#78716C]">Monto exacto</span>
-                                  <span className="font-mono-tabular font-bold text-[#B45309] block">
+                                  <span className="block text-[#8E6D61] dark:text-[#A78D80]">Monto exacto</span>
+                                  <span className="font-mono-tabular font-bold text-[#CE5A11] dark:text-[#E5BE73] block">
                                     {formatBs(pedidoEnMesa.totalBs)}
                                   </span>
-                                  <span className="font-mono-tabular text-[11px] text-[#78716C]">
+                                  <span className="font-mono-tabular text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
                                     Ref.{' '}
                                     {formatUsd(
                                       getValorUsdSeguro(
@@ -596,11 +614,11 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                                 <button
                                   type="button"
                                   onClick={() => handleCopiar(pedidoEnMesa.totalBs.toFixed(2), 'monto')}
-                                  className="p-1.5 text-[#57534E] hover:text-[#1C1917]"
+                                  className="p-1.5 text-[#6B453A] hover:text-[#CE5A11] dark:text-[#D8C3B0] dark:hover:text-[#E5BE73]"
                                   aria-label="Copiar monto"
                                 >
                                   {copiadoCampo === 'monto' ? (
-                                    <Check className="w-4 h-4 text-[#15803D]" />
+                                    <Check className="w-4 h-4 text-emerald-600" />
                                   ) : (
                                     <Copy className="w-4 h-4" />
                                   )}
@@ -608,9 +626,9 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                               </div>
                             </div>
                             {pedidoEnMesa.pagoMovilNotificado ? (
-                              <div className="mt-2 bg-[#F0FDF4] border border-[#86EFAC] rounded-xl p-3.5 space-y-1.5 text-xs text-[#166534]">
+                              <div className="mt-2 bg-emerald-50 border border-emerald-200 dark:bg-emerald-950/40 dark:border-emerald-800/60 rounded-xl p-3.5 space-y-1.5 text-xs text-emerald-800 dark:text-emerald-300">
                                 <div className="flex items-center gap-2 font-bold">
-                                  <CheckCircle2 className="w-4 h-4 text-[#15803D] shrink-0" />
+                                  <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
                                   <span>
                                     ¡Pago Móvil notificado a caja!
                                     {pedidoEnMesa.pagoMovilNotificadoEn
@@ -623,16 +641,16 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                                     Referencia informada: #{pedidoEnMesa.pagoMovilReferencia}
                                   </p>
                                 )}
-                                <p className="pl-6 text-[#15803D]">
+                                <p className="pl-6">
                                   Caja ya recibió el aviso y está verificando tu transferencia para confirmar el cobro y liberar la mesa.
                                 </p>
                               </div>
                             ) : (
-                              <div className="pt-2 border-t border-[#E4E0D8] space-y-2.5">
+                              <div className="pt-2 border-t border-[#E5D8C8] dark:border-[#432D26] space-y-2.5">
                                 <div>
                                   <label
                                     htmlFor={`ref-pm-${pedidoEnMesa.id}`}
-                                    className="block text-[11px] font-medium text-[#57534E] mb-1"
+                                    className="block text-[11px] font-medium text-[#6B453A] dark:text-[#D8C3B0] mb-1"
                                   >
                                     Últimos dígitos o Nro. de referencia (opcional)
                                   </label>
@@ -644,7 +662,7 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                                     value={referenciaPagoMovil}
                                     onChange={(e) => setReferenciaPagoMovil(e.target.value)}
                                     placeholder="Ej: 482910"
-                                    className="w-full text-xs font-mono-tabular px-3 py-2.5 rounded-lg border border-[#E4E0D8] bg-white text-[#1C1917] placeholder:text-[#A8A29E] focus:outline-none focus:border-[#B45309]"
+                                    className="w-full text-xs font-mono-tabular px-3 py-2.5 rounded-lg border border-[#E5D8C8] bg-white text-[#2A1A15] placeholder:text-[#8E6D61] focus:outline-none focus:border-[#CE5A11] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:placeholder:text-[#A78D80] dark:focus:border-[#E5BE73]"
                                   />
                                 </div>
                                 <button
@@ -652,7 +670,7 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                                   onClick={() => {
                                     notificarPagoMovil(pedidoEnMesa.id, referenciaPagoMovil);
                                   }}
-                                  className="w-full min-h-[46px] px-4 py-2.5 bg-[#15803D] text-white text-xs font-semibold rounded-xl hover:bg-[#166534] transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
+                                  className="w-full min-h-[46px] px-4 py-2.5 bg-emerald-700 text-white text-xs font-semibold rounded-xl hover:bg-emerald-800 transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
                                 >
                                   <Send className="w-4 h-4 shrink-0" />
                                   <span>Notificar pago móvil realizado</span>
@@ -663,8 +681,8 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                         )}
 
                         {pedidoEnMesa.metodoPago === 'tarjeta' && (
-                          <div className="border border-amber-300 bg-amber-50 rounded-xl p-4 text-xs text-amber-950">
-                            <p className="font-semibold mb-1">
+                          <div className="border border-[#E5BE73] bg-[#E5BE73]/20 dark:border-[#E5BE73]/40 dark:bg-[#E5BE73]/15 rounded-xl p-4 text-xs text-[#2A1A15] dark:text-[#F8F1E6]">
+                            <p className="font-semibold mb-1 dark:text-[#E5BE73]">
                               Punto de venta en camino
                             </p>
                             <p>
@@ -682,8 +700,8 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                         )}
 
                         {pedidoEnMesa.metodoPago === 'biopago' && (
-                          <div className="border border-amber-300 bg-amber-50 rounded-xl p-4 text-xs text-amber-950">
-                            <p className="font-semibold mb-1">
+                          <div className="border border-[#E5BE73] bg-[#E5BE73]/20 dark:border-[#E5BE73]/40 dark:bg-[#E5BE73]/15 rounded-xl p-4 text-xs text-[#2A1A15] dark:text-[#F8F1E6]">
+                            <p className="font-semibold mb-1 dark:text-[#E5BE73]">
                               Pago con Biopago en Caja
                             </p>
                             <p>
@@ -703,8 +721,8 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                         )}
 
                         {pedidoEnMesa.metodoPago === 'efectivo' && (
-                          <div className="border border-amber-300 bg-amber-50 rounded-xl p-4 text-xs text-amber-950">
-                            <p className="font-semibold mb-1">
+                          <div className="border border-[#E5BE73] bg-[#E5BE73]/20 dark:border-[#E5BE73]/40 dark:bg-[#E5BE73]/15 rounded-xl p-4 text-xs text-[#2A1A15] dark:text-[#F8F1E6]">
+                            <p className="font-semibold mb-1 dark:text-[#E5BE73]">
                               Pago en Efectivo notificado
                             </p>
                             <p>
@@ -735,12 +753,12 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
           <div className="lg:col-span-8 space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div>
-                <h1 className="text-2xl sm:text-3xl font-bold text-[#1C1917]">
+                <h1 className="text-2xl sm:text-3xl font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
                   Nuestra Carta Criolla
                 </h1>
-                <p className="text-sm text-[#57534E] mt-1">
+                <p className="text-sm text-[#6B453A] dark:text-[#D8C3B0] mt-1">
                   Precios en dólares (IVA incluido) con equivalente al cambio BCV:{' '}
-                  <strong className="font-mono-tabular text-[#1C1917]">
+                  <strong className="font-mono-tabular text-[#2A1A15] dark:text-[#E5BE73]">
                     {formatTasaBcv(tasaBcv)} / $
                   </strong>
                 </p>
@@ -748,7 +766,7 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
             </div>
 
             {/* Filtros interactivos de categorías */}
-            <div className="flex items-center gap-1.5 p-1 bg-[#EFECE6] rounded-xl overflow-x-auto">
+            <div className="flex items-center gap-1.5 p-1 bg-[#F4EDE3] dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-xl overflow-x-auto">
               {CATEGORIAS_ORDEN.map((cat) => {
                 const activo = categoriaActiva === cat;
                 const label = cat === 'todas' ? 'Toda la carta' : CATEGORIAS_LABELS[cat];
@@ -759,8 +777,8 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                     onClick={() => setCategoriaActiva(cat)}
                     className={`min-h-[40px] px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                       activo
-                        ? 'bg-white text-[#1C1917] shadow-xs'
-                        : 'text-[#57534E] hover:text-[#1C1917]'
+                        ? 'bg-[#CE5A11] text-white shadow-xs'
+                        : 'text-[#6B453A] hover:text-[#2A1A15] dark:text-[#D8C3B0] dark:hover:text-[#F8F1E6]'
                     }`}
                   >
                     {label}
@@ -770,7 +788,7 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
             </div>
 
             {tienePedidoAbierto && (
-              <div className="bg-amber-50/70 border border-amber-200 rounded-xl px-4 py-3 text-xs text-amber-900">
+              <div className="bg-[#E5BE73]/25 border border-[#E5BE73] dark:bg-[#E5BE73]/15 dark:border-[#E5BE73]/40 rounded-xl px-4 py-3 text-xs text-[#2A1A15] dark:text-[#E5BE73]">
                 {getNombreMesa(mesa)} ya tiene un pedido activo ({pedidoEnMesa?.codigo}). Podrás realizar un nuevo pedido cuando este sea cobrado.
               </div>
             )}
@@ -785,7 +803,7 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                 return (
                   <article
                     key={dish.id}
-                    className={`group bg-white border border-[#E4E0D8] rounded-2xl overflow-hidden flex flex-col transition-transform duration-150 ${
+                    className={`group bg-white border border-[#E5D8C8] dark:bg-[#221714] dark:border-[#432D26] rounded-2xl overflow-hidden flex flex-col transition-transform duration-150 ${
                       dish.agotado ? 'opacity-70' : 'hover:-translate-y-0.5'
                     }`}
                   >
@@ -793,7 +811,7 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
 
                     <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
                       <div>
-                        <div className="flex items-center justify-between gap-2 text-xs text-[#78716C] mb-1">
+                        <div className="flex items-center justify-between gap-2 text-xs text-[#8E6D61] dark:text-[#A78D80] mb-1">
                           <span>
                             {CATEGORIAS_LABELS[dish.categoria]} ·{' '}
                             {dish.areaDespacho === 'nevera'
@@ -803,30 +821,30 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                                 : `${AREA_DESPACHO_CORTA.cocina} · ~${dish.tiempoPrepMin} min`}
                           </span>
                           {dish.agotado && (
-                            <span className="font-semibold text-[#DC2626]">Agotado</span>
+                            <span className="font-semibold text-[#CE1408] dark:text-[#FCA5A5]">Agotado</span>
                           )}
                         </div>
-                        <h3 className="text-base font-bold text-[#1C1917] leading-snug">
+                        <h3 className="text-base font-bold text-[#2A1A15] dark:text-[#F8F1E6] leading-snug">
                           {dish.nombre}
                         </h3>
-                        <p className="text-xs sm:text-sm text-[#57534E] mt-1.5 line-clamp-2 leading-relaxed">
+                        <p className="text-xs sm:text-sm text-[#6B453A] dark:text-[#D8C3B0] mt-1.5 line-clamp-2 leading-relaxed">
                           {dish.descripcion}
                         </p>
                       </div>
 
-                      <div className="space-y-3 pt-2 border-t border-[#F3F1EC]">
+                      <div className="space-y-3 pt-2 border-t border-[#E5D8C8]/70 dark:border-[#432D26]/70">
                         <div className="flex items-center justify-between gap-3">
                           <div>
-                            <span className="font-mono-tabular text-lg font-bold text-[#1C1917] block leading-tight">
+                            <span className="font-mono-tabular text-lg font-bold text-[#2A1A15] dark:text-[#E5BE73] block leading-tight">
                               {formatUsd(dish.precioUsd)}
                             </span>
-                            <span className="font-mono-tabular text-xs font-medium text-[#78716C]">
+                            <span className="font-mono-tabular text-xs font-medium text-[#8E6D61] dark:text-[#A78D80]">
                               {formatBs(usdToBs(dish.precioUsd, tasaBcv))}
                             </span>
                           </div>
 
                           {dish.agotado ? (
-                            <span className="text-xs font-semibold text-[#DC2626] px-3 py-2 border border-red-200 bg-red-50 rounded-xl whitespace-nowrap">
+                            <span className="text-xs font-semibold text-[#CE1408] dark:text-[#FCA5A5] px-3 py-2 border border-[#CE1408]/35 bg-[#CE1408]/10 rounded-xl whitespace-nowrap">
                               No disponible
                             </span>
                           ) : cantidad === 0 ? (
@@ -834,17 +852,17 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                               type="button"
                               disabled={bloqueado}
                               onClick={() => ajustarCantidad(dish, 1)}
-                              className="min-h-[44px] px-4 py-2 bg-[#1C1917] text-white text-xs font-semibold rounded-xl hover:bg-[#B45309] disabled:opacity-40 disabled:cursor-not-allowed transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
+                              className="min-h-[44px] px-4 py-2 bg-[#CE5A11] text-white text-xs font-semibold rounded-xl hover:bg-[#B24B0C] disabled:opacity-40 disabled:cursor-not-allowed transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
                             >
                               <Plus className="w-4 h-4" />
                               <span>Agregar</span>
                             </button>
                           ) : (
-                            <div className="inline-flex items-center gap-1 border border-[#E4E0D8] rounded-xl p-1 bg-[#FAF9F6]">
+                            <div className="inline-flex items-center gap-1 border border-[#E5D8C8] dark:border-[#432D26] rounded-xl p-1 bg-[#FCF8F2] dark:bg-[#160F0D]">
                               <button
                                 type="button"
                                 onClick={() => ajustarCantidad(dish, -1)}
-                                className="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-white text-[#1C1917] transition-colors"
+                                className="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-white dark:hover:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] transition-colors"
                                 aria-label={`Quitar uno de ${dish.nombre}`}
                               >
                                 <Minus className="w-4 h-4" />
@@ -855,7 +873,7 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                               <button
                                 type="button"
                                 onClick={() => ajustarCantidad(dish, 1)}
-                                className="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-white text-[#1C1917] transition-colors"
+                                className="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-white dark:hover:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] transition-colors"
                                 aria-label={`Agregar uno más de ${dish.nombre}`}
                               >
                                 <Plus className="w-4 h-4" />
@@ -871,7 +889,7 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                             onChange={(e) => actualizarNota(dish.id, e.target.value)}
                             placeholder="Nota para cocina (ej: sin cebolla, término medio)"
                             maxLength={90}
-                            className="w-full text-xs px-3 py-2 rounded-lg border border-[#E4E0D8] bg-[#FAF9F6] text-[#1C1917] placeholder:text-[#A8A29E] focus:outline-none focus:border-[#B45309]"
+                            className="w-full text-xs px-3 py-2 rounded-lg border border-[#E5D8C8] bg-[#FCF8F2] text-[#2A1A15] placeholder:text-[#8E6D61] focus:outline-none focus:border-[#CE5A11] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:placeholder:text-[#A78D80] dark:focus:border-[#E5BE73]"
                           />
                         )}
                       </div>
@@ -884,26 +902,28 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
 
           {/* Panel lateral fijo del pedido en Escritorio */}
           <aside className="hidden lg:block lg:col-span-4 lg:sticky lg:top-20">
-            <div className="bg-white border border-[#E4E0D8] rounded-2xl p-5 space-y-5">
-              <div className="flex items-center justify-between pb-3 border-b border-[#EFECE6]">
+            <div className="bg-white border border-[#E5D8C8] dark:bg-[#221714] dark:border-[#432D26] rounded-2xl p-5 space-y-5">
+              <div className="flex items-center justify-between pb-3 border-b border-[#E5D8C8] dark:border-[#432D26]">
                 <div>
-                  <h2 className="text-lg font-bold text-[#1C1917]">Tu Pedido · {getNombreMesa(mesa)}</h2>
-                  <p className="text-xs text-[#78716C]">
+                  <h2 className="text-lg font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+                    Tu Pedido · {getNombreMesa(mesa)}
+                  </h2>
+                  <p className="text-xs text-[#8E6D61] dark:text-[#A78D80]">
                     {totalItemsCarrito === 0
                       ? 'Sin platos seleccionados'
                       : `${totalItemsCarrito} ${totalItemsCarrito === 1 ? 'plato' : 'platos'} en la orden`}
                   </p>
                 </div>
-                <ShoppingBag className="w-5 h-5 text-[#78716C]" />
+                <ShoppingBag className="w-5 h-5 text-[#CE5A11] dark:text-[#E5BE73]" />
               </div>
 
               {itemsCarrito.length === 0 ? (
-                <div className="py-8 text-center text-sm text-[#78716C]">
+                <div className="py-8 text-center text-sm text-[#8E6D61] dark:text-[#A78D80]">
                   Agrega platos de la carta para armar tu pedido y ver el desglose aquí.
                 </div>
               ) : (
                 <>
-                  <div className="space-y-3 max-h-[340px] overflow-y-auto pr-1 divide-y divide-[#F3F1EC]">
+                  <div className="space-y-3 max-h-[340px] overflow-y-auto pr-1 divide-y divide-[#E5D8C8]/70 dark:divide-[#432D26]/70">
                     {itemsCarrito.map((item) => {
                       const unitUsd = item.precioUnitarioUsd ?? 0;
                       const unitBs = usdToBs(unitUsd, tasaBcv);
@@ -911,19 +931,19 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                         <div key={item.menuItemId} className="pt-3 first:pt-0 space-y-1.5">
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
-                              <p className="text-sm font-semibold text-[#1C1917] leading-snug">
+                              <p className="text-sm font-semibold text-[#2A1A15] dark:text-[#F8F1E6] leading-snug">
                                 {item.nombre}
                               </p>
-                              <p className="text-xs font-mono-tabular text-[#78716C]">
+                              <p className="text-xs font-mono-tabular text-[#8E6D61] dark:text-[#A78D80]">
                                 {item.cantidad} × {formatUsd(unitUsd)} ({formatBs(unitBs)})
                               </p>
                             </div>
                             <div className="flex items-center gap-2 shrink-0">
                               <div className="text-right">
-                                <span className="font-mono-tabular text-sm font-bold text-[#1C1917] block">
+                                <span className="font-mono-tabular text-sm font-bold text-[#2A1A15] dark:text-[#E5BE73] block">
                                   {formatUsd(unitUsd * item.cantidad)}
                                 </span>
-                                <span className="font-mono-tabular text-[11px] text-[#78716C]">
+                                <span className="font-mono-tabular text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
                                   {formatBs(unitBs * item.cantidad)}
                                 </span>
                               </div>
@@ -933,7 +953,7 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                                   const dish = state.menu.find((m) => m.id === item.menuItemId);
                                   if (dish) ajustarCantidad(dish, -item.cantidad);
                                 }}
-                                className="p-1 text-[#A8A29E] hover:text-[#DC2626]"
+                                className="p-1 text-[#8E6D61] hover:text-[#CE1408] dark:text-[#A78D80] dark:hover:text-[#FCA5A5]"
                                 aria-label={`Eliminar ${item.nombre}`}
                               >
                                 <Trash2 className="w-4 h-4" />
@@ -941,31 +961,33 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                             </div>
                           </div>
                           {item.nota && (
-                            <p className="text-xs text-[#B45309]">Nota: {item.nota}</p>
+                            <p className="text-xs text-[#CE5A11] dark:text-[#E5BE73]">Nota: {item.nota}</p>
                           )}
                         </div>
                       );
                     })}
                   </div>
 
-                  <div className="pt-3 border-t border-[#E4E0D8] space-y-1.5 text-xs">
-                    <div className="flex justify-between text-[#57534E]">
+                  <div className="pt-3 border-t border-[#E5D8C8] dark:border-[#432D26] space-y-1.5 text-xs">
+                    <div className="flex justify-between text-[#6B453A] dark:text-[#D8C3B0]">
                       <span>Base imponible</span>
                       <span className="font-mono-tabular">
                         {formatUsd(desgloseCarrito.baseImponibleUsd)} · {formatBs(desgloseCarrito.baseImponibleBs)}
                       </span>
                     </div>
-                    <div className="flex justify-between text-[#57534E]">
+                    <div className="flex justify-between text-[#6B453A] dark:text-[#D8C3B0]">
                       <span>IVA (16% incluido)</span>
                       <span className="font-mono-tabular">
                         {formatUsd(desgloseCarrito.ivaUsd)} · {formatBs(desgloseCarrito.ivaBs)}
                       </span>
                     </div>
-                    <div className="flex justify-between items-baseline text-base font-bold text-[#1C1917] pt-2 border-t border-[#EFECE6]">
+                    <div className="flex justify-between items-baseline text-base font-bold text-[#2A1A15] dark:text-[#F8F1E6] pt-2 border-t border-[#E5D8C8] dark:border-[#432D26]">
                       <span>Total a pagar</span>
                       <div className="text-right">
-                        <span className="font-mono-tabular block">{formatUsd(desgloseCarrito.totalUsd)}</span>
-                        <span className="font-mono-tabular text-xs font-medium text-[#57534E]">
+                        <span className="font-mono-tabular block text-[#CE5A11] dark:text-[#E5BE73]">
+                          {formatUsd(desgloseCarrito.totalUsd)}
+                        </span>
+                        <span className="font-mono-tabular text-xs font-medium text-[#6B453A] dark:text-[#D8C3B0]">
                           {formatBs(desgloseCarrito.totalBs)}
                         </span>
                       </div>
@@ -973,7 +995,7 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                   </div>
 
                   {errorMsg && (
-                    <div className="bg-red-50 border border-red-200 text-red-800 text-xs rounded-xl px-3 py-2.5">
+                    <div className="bg-[#CE1408]/10 border border-[#CE1408]/35 text-[#CE1408] dark:text-[#FCA5A5] text-xs rounded-xl px-3 py-2.5">
                       {errorMsg}
                     </div>
                   )}
@@ -982,7 +1004,7 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                     type="button"
                     disabled={tienePedidoAbierto || state.jornadaCerrada}
                     onClick={handleConfirmarPedido}
-                    className="w-full min-h-[48px] bg-[#B45309] text-white text-sm font-semibold rounded-xl hover:bg-[#92400E] disabled:opacity-40 transition-colors whitespace-nowrap"
+                    className="w-full min-h-[48px] bg-[#CE5A11] text-white text-sm font-semibold rounded-xl hover:bg-[#B24B0C] disabled:opacity-40 transition-colors whitespace-nowrap"
                   >
                     Confirmar pedido
                   </button>
@@ -995,20 +1017,20 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
 
       {/* Barra fija inferior en móvil (respetando <= 15% altura viewport) */}
       {!tienePedidoAbierto && totalItemsCarrito > 0 && (
-        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#E4E0D8] px-4 py-2.5">
+        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#221714]/95 backdrop-blur-md border-t border-[#E5D8C8] dark:border-[#432D26] px-4 py-2.5">
           <div className="max-w-lg mx-auto flex items-center justify-between gap-3">
             <div>
-              <span className="block text-[11px] text-[#78716C]">
+              <span className="block text-[11px] text-[#6B453A] dark:text-[#D8C3B0]">
                 {totalItemsCarrito} {totalItemsCarrito === 1 ? 'plato' : 'platos'} · {formatBs(desgloseCarrito.totalBs)}
               </span>
-              <span className="font-mono-tabular text-base font-bold text-[#1C1917]">
+              <span className="font-mono-tabular text-base font-bold text-[#CE5A11] dark:text-[#E5BE73]">
                 {formatUsd(desgloseCarrito.totalUsd)}
               </span>
             </div>
             <button
               type="button"
               onClick={() => setDrawerMovilAbierto(true)}
-              className="min-h-[44px] px-5 bg-[#B45309] text-white text-sm font-semibold rounded-xl hover:bg-[#92400E] transition-colors whitespace-nowrap"
+              className="min-h-[44px] px-5 bg-[#CE5A11] text-white text-sm font-semibold rounded-xl hover:bg-[#B24B0C] transition-colors whitespace-nowrap"
             >
               Ver y confirmar
             </button>
@@ -1018,17 +1040,17 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
 
       {/* Drawer móvil del carrito y desglose */}
       {drawerMovilAbierto && (
-        <div className="lg:hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end">
-          <div className="w-full bg-white rounded-t-3xl max-h-[85vh] flex flex-col">
-            <div className="px-5 pt-3 pb-4 border-b border-[#EFECE6] flex items-center justify-between">
+        <div className="lg:hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end">
+          <div className="w-full bg-white dark:bg-[#221714] rounded-t-3xl border-t border-[#E5D8C8] dark:border-[#432D26] max-h-[85vh] flex flex-col">
+            <div className="px-5 pt-3 pb-4 border-b border-[#E5D8C8] dark:border-[#432D26] flex items-center justify-between">
               <div>
-                <h2 className="text-lg font-bold text-[#1C1917]">Resumen · {getNombreMesa(mesa)}</h2>
-                <p className="text-xs text-[#78716C]">Revisa tus notas y el desglose antes de enviar</p>
+                <h2 className="text-lg font-bold text-[#2A1A15] dark:text-[#F8F1E6]">Resumen · {getNombreMesa(mesa)}</h2>
+                <p className="text-xs text-[#8E6D61] dark:text-[#A78D80]">Revisa tus notas y el desglose antes de enviar</p>
               </div>
               <button
                 type="button"
                 onClick={() => setDrawerMovilAbierto(false)}
-                className="w-10 h-10 flex items-center justify-center rounded-xl text-[#57534E] hover:bg-[#FAF9F6]"
+                className="w-10 h-10 flex items-center justify-center rounded-xl text-[#6B453A] hover:bg-[#F4EDE3] dark:text-[#D8C3B0] dark:hover:bg-[#2E1F1B]"
                 aria-label="Cerrar resumen"
               >
                 <X className="w-5 h-5" />
@@ -1041,30 +1063,30 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                 const unitUsd = item.precioUnitarioUsd ?? 0;
                 const unitBs = usdToBs(unitUsd, tasaBcv);
                 return (
-                  <div key={item.menuItemId} className="pb-3 border-b border-[#F3F1EC] space-y-2">
+                  <div key={item.menuItemId} className="pb-3 border-b border-[#E5D8C8] dark:border-[#432D26] space-y-2">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-[#1C1917]">{item.nombre}</p>
-                        <p className="text-xs font-mono-tabular text-[#78716C]">
+                        <p className="text-sm font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">{item.nombre}</p>
+                        <p className="text-xs font-mono-tabular text-[#8E6D61] dark:text-[#A78D80]">
                           {formatUsd(unitUsd)} ({formatBs(unitBs)}) c/u
                         </p>
                       </div>
                       <div className="text-right shrink-0">
-                        <span className="font-mono-tabular text-sm font-bold text-[#1C1917] block">
+                        <span className="font-mono-tabular text-sm font-bold text-[#CE5A11] dark:text-[#E5BE73] block">
                           {formatUsd(unitUsd * item.cantidad)}
                         </span>
-                        <span className="font-mono-tabular text-[11px] text-[#78716C]">
+                        <span className="font-mono-tabular text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
                           {formatBs(unitBs * item.cantidad)}
                         </span>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-3">
-                      <div className="inline-flex items-center gap-1 border border-[#E4E0D8] rounded-lg p-0.5 bg-[#FAF9F6]">
+                      <div className="inline-flex items-center gap-1 border border-[#E5D8C8] dark:border-[#432D26] rounded-lg p-0.5 bg-[#FCF8F2] dark:bg-[#160F0D]">
                         <button
                           type="button"
                           onClick={() => dish && ajustarCantidad(dish, -1)}
-                          className="w-8 h-8 flex items-center justify-center"
+                          className="w-8 h-8 flex items-center justify-center text-[#2A1A15] dark:text-[#F8F1E6]"
                           aria-label="Disminuir"
                         >
                           <Minus className="w-3.5 h-3.5" />
@@ -1075,7 +1097,7 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                         <button
                           type="button"
                           onClick={() => dish && ajustarCantidad(dish, 1)}
-                          className="w-8 h-8 flex items-center justify-center"
+                          className="w-8 h-8 flex items-center justify-center text-[#2A1A15] dark:text-[#F8F1E6]"
                           aria-label="Aumentar"
                         >
                           <Plus className="w-3.5 h-3.5" />
@@ -1086,31 +1108,33 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
                         value={item.nota}
                         onChange={(e) => actualizarNota(item.menuItemId, e.target.value)}
                         placeholder="Nota para cocina..."
-                        className="flex-1 text-xs px-2.5 py-2 rounded-lg border border-[#E4E0D8] bg-[#FAF9F6]"
+                        className="flex-1 text-xs px-2.5 py-2 rounded-lg border border-[#E5D8C8] bg-[#FCF8F2] text-[#2A1A15] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6]"
                       />
                     </div>
                   </div>
                 );
               })}
 
-              <div className="bg-[#FAF9F6] border border-[#E4E0D8] rounded-xl p-4 space-y-1.5 text-xs">
-                <div className="flex justify-between text-[#57534E]">
+              <div className="bg-[#FCF8F2] border border-[#E5D8C8] dark:bg-[#160F0D] dark:border-[#432D26] rounded-xl p-4 space-y-1.5 text-xs">
+                <div className="flex justify-between text-[#6B453A] dark:text-[#D8C3B0]">
                   <span>Base imponible</span>
                   <span className="font-mono-tabular">
                     {formatUsd(desgloseCarrito.baseImponibleUsd)} · {formatBs(desgloseCarrito.baseImponibleBs)}
                   </span>
                 </div>
-                <div className="flex justify-between text-[#57534E]">
+                <div className="flex justify-between text-[#6B453A] dark:text-[#D8C3B0]">
                   <span>IVA (16% incluido)</span>
                   <span className="font-mono-tabular">
                     {formatUsd(desgloseCarrito.ivaUsd)} · {formatBs(desgloseCarrito.ivaBs)}
                   </span>
                 </div>
-                <div className="flex justify-between items-baseline text-base font-bold text-[#1C1917] pt-2 border-t border-[#E4E0D8]">
+                <div className="flex justify-between items-baseline text-base font-bold text-[#2A1A15] dark:text-[#F8F1E6] pt-2 border-t border-[#E5D8C8] dark:border-[#432D26]">
                   <span>Total a pagar</span>
                   <div className="text-right">
-                    <span className="font-mono-tabular block">{formatUsd(desgloseCarrito.totalUsd)}</span>
-                    <span className="font-mono-tabular text-xs font-medium text-[#57534E]">
+                    <span className="font-mono-tabular block text-[#CE5A11] dark:text-[#E5BE73]">
+                      {formatUsd(desgloseCarrito.totalUsd)}
+                    </span>
+                    <span className="font-mono-tabular text-xs font-medium text-[#6B453A] dark:text-[#D8C3B0]">
                       {formatBs(desgloseCarrito.totalBs)}
                     </span>
                   </div>
@@ -1118,18 +1142,18 @@ export function ClienteView({ mesaNumero, onNavigate, origenDemo }: ClienteViewP
               </div>
 
               {errorMsg && (
-                <div className="bg-red-50 border border-red-200 text-red-800 text-xs rounded-xl px-3 py-2.5">
+                <div className="bg-[#CE1408]/10 border border-[#CE1408]/35 text-[#CE1408] dark:text-[#FCA5A5] text-xs rounded-xl px-3 py-2.5">
                   {errorMsg}
                 </div>
               )}
             </div>
 
-            <div className="p-4 border-t border-[#EFECE6]">
+            <div className="p-4 border-t border-[#E5D8C8] dark:border-[#432D26]">
               <button
                 type="button"
                 disabled={tienePedidoAbierto || state.jornadaCerrada || itemsCarrito.length === 0}
                 onClick={handleConfirmarPedido}
-                className="w-full min-h-[48px] bg-[#B45309] text-white text-sm font-semibold rounded-xl hover:bg-[#92400E] transition-colors whitespace-nowrap"
+                className="w-full min-h-[48px] bg-[#CE5A11] text-white text-sm font-semibold rounded-xl hover:bg-[#B24B0C] transition-colors whitespace-nowrap"
               >
                 Confirmar pedido · {formatUsd(desgloseCarrito.totalUsd)} ({formatBs(desgloseCarrito.totalBs)})
               </button>

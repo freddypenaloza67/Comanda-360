@@ -1,5 +1,6 @@
 import express from 'express';
 import fs from 'fs';
+import http from 'http';
 import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -58,6 +59,7 @@ import {
   needsInitialAdminSetup,
   recordPinAttempt,
   verifyPinHash,
+  verifyPinForUser,
   verifySessionFromHeader,
 } from './server/auth.ts';
 
@@ -237,49 +239,103 @@ async function startServer() {
 
   app.get('/api/network-info', (_req, res) => {
     const interfaces = os.networkInterfaces();
-    const candidates: { address: string; iface: string; score: number }[] = [];
+    const isWsl =
+      Boolean(process.env.WSL_DISTRO_NAME) ||
+      os.release().toLowerCase().includes('microsoft');
+
+    const candidates: {
+      address: string;
+      iface: string;
+      isVirtual: boolean;
+      isWifi: boolean;
+      score: number;
+    }[] = [];
 
     for (const [ifaceName, addrs] of Object.entries(interfaces)) {
       if (!addrs) continue;
       const lowerName = ifaceName.toLowerCase();
       const isVirtualAdapter =
+        isWsl ||
         lowerName.includes('virtual') ||
         lowerName.includes('vmware') ||
         lowerName.includes('vbox') ||
         lowerName.includes('hyper-v') ||
         lowerName.includes('vethernet') ||
+        lowerName.includes('default switch') ||
         lowerName.includes('docker') ||
         lowerName.includes('wsl') ||
-        lowerName.includes('loopback');
+        lowerName.includes('loopback') ||
+        lowerName.includes('tailscale') ||
+        lowerName.includes('zerotier') ||
+        lowerName.includes('hamachi') ||
+        lowerName.includes('wireguard') ||
+        lowerName.includes('vpn') ||
+        lowerName.includes('tap') ||
+        lowerName.includes('tun') ||
+        lowerName.includes('bluetooth') ||
+        lowerName.includes('npcap') ||
+        lowerName.includes('bridge') ||
+        lowerName.startsWith('br-');
+
+      const isWifi =
+        !isVirtualAdapter &&
+        (lowerName.includes('wi-fi') ||
+          lowerName.includes('wifi') ||
+          lowerName.includes('wlan') ||
+          lowerName.includes('inalámbrica') ||
+          lowerName.includes('inalambrica'));
 
       for (const info of addrs) {
         if (info.family !== 'IPv4' || info.internal) continue;
         if (info.address.startsWith('169.254.')) continue;
 
+        const isRfc1918VirtualSubnet = /^172\.(1[6-9]|2[0-9]|3[01])\.\d+\.1$/.test(info.address);
+        const isVirtual = isVirtualAdapter || isRfc1918VirtualSubnet;
+
         let score = 0;
-        if (!isVirtualAdapter) score += 50;
-        if (lowerName.includes('wi-fi') || lowerName.includes('wifi') || lowerName.includes('wlan')) {
-          score += 30;
-        } else if (lowerName.includes('ethernet') || lowerName.includes('eth') || lowerName.includes('en')) {
+        if (!isVirtual) score += 100;
+        if (isWifi) {
+          score += 40;
+        } else if (
+          !isVirtual &&
+          (lowerName.includes('ethernet') || lowerName.includes('eth') || lowerName.includes('en'))
+        ) {
           score += 20;
         }
-        if (info.address.startsWith('192.168.')) score += 15;
-        else if (info.address.startsWith('10.')) score += 10;
+        if (info.address.startsWith('192.168.')) score += 25;
+        else if (info.address.startsWith('10.')) score += 15;
 
-        candidates.push({ address: info.address, iface: ifaceName, score });
+        candidates.push({ address: info.address, iface: ifaceName, isVirtual, isWifi, score });
       }
     }
 
     candidates.sort((a, b) => b.score - a.score);
-    const localIps = Array.from(new Set(candidates.map((c) => c.address)));
+
+    const physicalCandidates = candidates.filter((c) => !c.isVirtual);
+    const localIps = Array.from(new Set(physicalCandidates.map((c) => c.address)));
+    const allIps = Array.from(new Set(candidates.map((c) => c.address)));
     const primaryIp = localIps[0] ?? null;
+
+    const hostname = os.hostname();
+    const mdnsHost = hostname ? `${hostname.replace(/\.local$/i, '')}.local` : null;
 
     res.setHeader('Cache-Control', 'no-store');
     res.json({
       ok: true,
       port: PORT,
+      isWsl,
+      hostname,
+      mdnsHost,
       localIps,
+      allIps,
+      candidates: candidates.map(({ address, iface, isVirtual, isWifi }) => ({
+        address,
+        iface,
+        isVirtual,
+        isWifi,
+      })),
       suggestedOrigin: primaryIp ? `http://${primaryIp}:${PORT}` : null,
+      mdnsOrigin: !isWsl && mdnsHost ? `http://${mdnsHost}:${PORT}` : null,
     });
   });
 
@@ -1122,6 +1178,29 @@ async function startServer() {
       return;
     }
 
+    if (action.type === 'REINICIAR_CERO') {
+      const ipKey = req.ip || 'local';
+      const limit = checkPinRateLimit(ipKey);
+      if (!limit.allowed) {
+        res.status(429).json({
+          ok: false,
+          error: `Demasiados intentos fallidos. Espera ${limit.retryAfterSec} segundos.`,
+        });
+        return;
+      }
+
+      const adminPin = typeof req.body?.adminPin === 'string' ? req.body.adminPin.trim() : '';
+      if (!actor || !verifyPinForUser(actor, adminPin)) {
+        recordPinAttempt(ipKey, false);
+        res.status(403).json({
+          ok: false,
+          error: 'PIN de Administrador incorrecto. No se reinició el sistema.',
+        });
+        return;
+      }
+      recordPinAttempt(ipKey, true);
+    }
+
     const normalizedAction: RestaurantAction =
       action.type === 'ACTUALIZAR_TASA_BCV' && action.origen === 'manual'
         ? { ...action, fechaISO: getCaracasHoyISO() }
@@ -1182,11 +1261,17 @@ async function startServer() {
     });
   });
 
+  const server = http.createServer(app);
+
   const isProd = process.env.NODE_ENV === 'production';
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        allowedHosts: true,
+        hmr: process.env.DISABLE_HMR === 'true' ? false : { server },
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -1198,7 +1283,7 @@ async function startServer() {
     });
   }
 
-  const server = app.listen(PORT, '0.0.0.0', () => {
+  server.listen(PORT, '0.0.0.0', () => {
     const mode = getDbJournalMode();
     console.log(
       `Comanda 360 server listening on http://0.0.0.0:${PORT} (SQLite: ${getDbFilePath()}, mode: ${mode})`
