@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowDownUp,
+  CalendarRange,
   CheckCircle2,
   Clock,
   Eye,
@@ -15,6 +16,22 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
+import {
+  calcularRangoPeriodoB,
+  calcularVariacionPct,
+  ComprasComparativaPanel,
+  formatRangoCorto,
+  getCompraFechaLocalISO,
+  getRangoMesActual,
+  getRangoPeriodoAnterior,
+  getRangoUltimos30Dias,
+  isCompraAnulada,
+  isFechaEnRango,
+  normalizeRango,
+  PresetPeriodoB,
+  ProveedorSelect,
+  RangoFechas,
+} from '../components/ComprasComparativa';
 import { OperationalHeader } from '../components/OperationalHeader';
 import { useAuth } from '../store/authStore';
 import { useRestaurantStore } from '../store/restaurantStore';
@@ -138,6 +155,13 @@ export function AdministracionView({
 
   const [busquedaCompras, setBusquedaCompras] = useState('');
   const [filtroCondicion, setFiltroCondicion] = useState<'todas' | CondicionPagoCompra>('todas');
+  const [filtroProveedorId, setFiltroProveedorId] = useState<string>('todos');
+  const [rangoA, setRangoA] = useState<RangoFechas>(() => getRangoMesActual(getFechaHoyISO(0)));
+  const [compararActivo, setCompararActivo] = useState(false);
+  const [presetPeriodoB, setPresetPeriodoB] = useState<PresetPeriodoB>('anterior');
+  const [rangoBPersonalizado, setRangoBPersonalizado] = useState<RangoFechas>(() =>
+    getRangoPeriodoAnterior(getRangoMesActual(getFechaHoyISO(0)))
+  );
   const [compraDetalleId, setCompraDetalleId] = useState<string | null>(null);
 
   const [filtroCxp, setFiltroCxp] = useState<'abiertas' | 'pagadas' | 'todas'>('abiertas');
@@ -344,21 +368,104 @@ export function AdministracionView({
     });
   }, [erp]);
 
-  const comprasFiltradas = useMemo(() => {
-    const q = busquedaCompras.trim().toLowerCase();
-    return (erp?.compras ?? []).filter((c) => {
+  const rangoANormalizado = useMemo(
+    () => normalizeRango(rangoA.inicio, rangoA.fin),
+    [rangoA]
+  );
+
+  const rangoB = useMemo(() => {
+    if (presetPeriodoB === 'personalizado') {
+      return normalizeRango(rangoBPersonalizado.inicio, rangoBPersonalizado.fin);
+    }
+    return calcularRangoPeriodoB(rangoANormalizado, presetPeriodoB);
+  }, [presetPeriodoB, rangoBPersonalizado, rangoANormalizado]);
+
+  const proveedorSeleccionadoObj = useMemo(
+    () => (erp?.proveedores ?? []).find((p) => p.id === filtroProveedorId),
+    [erp, filtroProveedorId]
+  );
+
+  const comprasBaseFiltradas = useMemo(() => {
+    const all = erp?.compras ?? [];
+    return all.filter((c) => {
+      if (filtroProveedorId !== 'todos' && c.proveedorId !== filtroProveedorId) return false;
       if (filtroCondicion !== 'todas' && c.condicionPago !== filtroCondicion) return false;
-      if (
-        q &&
-        !c.proveedorNombre.toLowerCase().includes(q) &&
-        !c.codigo.toLowerCase().includes(q) &&
-        !c.numeroFactura.toLowerCase().includes(q)
-      ) {
-        return false;
-      }
       return true;
     });
-  }, [erp, busquedaCompras, filtroCondicion]);
+  }, [erp, filtroProveedorId, filtroCondicion]);
+
+  const comprasPeriodoA = useMemo(() => {
+    return comprasBaseFiltradas.filter((c) => {
+      if (!rangoANormalizado.inicio && !rangoANormalizado.fin) return true;
+      return isFechaEnRango(getCompraFechaLocalISO(c), rangoANormalizado);
+    });
+  }, [comprasBaseFiltradas, rangoANormalizado]);
+
+  const comprasPeriodoB = useMemo(() => {
+    if (!compararActivo || (!rangoB.inicio && !rangoB.fin)) return [];
+    return comprasBaseFiltradas.filter((c) =>
+      isFechaEnRango(getCompraFechaLocalISO(c), rangoB)
+    );
+  }, [compararActivo, comprasBaseFiltradas, rangoB]);
+
+  const comprasFiltradas = useMemo(() => {
+    const q = busquedaCompras.trim().toLowerCase();
+    if (!q) return comprasPeriodoA;
+    return comprasPeriodoA.filter(
+      (c) =>
+        c.proveedorNombre.toLowerCase().includes(q) ||
+        c.codigo.toLowerCase().includes(q) ||
+        c.numeroFactura.toLowerCase().includes(q)
+    );
+  }, [comprasPeriodoA, busquedaCompras]);
+
+  const statsComprasA = useMemo(() => {
+    const validas = comprasPeriodoA.filter((c) => !isCompraAnulada(c));
+    const anuladas = comprasPeriodoA.length - validas.length;
+    const totalUsd = validas.reduce((s, c) => s + c.totalUsd, 0);
+    return {
+      totalUsd,
+      cantidadValidas: validas.length,
+      anuladas,
+    };
+  }, [comprasPeriodoA]);
+
+  const statsComprasB = useMemo(() => {
+    const validas = comprasPeriodoB.filter((c) => !isCompraAnulada(c));
+    const anuladas = comprasPeriodoB.length - validas.length;
+    const totalUsd = validas.reduce((s, c) => s + c.totalUsd, 0);
+    return {
+      totalUsd,
+      cantidadValidas: validas.length,
+      anuladas,
+    };
+  }, [comprasPeriodoB]);
+
+  const variacionPeriodoKpi = useMemo(
+    () => calcularVariacionPct(statsComprasA.totalUsd, statsComprasB.totalUsd),
+    [statsComprasA.totalUsd, statsComprasB.totalUsd]
+  );
+
+  const handleToggleComparar = () => {
+    setCompararActivo((prev) => {
+      const next = !prev;
+      if (next && (!rangoA.inicio || !rangoA.fin)) {
+        const mesActual = getRangoMesActual(hoyISO);
+        setRangoA(mesActual);
+        setRangoBPersonalizado(getRangoPeriodoAnterior(mesActual));
+      } else if (next && presetPeriodoB === 'personalizado' && (!rangoBPersonalizado.inicio || !rangoBPersonalizado.fin)) {
+        setRangoBPersonalizado(getRangoPeriodoAnterior(rangoANormalizado));
+      }
+      return next;
+    });
+  };
+
+  const handleSelectPresetB = (preset: PresetPeriodoB) => {
+    setPresetPeriodoB(preset);
+    if (preset !== 'personalizado') {
+      setRangoBPersonalizado(calcularRangoPeriodoB(rangoANormalizado, preset));
+    }
+  };
 
   const cxpFiltradas = useMemo(() => {
     return (erp?.cuentasPorPagar ?? []).filter((c) => {
@@ -774,28 +881,59 @@ export function AdministracionView({
         {section === 'compras' && (
           <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-4 space-y-1">
-              <p className="text-xs font-medium text-[#6B453A] dark:text-[#D8C3B0]">Compras del Mes</p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-medium text-[#6B453A] dark:text-[#D8C3B0]">
+                  {rangoANormalizado.inicio || rangoANormalizado.fin
+                    ? 'Total Periodo A'
+                    : 'Total Filtrado'}
+                </p>
+                {compararActivo && (
+                  <span
+                    className={`text-[10px] font-mono-tabular font-semibold px-1.5 py-0.5 rounded-md ${
+                      variacionPeriodoKpi.tipo === 'na'
+                        ? 'bg-[#F4EDE3] text-[#6B453A] dark:bg-[#2E1F1B] dark:text-[#D8C3B0]'
+                        : variacionPeriodoKpi.tipo === 'nuevo'
+                          ? 'bg-sky-100 text-sky-900 dark:bg-sky-900/40 dark:text-sky-200'
+                          : (variacionPeriodoKpi.pct ?? 0) > 0
+                            ? 'bg-[#CE1408]/10 text-[#CE1408] dark:bg-[#CE1408]/20 dark:text-[#FCA5A5]'
+                            : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400'
+                    }`}
+                  >
+                    {variacionPeriodoKpi.label} vs B
+                  </span>
+                )}
+              </div>
               <p className="font-mono-tabular text-2xl font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
-                {formatUsd(kpis.totalComprasMesUsd)}
+                {formatUsd(statsComprasA.totalUsd)}
               </p>
               <p className="font-mono-tabular text-xs text-[#6B453A] dark:text-[#D8C3B0]">
-                {formatBs(usdToBs(kpis.totalComprasMesUsd, tasaBcv))}
+                {formatBs(usdToBs(statsComprasA.totalUsd, tasaBcv))}
               </p>
               <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80] pt-1">
-                {kpis.cantidadComprasMes} factura{kpis.cantidadComprasMes === 1 ? '' : 's'} en el mes
+                {statsComprasA.cantidadValidas} factura{statsComprasA.cantidadValidas === 1 ? '' : 's'}
+                {filtroProveedorId !== 'todos' && proveedorSeleccionadoObj
+                  ? ` · ${proveedorSeleccionadoObj.nombre}`
+                  : ' · Todos los proveedores'}
+                {statsComprasA.anuladas > 0 ? ` · ${statsComprasA.anuladas} anulada(s) excl.` : ''}
               </p>
             </div>
 
             <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-4 space-y-1">
-              <p className="text-xs font-medium text-[#6B453A] dark:text-[#D8C3B0]">Historial Total</p>
+              <p className="text-xs font-medium text-[#6B453A] dark:text-[#D8C3B0]">
+                {compararActivo ? 'Total Periodo B' : 'Historial Total'}
+              </p>
               <p className="font-mono-tabular text-2xl font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
-                {erp?.compras.length ?? 0}
+                {compararActivo ? formatUsd(statsComprasB.totalUsd) : erp?.compras.length ?? 0}
               </p>
               <p className="text-xs text-[#6B453A] dark:text-[#D8C3B0]">
-                Compras registradas
+                {compararActivo
+                  ? formatBs(usdToBs(statsComprasB.totalUsd, tasaBcv))
+                  : 'Compras registradas'}
               </p>
               <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80] pt-1">
-                {erp?.proveedores.length ?? 0} proveedores activos
+                {compararActivo
+                  ? `${statsComprasB.cantidadValidas} factura${statsComprasB.cantidadValidas === 1 ? '' : 's'} · ${formatRangoCorto(rangoB)}`
+                  : `${erp?.proveedores.length ?? 0} proveedores activos`}
               </p>
             </div>
 
@@ -1249,42 +1387,211 @@ export function AdministracionView({
             {/* ================= SECCIÓN: COMPRAS ================= */}
             {section === 'compras' && (
               <section className="space-y-4">
-                <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[260px]">
-                    <div className="relative flex-1 min-w-[200px] max-w-xs">
+                <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-4 space-y-3.5">
+                  {/* Fila 1: Búsqueda, Proveedor, Condición y Toggle de Comparativa */}
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <div className="relative flex-1 min-w-[190px] max-w-xs">
                       <Search className="w-4 h-4 text-[#8E6D61] dark:text-[#A78D80] absolute left-3 top-1/2 -translate-y-1/2" />
                       <input
                         type="text"
                         value={busquedaCompras}
                         onChange={(e) => setBusquedaCompras(e.target.value)}
-                        placeholder="Buscar proveedor, factura o código..."
-                        className="w-full text-xs pl-9 pr-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
+                        placeholder="Buscar factura, código o proveedor..."
+                        className="w-full min-h-[36px] text-xs pl-9 pr-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
                       />
                     </div>
+
+                    <ProveedorSelect
+                      proveedores={erp?.proveedores ?? []}
+                      value={filtroProveedorId}
+                      onChange={setFiltroProveedorId}
+                    />
+
                     <select
                       value={filtroCondicion}
                       onChange={(e) =>
                         setFiltroCondicion(e.target.value as 'todas' | CondicionPagoCompra)
                       }
-                      className="text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                      className="min-h-[36px] text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
                     >
                       <option value="todas">Todas las condiciones</option>
                       <option value="contado">Contado</option>
                       <option value="credito">Crédito (genera CXP)</option>
                     </select>
+
+                    <button
+                      type="button"
+                      onClick={handleToggleComparar}
+                      role="switch"
+                      aria-checked={compararActivo}
+                      className={`ml-auto min-h-[36px] px-3.5 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap transition-colors cursor-pointer ${
+                        compararActivo
+                          ? 'bg-[#CE5A11] text-white border-[#CE5A11] hover:bg-[#B24B0C]'
+                          : 'bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] border-[#E5D8C8] dark:border-[#432D26] hover:border-[#CE5A11] dark:hover:border-[#E5BE73]'
+                      }`}
+                    >
+                      <CalendarRange className="w-3.5 h-3.5" />
+                      <span>Comparar periodos</span>
+                      <span
+                        className={`w-2 h-2 rounded-full ${
+                          compararActivo ? 'bg-white' : 'bg-[#8E6D61]/40 dark:bg-[#A78D80]/40'
+                        }`}
+                        aria-hidden="true"
+                      />
+                    </button>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={abrirNuevaCompra}
-                    className="min-h-[40px] px-4 py-2 bg-[#CE5A11] text-white text-xs font-semibold rounded-xl hover:bg-[#B24B0C] transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>Nueva Compra</span>
-                  </button>
+                  {/* Fila 2: Rango de fechas del Periodo A (zona horaria local) */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#E5D8C8]/70 dark:border-[#432D26]/70">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-[#CE5A11] dark:text-[#E5BE73]">
+                        <span className="w-2 h-2 rounded-xs bg-[#CE5A11]" />
+                        Periodo A
+                      </span>
+                      <input
+                        type="date"
+                        value={rangoA.inicio}
+                        onChange={(e) => setRangoA((prev) => ({ ...prev, inicio: e.target.value }))}
+                        aria-label="Fecha de inicio Periodo A"
+                        className="min-h-[34px] text-xs font-mono-tabular px-2.5 py-1.5 rounded-lg border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
+                      />
+                      <span className="text-xs text-[#8E6D61] dark:text-[#A78D80]">a</span>
+                      <input
+                        type="date"
+                        value={rangoA.fin}
+                        onChange={(e) => setRangoA((prev) => ({ ...prev, fin: e.target.value }))}
+                        aria-label="Fecha de fin Periodo A"
+                        className="min-h-[34px] text-xs font-mono-tabular px-2.5 py-1.5 rounded-lg border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
+                      />
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setRangoA(getRangoMesActual(hoyISO))}
+                        className="px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#6B453A] dark:text-[#D8C3B0] hover:border-[#CE5A11] hover:text-[#2A1A15] dark:hover:text-[#F8F1E6] cursor-pointer"
+                      >
+                        Mes actual
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setRangoA(getRangoUltimos30Dias(hoyISO))}
+                        className="px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#6B453A] dark:text-[#D8C3B0] hover:border-[#CE5A11] hover:text-[#2A1A15] dark:hover:text-[#F8F1E6] cursor-pointer"
+                      >
+                        Últimos 30 días
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRangoA({ inicio: '', fin: '' });
+                          setCompararActivo(false);
+                        }}
+                        className="px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#6B453A] dark:text-[#D8C3B0] hover:border-[#CE5A11] hover:text-[#2A1A15] dark:hover:text-[#F8F1E6] cursor-pointer"
+                      >
+                        Todo
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Fila 3 (opcional): Controles de Periodo B cuando la comparativa está activa */}
+                  {compararActivo && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-dashed border-[#E5D8C8] dark:border-[#432D26]">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-[#6B453A] dark:text-[#E5BE73]">
+                          <span className="w-2 h-2 rounded-xs bg-[#6B453A] dark:bg-[#E5BE73]" />
+                          Periodo B
+                        </span>
+                        <input
+                          type="date"
+                          value={rangoB.inicio}
+                          onChange={(e) => {
+                            setPresetPeriodoB('personalizado');
+                            setRangoBPersonalizado({
+                              inicio: e.target.value,
+                              fin: rangoB.fin,
+                            });
+                          }}
+                          aria-label="Fecha de inicio Periodo B"
+                          className="min-h-[34px] text-xs font-mono-tabular px-2.5 py-1.5 rounded-lg border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
+                        />
+                        <span className="text-xs text-[#8E6D61] dark:text-[#A78D80]">a</span>
+                        <input
+                          type="date"
+                          value={rangoB.fin}
+                          onChange={(e) => {
+                            setPresetPeriodoB('personalizado');
+                            setRangoBPersonalizado({
+                              inicio: rangoB.inicio,
+                              fin: e.target.value,
+                            });
+                          }}
+                          aria-label="Fecha de fin Periodo B"
+                          className="min-h-[34px] text-xs font-mono-tabular px-2.5 py-1.5 rounded-lg border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
+                        />
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {(
+                          [
+                            { id: 'anterior', label: 'Periodo anterior' },
+                            { id: 'mes_anterior', label: 'Mes anterior' },
+                            { id: 'anio_anterior', label: 'Mismo periodo año pasado' },
+                            { id: 'personalizado', label: 'Personalizado' },
+                          ] as const
+                        ).map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => handleSelectPresetB(opt.id)}
+                            className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
+                              presetPeriodoB === opt.id
+                                ? 'bg-[#6B453A] text-white border-[#6B453A] dark:bg-[#E5BE73] dark:text-[#2A1A15] dark:border-[#E5BE73]'
+                                : 'bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#6B453A] dark:text-[#D8C3B0] border-[#E5D8C8] dark:border-[#432D26] hover:border-[#CE5A11]'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
+                {/* Panel comparativo separado (NO mezcla registros de Periodo B en la lista de facturas) */}
+                {compararActivo && (
+                  <ComprasComparativaPanel
+                    comprasPeriodoA={comprasPeriodoA}
+                    comprasPeriodoB={comprasPeriodoB}
+                    rangoA={rangoANormalizado}
+                    rangoB={rangoB}
+                    proveedorSeleccionado={filtroProveedorId}
+                    proveedorNombreLabel={proveedorSeleccionadoObj?.nombre ?? 'Proveedor'}
+                    tasaBcv={tasaBcv}
+                  />
+                )}
+
+                {/* Listado exclusivo de facturas del Periodo A */}
                 <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl overflow-hidden">
+                  <div className="px-4 py-3 border-b border-[#E5D8C8] dark:border-[#432D26] flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 className="text-sm font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+                        Facturas del Periodo A
+                      </h2>
+                      <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
+                        {formatRangoCorto(rangoANormalizado)}
+                        {filtroProveedorId !== 'todos' && proveedorSeleccionadoObj
+                          ? ` · ${proveedorSeleccionadoObj.nombre}`
+                          : ''}
+                        {statsComprasA.anuladas > 0
+                          ? ` · ${statsComprasA.anuladas} anulada(s) excluida(s) de los totales`
+                          : ''}
+                      </p>
+                    </div>
+                    <span className="font-mono-tabular text-xs font-semibold text-[#6B453A] dark:text-[#D8C3B0]">
+                      {comprasFiltradas.length} registro{comprasFiltradas.length === 1 ? '' : 's'}
+                    </span>
+                  </div>
+
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                       <thead>
@@ -1302,7 +1609,7 @@ export function AdministracionView({
                         {comprasFiltradas.length === 0 ? (
                           <tr>
                             <td colSpan={7} className="py-10 text-center text-[#8E6D61] dark:text-[#A78D80] space-y-2">
-                              <p>No hay compras registradas con este filtro.</p>
+                              <p>No hay compras registradas en este periodo con el filtro actual.</p>
                               <button
                                 type="button"
                                 onClick={abrirNuevaCompra}
@@ -1315,13 +1622,26 @@ export function AdministracionView({
                         ) : (
                           comprasFiltradas.map((c) => {
                             const abierto = compraDetalleId === c.id;
+                            const anulada = isCompraAnulada(c);
+                            const fechaLocal = getCompraFechaLocalISO(c);
                             return (
                               <Fragment key={c.id}>
-                                <tr className="hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B]/60">
+                                <tr
+                                  className={`hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B]/60 ${
+                                    anulada ? 'opacity-60' : ''
+                                  }`}
+                                >
                                   <td className="py-3 px-4 font-mono-tabular whitespace-nowrap">
-                                    <span className="font-bold text-[#2A1A15] dark:text-[#F8F1E6]">{c.codigo}</span>
+                                    <span className="font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+                                      {c.codigo}
+                                    </span>
+                                    {anulada && (
+                                      <span className="ml-2 inline-block text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#CE1408]/10 text-[#CE1408] dark:bg-[#CE1408]/25 dark:text-[#FCA5A5]">
+                                        Anulada
+                                      </span>
+                                    )}
                                     <span className="block text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
-                                      {c.fechaISO}
+                                      {fechaLocal}
                                     </span>
                                   </td>
                                   <td className="py-3 px-4">
@@ -1337,7 +1657,11 @@ export function AdministracionView({
                                     {c.numeroFactura}
                                   </td>
                                   <td className="py-3 px-4 whitespace-nowrap">
-                                    {c.condicionPago === 'credito' ? (
+                                    {anulada ? (
+                                      <span className="text-[#CE1408] dark:text-[#FCA5A5] font-semibold">
+                                        Excluida del total
+                                      </span>
+                                    ) : c.condicionPago === 'credito' ? (
                                       <span className="text-[#CE5A11] dark:text-[#E5BE73] font-semibold">
                                         Crédito · vence {c.fechaVencimientoISO}
                                       </span>
@@ -1350,10 +1674,18 @@ export function AdministracionView({
                                       </span>
                                     )}
                                   </td>
-                                  <td className="py-3 px-4 text-right font-mono-tabular font-bold text-[#2A1A15] dark:text-[#F8F1E6] whitespace-nowrap">
+                                  <td
+                                    className={`py-3 px-4 text-right font-mono-tabular font-bold text-[#2A1A15] dark:text-[#F8F1E6] whitespace-nowrap ${
+                                      anulada ? 'line-through' : ''
+                                    }`}
+                                  >
                                     {formatUsd(c.totalUsd)}
                                   </td>
-                                  <td className="py-3 px-4 text-right font-mono-tabular text-[#6B453A] dark:text-[#D8C3B0] whitespace-nowrap">
+                                  <td
+                                    className={`py-3 px-4 text-right font-mono-tabular text-[#6B453A] dark:text-[#D8C3B0] whitespace-nowrap ${
+                                      anulada ? 'line-through' : ''
+                                    }`}
+                                  >
                                     {formatBs(c.totalBs)}
                                   </td>
                                   <td className="py-3 px-4 text-right whitespace-nowrap">

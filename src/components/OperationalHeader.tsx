@@ -181,17 +181,26 @@ export function OperationalHeader({
 
           {/* Zona 2 (Derecha): Usuario activo + acción primaria + tema + salir */}
           <div className="flex items-center gap-2 shrink-0">
-            {user && (
-              <div className="hidden md:flex items-center gap-2 px-2.5 py-1 rounded-lg text-xs border bg-white border-[#E5D8C8] text-[#6B453A] dark:bg-[#221714] dark:border-[#432D26] dark:text-[#D8C3B0]">
-                <span className="font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">
-                  {user.nombre}
-                </span>
-                <span className="opacity-60">·</span>
-                <span className="text-[#CE5A11] dark:text-[#E5BE73] font-semibold">
-                  {ROL_LABELS[user.rol]}
-                </span>
-              </div>
-            )}
+            {user && (() => {
+              const rolLabel = ROL_LABELS[user.rol];
+              const sameAsName =
+                user.nombre.trim().toLowerCase() === rolLabel.trim().toLowerCase();
+              return (
+                <div className="hidden md:flex items-center gap-2 px-2.5 py-1 rounded-lg text-xs border bg-white border-[#E5D8C8] text-[#6B453A] dark:bg-[#221714] dark:border-[#432D26] dark:text-[#D8C3B0]">
+                  <span className="font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">
+                    {user.nombre}
+                  </span>
+                  {!sameAsName && (
+                    <>
+                      <span className="opacity-60">·</span>
+                      <span className="text-[#CE5A11] dark:text-[#E5BE73] font-semibold">
+                        {rolLabel}
+                      </span>
+                    </>
+                  )}
+                </div>
+              );
+            })()}
 
             {!ocultarAccionCajaParaCocina && primaryActionLabel && onPrimaryAction && (
               <button
