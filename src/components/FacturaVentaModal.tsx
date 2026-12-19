@@ -1,14 +1,21 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type MouseEvent } from 'react';
 import {
   Check,
   Copy,
+  Download,
+  Image as ImageIcon,
   Mail,
   MessageCircle,
   Printer,
   ReceiptText,
+  Share2,
   X,
 } from 'lucide-react';
 import type { DatosPagoMovil, Mesa, MetodoPago, Pedido } from '../types/restaurant';
+import {
+  renderFacturaToPng,
+  type FacturaImagenResult,
+} from '../utils/facturaImagen';
 import {
   formatBs,
   formatHora,
@@ -27,6 +34,7 @@ interface FacturaVentaModalProps {
   tasaBcvFallback: number;
   datosNegocio?: DatosPagoMovil;
   metodoPagoOverride?: MetodoPago;
+  justoDespuesDeCobro?: boolean;
   onClose: () => void;
 }
 
@@ -75,6 +83,17 @@ function formatFechaCorta(timestamp: number): string {
   }).format(new Date(timestamp));
 }
 
+function supportsFileShare(file: File): boolean {
+  if (typeof navigator === 'undefined') return false;
+  if (typeof navigator.share !== 'function') return false;
+  if (typeof navigator.canShare !== 'function') return false;
+  try {
+    return navigator.canShare({ files: [file] });
+  } catch {
+    return false;
+  }
+}
+
 export function FacturaVentaModal({
   pedido,
   nombreRestaurante,
@@ -82,6 +101,7 @@ export function FacturaVentaModal({
   tasaBcvFallback,
   datosNegocio,
   metodoPagoOverride,
+  justoDespuesDeCobro = false,
   onClose,
 }: FacturaVentaModalProps) {
   const [paperWidthMm, setPaperWidthMm] = useState<number>(getSavedTicketWidth);
@@ -89,7 +109,12 @@ export function FacturaVentaModal({
   const [clienteDoc, setClienteDoc] = useState('');
   const [telefonoWs, setTelefonoWs] = useState('');
   const [correoCliente, setCorreoCliente] = useState('');
-  const [copiado, setCopiado] = useState(false);
+  const [imagenInfo, setImagenInfo] = useState<FacturaImagenResult | null>(null);
+  const [imagenUrl, setImagenUrl] = useState<string | null>(null);
+  const [generandoImagen, setGenerandoImagen] = useState(true);
+  const [errorImagen, setErrorImagen] = useState<string | null>(null);
+  const [avisoEnvio, setAvisoEnvio] = useState<string | null>(null);
+  const [imagenCopiada, setImagenCopiada] = useState(false);
 
   useEffect(() => {
     try {
@@ -114,6 +139,7 @@ export function FacturaVentaModal({
   const totalUsd = getValorUsdSeguro(pedido.totalUsd, pedido.totalBs, tasa);
   const baseUsd = getValorUsdSeguro(pedido.baseImponibleUsd, pedido.baseImponibleBs, tasa);
   const ivaUsd = getValorUsdSeguro(pedido.ivaUsd, pedido.ivaBs, tasa);
+  const totalBsExacto = pedido.totalBs > 0 ? pedido.totalBs : usdToBs(totalUsd, tasa);
   const metodoPago = metodoPagoOverride ?? pedido.metodoPago;
   const esPagado = pedido.estado === 'pagado';
   const fechaEmision = pedido.pagadoEn ?? pedido.creadoEn;
@@ -125,68 +151,138 @@ export function FacturaVentaModal({
   const receiptFontPx = isNarrow ? 10 : paperWidthMm <= 72 ? 11 : 11.5;
   const receiptPadMm = isNarrow ? 2.5 : 3.5;
 
-  const textoComprobante = useMemo(() => {
-    const lines: string[] = [
-      `*${nombreRestaurante || 'Comanda 360'}*`,
-      datosNegocio?.rif ? `RIF: ${datosNegocio.rif}` : '',
-      tipoDocumento,
-      `N.°: ${pedido.codigo}`,
-      `Fecha: ${formatFechaCorta(fechaEmision)} ${formatHora(fechaEmision)}`,
-      `Mesa: ${nombreMesa}`,
-      clienteNombre.trim() ? `Cliente: ${clienteNombre.trim()}` : '',
-      clienteDoc.trim() ? `C.I./RIF: ${clienteDoc.trim()}` : '',
-      metodoPago ? `Pago: ${METODO_PAGO_LABELS[metodoPago]}` : '',
-      pedido.pagoMovilReferencia ? `Ref.: #${pedido.pagoMovilReferencia}` : '',
-      '--------------------------------',
-      ...pedido.items.map((it) => {
-        const unitUsd = getValorUsdSeguro(it.precioUnitarioUsd, it.precioUnitarioBs, tasa);
-        const subUsd = unitUsd * it.cantidad;
-        const subBs = it.precioUnitarioBs * it.cantidad;
-        return `${it.cantidad}x ${it.nombre} — ${formatUsd(subUsd)} (${formatBs(subBs)})`;
-      }),
-      '--------------------------------',
-      `Base imponible: ${formatUsd(baseUsd)} (${formatBs(pedido.baseImponibleBs)})`,
-      `IVA (16%): ${formatUsd(ivaUsd)} (${formatBs(pedido.ivaBs)})`,
-      `*TOTAL: ${formatUsd(totalUsd)}*`,
-      `*TOTAL Bs.: ${formatBs(pedido.totalBs)}*`,
-      `Tasa BCV: ${formatTasaBcv(tasa)}`,
-      '',
-      '¡Gracias por su visita!',
-    ].filter((l, idx, arr) => l !== '' || arr[idx - 1] !== '');
+  // Generar imagen PNG de alta resolución en vivo
+  useEffect(() => {
+    let cancelado = false;
+    let urlCreada: string | null = null;
+    setGenerandoImagen(true);
+    setErrorImagen(null);
 
-    return lines.join('\n').trim();
+    const timer = window.setTimeout(() => {
+      renderFacturaToPng({
+        pedido,
+        nombreRestaurante,
+        mesas,
+        tasaBcvFallback,
+        datosNegocio,
+        metodoPagoOverride,
+        paperWidthMm,
+        clienteNombre,
+        clienteDoc,
+      })
+        .then((res) => {
+          if (cancelado) return;
+          urlCreada = URL.createObjectURL(res.blob);
+          setImagenInfo(res);
+          setImagenUrl(urlCreada);
+          setGenerandoImagen(false);
+        })
+        .catch(() => {
+          if (cancelado) return;
+          setErrorImagen('No se pudo generar la imagen PNG de la factura.');
+          setGenerandoImagen(false);
+        });
+    }, 120);
+
+    return () => {
+      cancelado = true;
+      window.clearTimeout(timer);
+      if (urlCreada) {
+        URL.revokeObjectURL(urlCreada);
+      }
+    };
   }, [
-    nombreRestaurante,
-    datosNegocio?.rif,
-    tipoDocumento,
     pedido,
-    fechaEmision,
-    nombreMesa,
+    nombreRestaurante,
+    mesas,
+    tasaBcvFallback,
+    datosNegocio,
+    metodoPagoOverride,
+    paperWidthMm,
     clienteNombre,
     clienteDoc,
-    metodoPago,
-    tasa,
-    baseUsd,
-    ivaUsd,
-    totalUsd,
   ]);
 
+  const canShareFiles = useMemo(() => {
+    if (!imagenInfo) return false;
+    return supportsFileShare(imagenInfo.file);
+  }, [imagenInfo]);
+
+  const asegurarImagen = useCallback(async (): Promise<FacturaImagenResult> => {
+    if (imagenInfo) return imagenInfo;
+    const res = await renderFacturaToPng({
+      pedido,
+      nombreRestaurante,
+      mesas,
+      tasaBcvFallback,
+      datosNegocio,
+      metodoPagoOverride,
+      paperWidthMm,
+      clienteNombre,
+      clienteDoc,
+    });
+    setImagenInfo(res);
+    return res;
+  }, [
+    imagenInfo,
+    pedido,
+    nombreRestaurante,
+    mesas,
+    tasaBcvFallback,
+    datosNegocio,
+    metodoPagoOverride,
+    paperWidthMm,
+    clienteNombre,
+    clienteDoc,
+  ]);
+
+  const triggerDescarga = useCallback((img: FacturaImagenResult) => {
+    const tempUrl = URL.createObjectURL(img.blob);
+    const link = document.createElement('a');
+    link.href = tempUrl;
+    link.download = img.filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(tempUrl), 1000);
+  }, []);
+
+  const intentarCopiarImagen = useCallback(async (img: FacturaImagenResult): Promise<boolean> => {
+    try {
+      if (
+        typeof navigator !== 'undefined' &&
+        navigator.clipboard &&
+        typeof navigator.clipboard.write === 'function' &&
+        typeof ClipboardItem !== 'undefined'
+      ) {
+        await navigator.clipboard.write([
+          new ClipboardItem({ 'image/png': img.blob }),
+        ]);
+        return true;
+      }
+    } catch {
+      return false;
+    }
+    return false;
+  }, []);
+
+  // Solo abre el chat (SIN enviar la factura como texto)
   const whatsappUrl = useMemo(() => {
     const cleanPhone = normalizePhoneForWhatsApp(telefonoWs);
-    const encoded = encodeURIComponent(textoComprobante);
-    return cleanPhone
-      ? `https://wa.me/${cleanPhone}?text=${encoded}`
-      : `https://wa.me/?text=${encoded}`;
-  }, [telefonoWs, textoComprobante]);
+    return cleanPhone ? `https://wa.me/${cleanPhone}` : 'https://wa.me/';
+  }, [telefonoWs]);
 
+  // Correo limpio solo con asunto y breve línea de acompañamiento (NO la factura en texto)
   const mailtoUrl = useMemo(() => {
     const subject = encodeURIComponent(
-      `${esPagado ? 'Factura' : 'Detalle de pedido'} ${pedido.codigo} — ${nombreRestaurante || 'Comanda 360'}`
+      `${esPagado ? 'Factura' : 'Comprobante'} ${pedido.codigo} — ${nombreRestaurante || 'Comanda 360'}`
     );
-    const body = encodeURIComponent(textoComprobante.replace(/\*/g, ''));
+    const body = encodeURIComponent(
+      `Adjunto imagen de ${esPagado ? 'la factura de venta' : 'la pre-cuenta'} ${pedido.codigo} (${nombreRestaurante || 'Comanda 360'}).`
+    );
     const to = correoCliente.trim();
     return `mailto:${encodeURIComponent(to)}?subject=${subject}&body=${body}`;
-  }, [correoCliente, esPagado, pedido.codigo, nombreRestaurante, textoComprobante]);
+  }, [correoCliente, esPagado, pedido.codigo, nombreRestaurante]);
 
   const handleImprimirTermica = () => {
     const cleanup = () => {
@@ -199,13 +295,131 @@ export function FacturaVentaModal({
     window.print();
   };
 
-  const handleCopiar = async () => {
+  const handleCompartirNativo = async () => {
+    setAvisoEnvio(null);
     try {
-      await navigator.clipboard.writeText(textoComprobante.replace(/\*/g, ''));
-      setCopiado(true);
-      window.setTimeout(() => setCopiado(false), 1800);
+      const img = await asegurarImagen();
+      if (supportsFileShare(img.file)) {
+        await navigator.share({
+          files: [img.file],
+          title: `${esPagado ? 'Factura' : 'Pre-cuenta'} ${pedido.codigo}`,
+        });
+        setAvisoEnvio('Imagen enviada a la opción de compartir.');
+        return;
+      }
+      const copiada = await intentarCopiarImagen(img);
+      if (copiada) {
+        setAvisoEnvio('Imagen PNG copiada. Pégala (Ctrl+V / Cmd+V) en WhatsApp o correo.');
+      } else {
+        triggerDescarga(img);
+        setAvisoEnvio('Imagen PNG descargada para que la adjuntes en WhatsApp o correo.');
+      }
+    } catch (err) {
+      // Ignorar cancelación del usuario en la hoja de compartir
+      if (err instanceof Error && err.name === 'AbortError') return;
+      setAvisoEnvio('No se pudo compartir automáticamente. Usa "Copiar imagen" o "Descargar PNG".');
+    }
+  };
+
+  const handleWhatsAppClick = async (e: MouseEvent<HTMLAnchorElement>) => {
+    setAvisoEnvio(null);
+    // Si el dispositivo permite compartir archivo PNG directo, enviamos la imagen por hoja nativa
+    if (imagenInfo && supportsFileShare(imagenInfo.file)) {
+      e.preventDefault();
+      try {
+        await navigator.share({
+          files: [imagenInfo.file],
+          title: `${esPagado ? 'Factura' : 'Pre-cuenta'} ${pedido.codigo}`,
+        });
+        setAvisoEnvio('Selecciona WhatsApp para enviar la imagen PNG directamente.');
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') return;
+        triggerDescarga(imagenInfo);
+        setAvisoEnvio('Se descargó la imagen PNG para adjuntarla en WhatsApp.');
+      }
+      return;
+    }
+
+    // Escritorio: iniciamos la copia mientras el documento mantiene foco (sin texto de factura)
+    try {
+      const img = imagenInfo;
+      if (img) {
+        const copyPromise = intentarCopiarImagen(img);
+        const copiada = await copyPromise;
+        if (copiada) {
+          setImagenCopiada(true);
+          window.setTimeout(() => setImagenCopiada(false), 2600);
+          setAvisoEnvio('Imagen PNG copiada. Pégala en el chat de WhatsApp con Ctrl+V (o Cmd+V).');
+        } else {
+          triggerDescarga(img);
+          setAvisoEnvio('Imagen PNG descargada. Arrástrala o adjúntala en el chat de WhatsApp.');
+        }
+        return;
+      }
+      const generated = await asegurarImagen();
+      triggerDescarga(generated);
+      setAvisoEnvio('Imagen PNG descargada. Arrástrala o adjúntala en el chat de WhatsApp.');
     } catch {
-      setCopiado(false);
+      setAvisoEnvio('Descarga la imagen PNG abajo y adjúntala en WhatsApp.');
+    }
+  };
+
+  const handleCorreoClick = async (e: MouseEvent<HTMLAnchorElement>) => {
+    setAvisoEnvio(null);
+    if (imagenInfo && supportsFileShare(imagenInfo.file)) {
+      e.preventDefault();
+      try {
+        await navigator.share({
+          files: [imagenInfo.file],
+          title: `${esPagado ? 'Factura' : 'Pre-cuenta'} ${pedido.codigo}`,
+        });
+        setAvisoEnvio('Selecciona tu app de correo para enviar la imagen PNG adjunta.');
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') return;
+        triggerDescarga(imagenInfo);
+        setAvisoEnvio('Se descargó la imagen PNG para adjuntarla en tu correo.');
+      }
+      return;
+    }
+
+    // Escritorio: descargamos la imagen PNG y copiamos al portapapeles de inmediato
+    try {
+      const img = imagenInfo;
+      if (img) {
+        triggerDescarga(img);
+        const copiada = await intentarCopiarImagen(img);
+        if (copiada) {
+          setImagenCopiada(true);
+          window.setTimeout(() => setImagenCopiada(false), 2600);
+          setAvisoEnvio('Imagen PNG descargada y copiada. Adjúntala o pégala (Ctrl+V) en tu correo.');
+        } else {
+          setAvisoEnvio('Imagen PNG descargada. Adjúntala en tu app de correo.');
+        }
+        return;
+      }
+      const generated = await asegurarImagen();
+      triggerDescarga(generated);
+      setAvisoEnvio('Imagen PNG descargada. Adjúntala en tu app de correo.');
+    } catch {
+      setAvisoEnvio('Descarga la imagen PNG abajo y adjúntala en tu correo.');
+    }
+  };
+
+  const handleCopiarImagen = async () => {
+    setAvisoEnvio(null);
+    try {
+      const img = await asegurarImagen();
+      const ok = await intentarCopiarImagen(img);
+      if (ok) {
+        setImagenCopiada(true);
+        setAvisoEnvio('Imagen PNG copiada al portapapeles. Pégala en WhatsApp o correo con Ctrl+V.');
+        window.setTimeout(() => setImagenCopiada(false), 2200);
+      } else {
+        triggerDescarga(img);
+        setAvisoEnvio('Tu navegador no permitió copiar imágenes; se descargó el archivo PNG.');
+      }
+    } catch {
+      setAvisoEnvio('No se pudo copiar la imagen. Intenta con "Descargar PNG".');
     }
   };
 
@@ -241,9 +455,14 @@ export function FacturaVentaModal({
                 <span className="font-mono-tabular text-xs font-bold px-2 py-0.5 rounded-lg bg-white border border-[#CBEAD4] text-[#0E5A40] dark:bg-[#2E1F1B] dark:border-[#432D26] dark:text-[#E5BE73]">
                   {pedido.codigo}
                 </span>
+                {justoDespuesDeCobro && (
+                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-[#DCFCE7] border border-[#86EFAC] text-[#047857] dark:bg-emerald-950/60 dark:border-emerald-700/60 dark:text-emerald-300">
+                    Cobro registrado · Mesa liberada
+                  </span>
+                )}
               </div>
               <p className="text-xs text-[#3F6250] truncate dark:text-[#D8C3B0]">
-                {nombreMesa} · {esPagado ? 'Venta pagada' : 'Pre-cuenta'} · Impresora térmica 55–80 mm, WhatsApp o correo
+                {nombreMesa} · {esPagado ? 'Venta pagada' : 'Pre-cuenta'} · Impresora térmica 55–80 mm o imagen PNG
               </p>
             </div>
           </div>
@@ -316,7 +535,7 @@ export function FacturaVentaModal({
               </div>
             </div>
 
-            {/* Papel térmico en vista previa */}
+            {/* Papel térmico en vista previa (también se usa para impresión física 55–80mm) */}
             <div className="bg-[#D7EFE0] border border-[#CBEAD4] rounded-xl p-4 flex justify-center overflow-x-auto dark:bg-[#160F0D] dark:border-[#432D26]">
               <div
                 id="thermal-receipt-sheet"
@@ -424,7 +643,7 @@ export function FacturaVentaModal({
                   </div>
                   <div className="flex justify-between gap-2 font-bold">
                     <span>TOTAL Bs.:</span>
-                    <span>{formatBs(pedido.totalBs > 0 ? pedido.totalBs : usdToBs(totalUsd, tasa))}</span>
+                    <span>{formatBs(totalBsExacto)}</span>
                   </div>
                   <div className="flex justify-between gap-2 text-[0.85em] pt-0.5">
                     <span>Tasa BCV:</span>
@@ -451,7 +670,7 @@ export function FacturaVentaModal({
             </button>
           </div>
 
-          {/* Columna derecha: Datos opcionales del cliente + Envío digital */}
+          {/* Columna derecha: Datos del cliente + Envío como IMAGEN PNG */}
           <div className="lg:col-span-6 space-y-4">
             <div className="bg-[#ECF9F0] border border-[#CBEAD4] rounded-xl p-4 space-y-3 dark:bg-[#2E1F1B] dark:border-[#432D26]">
               <h3 className="text-xs font-bold uppercase tracking-wider text-[#0F291E] dark:text-[#E5BE73]">
@@ -484,21 +703,107 @@ export function FacturaVentaModal({
                 </div>
               </div>
               <p className="text-[11px] text-[#3F6250] dark:text-[#A78D80]">
-                Se reflejan automáticamente en el ticket impreso, WhatsApp y correo.
+                Se actualizan al instante en el ticket impreso y en la imagen PNG.
               </p>
             </div>
 
-            {/* Enviar por WhatsApp */}
+            {/* Estado / Aviso de imagen PNG */}
+            <div className="bg-white border border-[#CBEAD4] rounded-xl p-4 space-y-3 dark:bg-[#221714] dark:border-[#432D26]">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <ImageIcon className="w-4 h-4 text-[#0E5A40] dark:text-[#E5BE73]" />
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#0F291E] dark:text-[#F8F1E6]">
+                    Enviar factura como imagen (PNG)
+                  </h3>
+                </div>
+                <span className="font-mono-tabular text-[11px] text-[#3F6250] dark:text-[#A78D80]">
+                  {generandoImagen
+                    ? 'Generando...'
+                    : imagenInfo
+                      ? `${imagenInfo.widthPx}×${imagenInfo.heightPx} px`
+                      : ''}
+                </span>
+              </div>
+
+              {errorImagen && (
+                <p className="text-xs font-medium text-[#B91C1C] bg-[#FEF2F2] border border-[#FECACA] rounded-[10px] px-3 py-2 dark:bg-[#CE1408]/15 dark:border-[#CE1408]/45 dark:text-[#FCA5A5]">
+                  {errorImagen}
+                </p>
+              )}
+
+              {avisoEnvio && (
+                <p className="text-xs font-medium text-[#047857] bg-[#DCFCE7] border border-[#86EFAC] rounded-[10px] px-3 py-2 dark:bg-emerald-950/50 dark:border-emerald-700/60 dark:text-emerald-300">
+                  {avisoEnvio}
+                </p>
+              )}
+
+              {canShareFiles && (
+                <button
+                  type="button"
+                  onClick={handleCompartirNativo}
+                  className="w-full min-h-[42px] px-4 py-2 rounded-[10px] bg-[#0E5A40] hover:bg-[#0A422F] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors dark:bg-[#CE5A11] dark:hover:bg-[#B24B0C]"
+                >
+                  <Share2 className="w-4 h-4" />
+                  <span>Compartir imagen PNG directamente</span>
+                </button>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={generandoImagen && !imagenInfo}
+                  onClick={handleCopiarImagen}
+                  className="v60-btn-secondary w-full min-h-[40px] px-3 py-2 text-xs font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                  {imagenCopiada ? (
+                    <>
+                      <Check className="w-4 h-4 text-[#047857] dark:text-emerald-400" />
+                      <span>Imagen copiada</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-4 h-4" />
+                      <span>Copiar imagen</span>
+                    </>
+                  )}
+                </button>
+
+                {imagenUrl && imagenInfo ? (
+                  <a
+                    href={imagenUrl}
+                    download={imagenInfo.filename}
+                    onClick={() =>
+                      setAvisoEnvio(`Imagen descargada como ${imagenInfo.filename}.`)
+                    }
+                    className="v60-btn-secondary w-full min-h-[40px] px-3 py-2 text-xs font-semibold inline-flex items-center justify-center gap-2"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span>Descargar PNG</span>
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    disabled
+                    className="v60-btn-secondary w-full min-h-[40px] px-3 py-2 text-xs font-semibold inline-flex items-center justify-center gap-2 opacity-50"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span>Descargar PNG</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Enviar por WhatsApp (como imagen) */}
             <div className="bg-white border border-[#CBEAD4] rounded-xl p-4 space-y-3 dark:bg-[#221714] dark:border-[#432D26]">
               <div className="flex items-center gap-2">
                 <MessageCircle className="w-4 h-4 text-[#047857] dark:text-emerald-400" />
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[#0F291E] dark:text-[#F8F1E6]">
-                  Enviar por WhatsApp
+                  WhatsApp (imagen PNG)
                 </h3>
               </div>
               <div>
                 <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
-                  Número de WhatsApp (opcional)
+                  Número de WhatsApp (opcional en escritorio)
                 </label>
                 <input
                   type="tel"
@@ -512,21 +817,29 @@ export function FacturaVentaModal({
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={handleWhatsAppClick}
                 className="w-full min-h-[42px] px-4 py-2 rounded-[10px] bg-[#10B981] hover:bg-[#059669] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors dark:bg-emerald-500 dark:text-[#052E16] dark:hover:bg-emerald-400"
               >
                 <MessageCircle className="w-4 h-4" />
                 <span>
-                  {telefonoWs.trim() ? 'Abrir chat en WhatsApp' : 'Enviar por WhatsApp (elegir contacto)'}
+                  {canShareFiles
+                    ? 'Enviar imagen por WhatsApp'
+                    : 'Copiar imagen y abrir WhatsApp'}
                 </span>
               </a>
+              <p className="text-[11px] text-[#3F6250] dark:text-[#A78D80]">
+                {canShareFiles
+                  ? 'Se adjuntará la imagen PNG directamente.'
+                  : 'No se envía texto: al abrir el chat, solo pega la imagen (Ctrl+V).'}
+              </p>
             </div>
 
-            {/* Enviar por correo */}
+            {/* Enviar por correo (como imagen) */}
             <div className="bg-white border border-[#CBEAD4] rounded-xl p-4 space-y-3 dark:bg-[#221714] dark:border-[#432D26]">
               <div className="flex items-center gap-2">
                 <Mail className="w-4 h-4 text-[#0E5A40] dark:text-[#E5BE73]" />
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[#0F291E] dark:text-[#F8F1E6]">
-                  Enviar por correo electrónico
+                  Correo electrónico (imagen PNG)
                 </h3>
               </div>
               <div>
@@ -543,31 +856,22 @@ export function FacturaVentaModal({
               </div>
               <a
                 href={mailtoUrl}
+                onClick={handleCorreoClick}
                 className="w-full min-h-[42px] px-4 py-2 rounded-[10px] bg-[#E8542A] hover:bg-[#C9411B] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors dark:bg-[#E5BE73] dark:text-[#2A1A15] dark:hover:bg-[#F8F1E6]"
               >
                 <Mail className="w-4 h-4" />
-                <span>Abrir en app de correo</span>
+                <span>
+                  {canShareFiles
+                    ? 'Enviar imagen por correo'
+                    : 'Descargar PNG y abrir correo'}
+                </span>
               </a>
+              <p className="text-[11px] text-[#3F6250] dark:text-[#A78D80]">
+                {canShareFiles
+                  ? 'Se adjuntará la imagen PNG al correo.'
+                  : 'Se descarga el PNG y se copia para adjuntarlo o pegarlo en el mensaje.'}
+              </p>
             </div>
-
-            {/* Copiar texto */}
-            <button
-              type="button"
-              onClick={handleCopiar}
-              className="v60-btn-secondary w-full min-h-[40px] px-4 py-2 text-xs font-semibold inline-flex items-center justify-center gap-2"
-            >
-              {copiado ? (
-                <>
-                  <Check className="w-4 h-4 text-[#047857] dark:text-emerald-400" />
-                  <span>Recibo copiado al portapapeles</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="w-4 h-4" />
-                  <span>Copiar texto de la factura</span>
-                </>
-              )}
-            </button>
           </div>
         </div>
       </div>

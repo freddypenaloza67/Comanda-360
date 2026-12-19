@@ -98,6 +98,7 @@ export function CajaView({ onNavigate }: CajaViewProps) {
   const [errorCierre, setErrorCierre] = useState<string | null>(null);
   const [cierreExitoMsg, setCierreExitoMsg] = useState<string | null>(null);
   const [pedidoFacturaModal, setPedidoFacturaModal] = useState<Pedido | null>(null);
+  const [facturaPostCobro, setFacturaPostCobro] = useState(false);
   const [ultimoCobroId, setUltimoCobroId] = useState<string | null>(null);
 
   const abrirEditorMenu = (menuItemId: string | null = null) => {
@@ -255,10 +256,17 @@ export function CajaView({ onNavigate }: CajaViewProps) {
 
   const ejecutarCobro = () => {
     if (!pedidoCobrando) return;
-    const idCobrado = pedidoCobrando.id;
-    confirmarPago(idCobrado, metodoCobro);
-    setUltimoCobroId(idCobrado);
+    const pedidoPagadoSnapshot: Pedido = {
+      ...pedidoCobrando,
+      estado: 'pagado',
+      metodoPago: metodoCobro,
+      pagadoEn: Date.now(),
+    };
+    confirmarPago(pedidoCobrando.id, metodoCobro);
+    setUltimoCobroId(pedidoCobrando.id);
     setPedidoCobrando(null);
+    setFacturaPostCobro(true);
+    setPedidoFacturaModal(pedidoPagadoSnapshot);
   };
 
   const handleCerrarDia = () => {
@@ -350,7 +358,10 @@ export function CajaView({ onNavigate }: CajaViewProps) {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setPedidoFacturaModal(pedidoCobrado)}
+                  onClick={() => {
+                    setFacturaPostCobro(false);
+                    setPedidoFacturaModal(pedidoCobrado);
+                  }}
                   className="px-3 py-1.5 rounded-[10px] bg-[#0E5A40] hover:bg-[#0A422F] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap dark:bg-emerald-500 dark:text-[#052E16] dark:hover:bg-emerald-400"
                 >
                   <Printer className="w-3.5 h-3.5" />
@@ -933,7 +944,10 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                           <div className="flex flex-wrap items-center gap-2">
                             <button
                               type="button"
-                              onClick={() => setPedidoFacturaModal(pedido)}
+                              onClick={() => {
+                                setFacturaPostCobro(false);
+                                setPedidoFacturaModal(pedido);
+                              }}
                               className="min-h-[42px] px-3 py-2 text-xs font-semibold rounded-[10px] border border-[#CBEAD4] bg-white text-[#0F291E] hover:bg-[#E3F6EA] hover:border-[#0E5A40]/60 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 dark:border-[#432D26] dark:bg-[#221714] dark:text-[#F8F1E6] dark:hover:bg-[#2E1F1B] dark:hover:border-[#E5BE73]"
                             >
                               <Printer className="w-3.5 h-3.5" />
@@ -1414,7 +1428,10 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                         </div>
                         <button
                           type="button"
-                          onClick={() => setPedidoFacturaModal(p)}
+                          onClick={() => {
+                            setFacturaPostCobro(false);
+                            setPedidoFacturaModal(p);
+                          }}
                           className="shrink-0 px-2.5 py-1.5 rounded-[10px] border border-[#CBEAD4] bg-[#ECF9F0] text-[#0E5A40] hover:bg-[#D4F0DE] text-[11px] font-semibold inline-flex items-center gap-1 dark:border-[#432D26] dark:bg-[#221714] dark:text-[#E5BE73] dark:hover:border-[#E5BE73]"
                         >
                           <Printer className="w-3 h-3" />
@@ -1568,21 +1585,40 @@ export function CajaView({ onNavigate }: CajaViewProps) {
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2">
+            <p className="text-[11px] text-[#3F6250] bg-[#ECF9F0] border border-[#CBEAD4] rounded-xl px-3 py-2 dark:text-[#D8C3B0] dark:bg-[#2E1F1B] dark:border-[#432D26]">
+              Al confirmar el cobro, se abrirá la factura para imprimir (55–80 mm) o enviarla como imagen PNG por WhatsApp o correo.
+            </p>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
               <button
                 type="button"
-                onClick={() => setPedidoCobrando(null)}
-                className="min-h-[42px] px-4 py-2 text-xs font-semibold text-[#3F6250] hover:text-[#0F291E] dark:text-[#D8C3B0] dark:hover:text-[#F8F1E6]"
+                onClick={() => {
+                  const p = pedidoCobrando;
+                  setPedidoCobrando(null);
+                  setFacturaPostCobro(false);
+                  setPedidoFacturaModal(p);
+                }}
+                className="min-h-[42px] px-3 py-2 text-xs font-semibold rounded-xl border border-[#CBEAD4] bg-white text-[#0E5A40] hover:bg-[#E3F6EA] inline-flex items-center gap-1.5 whitespace-nowrap dark:border-[#432D26] dark:bg-[#221714] dark:text-[#E5BE73] dark:hover:bg-[#2E1F1B]"
               >
-                Cancelar
+                <Printer className="w-3.5 h-3.5" />
+                <span>Ver factura</span>
               </button>
-              <button
-                type="button"
-                onClick={ejecutarCobro}
-                className="min-h-[42px] px-5 py-2 bg-[#0E5A40] text-white text-xs font-semibold rounded-xl hover:bg-[#0A422F] transition-colors whitespace-nowrap dark:bg-[#CE5A11] dark:hover:bg-[#B24B0C]"
-              >
-                Marcar pagado y liberar mesa
-              </button>
+              <div className="flex items-center gap-2 ml-auto">
+                <button
+                  type="button"
+                  onClick={() => setPedidoCobrando(null)}
+                  className="min-h-[42px] px-4 py-2 text-xs font-semibold text-[#3F6250] hover:text-[#0F291E] dark:text-[#D8C3B0] dark:hover:text-[#F8F1E6]"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={ejecutarCobro}
+                  className="min-h-[42px] px-5 py-2 bg-[#0E5A40] text-white text-xs font-semibold rounded-xl hover:bg-[#0A422F] transition-colors whitespace-nowrap dark:bg-[#CE5A11] dark:hover:bg-[#B24B0C]"
+                >
+                  Marcar pagado y liberar mesa
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -1623,7 +1659,7 @@ export function CajaView({ onNavigate }: CajaViewProps) {
         />
       )}
 
-      {/* Modal Imprimir / Enviar Factura de Venta (55-80mm, WhatsApp, Correo) */}
+      {/* Modal Imprimir / Enviar Factura de Venta (55-80mm, imagen PNG, WhatsApp, Correo) */}
       {pedidoFacturaModal && (
         <FacturaVentaModal
           pedido={pedidoFacturaModal}
@@ -1631,7 +1667,11 @@ export function CajaView({ onNavigate }: CajaViewProps) {
           mesas={state.mesas}
           tasaBcvFallback={tasaBcv}
           datosNegocio={state.datosPagoMovil}
-          onClose={() => setPedidoFacturaModal(null)}
+          justoDespuesDeCobro={facturaPostCobro}
+          onClose={() => {
+            setPedidoFacturaModal(null);
+            setFacturaPostCobro(false);
+          }}
         />
       )}
 
