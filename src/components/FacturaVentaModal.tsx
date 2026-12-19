@@ -1,0 +1,576 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  Check,
+  Copy,
+  Mail,
+  MessageCircle,
+  Printer,
+  ReceiptText,
+  X,
+} from 'lucide-react';
+import type { DatosPagoMovil, Mesa, MetodoPago, Pedido } from '../types/restaurant';
+import {
+  formatBs,
+  formatHora,
+  formatTasaBcv,
+  formatUsd,
+  getNombreMesa,
+  getValorUsdSeguro,
+  METODO_PAGO_LABELS,
+  usdToBs,
+} from '../utils/formatters';
+
+interface FacturaVentaModalProps {
+  pedido: Pedido;
+  nombreRestaurante: string;
+  mesas: Mesa[];
+  tasaBcvFallback: number;
+  datosNegocio?: DatosPagoMovil;
+  metodoPagoOverride?: MetodoPago;
+  onClose: () => void;
+}
+
+const STORAGE_KEY_WIDTH = 'comanda360_ticket_width_mm';
+const WIDTH_MIN = 55;
+const WIDTH_MAX = 80;
+const WIDTH_PRESETS = [55, 58, 72, 80] as const;
+
+function getSavedTicketWidth(): number {
+  if (typeof window === 'undefined') return 58;
+  try {
+    const raw = Number(window.localStorage.getItem(STORAGE_KEY_WIDTH));
+    if (Number.isFinite(raw) && raw >= WIDTH_MIN && raw <= WIDTH_MAX) {
+      return Math.round(raw);
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return 58;
+}
+
+function clampWidth(val: number): number {
+  if (!Number.isFinite(val)) return 58;
+  return Math.max(WIDTH_MIN, Math.min(WIDTH_MAX, Math.round(val)));
+}
+
+function normalizePhoneForWhatsApp(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  if (!digits) return '';
+  // Formato común Venezuela: 0412xxxxxxx (11 dígitos) -> 58412xxxxxxx
+  if (digits.length === 11 && digits.startsWith('0')) {
+    return `58${digits.slice(1)}`;
+  }
+  // 10 dígitos empezando por 4 (412xxxxxxx) -> 58412xxxxxxx
+  if (digits.length === 10 && digits.startsWith('4')) {
+    return `58${digits}`;
+  }
+  return digits;
+}
+
+function formatFechaCorta(timestamp: number): string {
+  return new Intl.DateTimeFormat('es-VE', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(new Date(timestamp));
+}
+
+export function FacturaVentaModal({
+  pedido,
+  nombreRestaurante,
+  mesas,
+  tasaBcvFallback,
+  datosNegocio,
+  metodoPagoOverride,
+  onClose,
+}: FacturaVentaModalProps) {
+  const [paperWidthMm, setPaperWidthMm] = useState<number>(getSavedTicketWidth);
+  const [clienteNombre, setClienteNombre] = useState('');
+  const [clienteDoc, setClienteDoc] = useState('');
+  const [telefonoWs, setTelefonoWs] = useState('');
+  const [correoCliente, setCorreoCliente] = useState('');
+  const [copiado, setCopiado] = useState(false);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY_WIDTH, String(paperWidthMm));
+    } catch {
+      // ignore storage errors
+    }
+  }, [paperWidthMm]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      delete document.body.dataset.printMode;
+    };
+  }, [onClose]);
+
+  const tasa = pedido.tasaBcvAplicada || tasaBcvFallback || 1;
+  const totalUsd = getValorUsdSeguro(pedido.totalUsd, pedido.totalBs, tasa);
+  const baseUsd = getValorUsdSeguro(pedido.baseImponibleUsd, pedido.baseImponibleBs, tasa);
+  const ivaUsd = getValorUsdSeguro(pedido.ivaUsd, pedido.ivaBs, tasa);
+  const metodoPago = metodoPagoOverride ?? pedido.metodoPago;
+  const esPagado = pedido.estado === 'pagado';
+  const fechaEmision = pedido.pagadoEn ?? pedido.creadoEn;
+  const nombreMesa = getNombreMesa(pedido.mesaNumero, mesas);
+  const tipoDocumento = esPagado ? 'FACTURA DE VENTA' : 'PRE-CUENTA / PEDIDO';
+
+  // Escala tipográfica automática según ancho térmico (55mm–80mm)
+  const isNarrow = paperWidthMm <= 60;
+  const receiptFontPx = isNarrow ? 10 : paperWidthMm <= 72 ? 11 : 11.5;
+  const receiptPadMm = isNarrow ? 2.5 : 3.5;
+
+  const textoComprobante = useMemo(() => {
+    const lines: string[] = [
+      `*${nombreRestaurante || 'Comanda 360'}*`,
+      datosNegocio?.rif ? `RIF: ${datosNegocio.rif}` : '',
+      tipoDocumento,
+      `N.°: ${pedido.codigo}`,
+      `Fecha: ${formatFechaCorta(fechaEmision)} ${formatHora(fechaEmision)}`,
+      `Mesa: ${nombreMesa}`,
+      clienteNombre.trim() ? `Cliente: ${clienteNombre.trim()}` : '',
+      clienteDoc.trim() ? `C.I./RIF: ${clienteDoc.trim()}` : '',
+      metodoPago ? `Pago: ${METODO_PAGO_LABELS[metodoPago]}` : '',
+      pedido.pagoMovilReferencia ? `Ref.: #${pedido.pagoMovilReferencia}` : '',
+      '--------------------------------',
+      ...pedido.items.map((it) => {
+        const unitUsd = getValorUsdSeguro(it.precioUnitarioUsd, it.precioUnitarioBs, tasa);
+        const subUsd = unitUsd * it.cantidad;
+        const subBs = it.precioUnitarioBs * it.cantidad;
+        return `${it.cantidad}x ${it.nombre} — ${formatUsd(subUsd)} (${formatBs(subBs)})`;
+      }),
+      '--------------------------------',
+      `Base imponible: ${formatUsd(baseUsd)} (${formatBs(pedido.baseImponibleBs)})`,
+      `IVA (16%): ${formatUsd(ivaUsd)} (${formatBs(pedido.ivaBs)})`,
+      `*TOTAL: ${formatUsd(totalUsd)}*`,
+      `*TOTAL Bs.: ${formatBs(pedido.totalBs)}*`,
+      `Tasa BCV: ${formatTasaBcv(tasa)}`,
+      '',
+      '¡Gracias por su visita!',
+    ].filter((l, idx, arr) => l !== '' || arr[idx - 1] !== '');
+
+    return lines.join('\n').trim();
+  }, [
+    nombreRestaurante,
+    datosNegocio?.rif,
+    tipoDocumento,
+    pedido,
+    fechaEmision,
+    nombreMesa,
+    clienteNombre,
+    clienteDoc,
+    metodoPago,
+    tasa,
+    baseUsd,
+    ivaUsd,
+    totalUsd,
+  ]);
+
+  const whatsappUrl = useMemo(() => {
+    const cleanPhone = normalizePhoneForWhatsApp(telefonoWs);
+    const encoded = encodeURIComponent(textoComprobante);
+    return cleanPhone
+      ? `https://wa.me/${cleanPhone}?text=${encoded}`
+      : `https://wa.me/?text=${encoded}`;
+  }, [telefonoWs, textoComprobante]);
+
+  const mailtoUrl = useMemo(() => {
+    const subject = encodeURIComponent(
+      `${esPagado ? 'Factura' : 'Detalle de pedido'} ${pedido.codigo} — ${nombreRestaurante || 'Comanda 360'}`
+    );
+    const body = encodeURIComponent(textoComprobante.replace(/\*/g, ''));
+    const to = correoCliente.trim();
+    return `mailto:${encodeURIComponent(to)}?subject=${subject}&body=${body}`;
+  }, [correoCliente, esPagado, pedido.codigo, nombreRestaurante, textoComprobante]);
+
+  const handleImprimirTermica = () => {
+    const cleanup = () => {
+      delete document.body.dataset.printMode;
+      window.removeEventListener('afterprint', cleanup);
+    };
+    window.removeEventListener('afterprint', cleanup);
+    document.body.dataset.printMode = 'receipt';
+    window.addEventListener('afterprint', cleanup);
+    window.print();
+  };
+
+  const handleCopiar = async () => {
+    try {
+      await navigator.clipboard.writeText(textoComprobante.replace(/\*/g, ''));
+      setCopiado(true);
+      window.setTimeout(() => setCopiado(false), 1800);
+    } catch {
+      setCopiado(false);
+    }
+  };
+
+  const dynamicPageStyle = `@media print { @page { size: ${paperWidthMm}mm auto; margin: 0; } body[data-print-mode="receipt"] #thermal-receipt-sheet { width: ${paperWidthMm}mm !important; max-width: ${paperWidthMm}mm !important; padding: ${receiptPadMm}mm !important; font-size: ${receiptFontPx}px !important; } }`;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-[#0F291E]/45 backdrop-blur-[3px] flex items-center justify-center p-3 sm:p-5 overflow-y-auto dark:bg-black/70"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-modal-factura-venta"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <style>{dynamicPageStyle}</style>
+
+      <div className="bg-white border border-[#CBEAD4] rounded-2xl max-w-4xl w-full my-auto overflow-hidden shadow-[0_20px_44px_-14px_rgba(15,41,30,0.22),0_4px_12px_-2px_rgba(15,41,30,0.08)] dark:bg-[#221714] dark:border-[#432D26] dark:shadow-2xl">
+        {/* Cabecera */}
+        <div className="px-5 py-4 border-b border-[#CBEAD4] bg-[#ECF9F0] flex items-center justify-between gap-3 dark:border-[#432D26] dark:bg-[#160F0D]">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-[#0E5A40] text-white flex items-center justify-center shrink-0 dark:bg-[#CE5A11]">
+              <ReceiptText className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2
+                  id="titulo-modal-factura-venta"
+                  className="font-display text-lg font-bold text-[#0F291E] dark:text-[#F8F1E6]"
+                >
+                  Imprimir o enviar factura
+                </h2>
+                <span className="font-mono-tabular text-xs font-bold px-2 py-0.5 rounded-lg bg-white border border-[#CBEAD4] text-[#0E5A40] dark:bg-[#2E1F1B] dark:border-[#432D26] dark:text-[#E5BE73]">
+                  {pedido.codigo}
+                </span>
+              </div>
+              <p className="text-xs text-[#3F6250] truncate dark:text-[#D8C3B0]">
+                {nombreMesa} · {esPagado ? 'Venta pagada' : 'Pre-cuenta'} · Impresora térmica 55–80 mm, WhatsApp o correo
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-9 h-9 flex items-center justify-center rounded-[10px] border border-[#CBEAD4] bg-white text-[#3F6250] hover:bg-[#E3F6EA] hover:text-[#0F291E] dark:border-[#432D26] dark:bg-[#221714] dark:text-[#D8C3B0] dark:hover:bg-[#2E1F1B] dark:hover:text-[#F8F1E6]"
+            aria-label="Cerrar ventana de factura"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Contenido 2 columnas */}
+        <div className="p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 max-h-[80vh] overflow-y-auto">
+          {/* Columna izquierda: Vista previa térmica exacta */}
+          <div className="lg:col-span-6 space-y-4">
+            <div className="bg-[#ECF9F0] border border-[#CBEAD4] rounded-xl p-3.5 space-y-3 dark:bg-[#2E1F1B] dark:border-[#432D26]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-[#0F291E] dark:text-[#F8F1E6]">
+                  Ancho de papel térmico
+                </span>
+                <span className="font-mono-tabular text-xs font-bold text-[#0E5A40] dark:text-[#E5BE73]">
+                  {paperWidthMm} mm
+                </span>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {WIDTH_PRESETS.map((w) => {
+                  const active = paperWidthMm === w;
+                  return (
+                    <button
+                      key={w}
+                      type="button"
+                      onClick={() => setPaperWidthMm(w)}
+                      className={`px-2.5 py-1.5 rounded-[10px] text-xs font-mono-tabular font-semibold border transition-colors ${
+                        active
+                          ? 'bg-[#0E5A40] text-white border-[#0E5A40] dark:bg-[#CE5A11] dark:border-[#CE5A11]'
+                          : 'bg-white text-[#0F291E] border-[#CBEAD4] hover:border-[#0E5A40] dark:bg-[#221714] dark:text-[#D8C3B0] dark:border-[#432D26] dark:hover:border-[#E5BE73]'
+                      }`}
+                    >
+                      {w} mm
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center gap-3">
+                <span className="text-[11px] font-mono-tabular text-[#3F6250] dark:text-[#A78D80]">55</span>
+                <input
+                  type="range"
+                  min={WIDTH_MIN}
+                  max={WIDTH_MAX}
+                  step={1}
+                  value={paperWidthMm}
+                  onChange={(e) => setPaperWidthMm(clampWidth(Number(e.target.value)))}
+                  aria-label="Ajustar ancho del papel térmico en milímetros"
+                  className="flex-1 accent-[#0E5A40] dark:accent-[#E5BE73]"
+                />
+                <span className="text-[11px] font-mono-tabular text-[#3F6250] dark:text-[#A78D80]">80</span>
+                <input
+                  type="number"
+                  min={WIDTH_MIN}
+                  max={WIDTH_MAX}
+                  value={paperWidthMm}
+                  onChange={(e) => setPaperWidthMm(clampWidth(Number(e.target.value)))}
+                  className="w-16 px-2 py-1 text-xs font-mono-tabular text-center rounded-[10px] border border-[#B0DCBD] bg-white text-[#0F291E] dark:border-[#432D26] dark:bg-[#221714] dark:text-[#F8F1E6]"
+                />
+              </div>
+            </div>
+
+            {/* Papel térmico en vista previa */}
+            <div className="bg-[#D7EFE0] border border-[#CBEAD4] rounded-xl p-4 flex justify-center overflow-x-auto dark:bg-[#160F0D] dark:border-[#432D26]">
+              <div
+                id="thermal-receipt-sheet"
+                style={{
+                  width: `${paperWidthMm}mm`,
+                  maxWidth: '100%',
+                  padding: `${receiptPadMm}mm`,
+                  fontSize: `${receiptFontPx}px`,
+                }}
+                className="bg-white text-black font-mono-tabular leading-[1.35] border border-dashed border-neutral-300 shadow-[0_6px_18px_-6px_rgba(15,41,30,0.2)]"
+              >
+                <div className="text-center space-y-0.5 pb-1.5 border-b border-dashed border-neutral-500">
+                  <p className="font-bold text-[1.2em] uppercase tracking-tight">
+                    {nombreRestaurante || 'Comanda 360'}
+                  </p>
+                  {datosNegocio?.rif && (
+                    <p className="text-[0.9em]">RIF: {datosNegocio.rif}</p>
+                  )}
+                  <p className="font-bold pt-0.5">{tipoDocumento}</p>
+                </div>
+
+                <div className="py-1.5 space-y-0.5 border-b border-dashed border-neutral-500 text-[0.95em]">
+                  <div className="flex justify-between gap-2">
+                    <span>N.°:</span>
+                    <span className="font-bold">{pedido.codigo}</span>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span>Fecha:</span>
+                    <span>
+                      {formatFechaCorta(fechaEmision)} {formatHora(fechaEmision)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span>Mesa:</span>
+                    <span>{nombreMesa}</span>
+                  </div>
+                  {clienteNombre.trim() && (
+                    <div className="flex justify-between gap-2">
+                      <span>Cliente:</span>
+                      <span className="text-right break-words">{clienteNombre.trim()}</span>
+                    </div>
+                  )}
+                  {clienteDoc.trim() && (
+                    <div className="flex justify-between gap-2">
+                      <span>C.I./RIF:</span>
+                      <span>{clienteDoc.trim()}</span>
+                    </div>
+                  )}
+                  {metodoPago && (
+                    <div className="flex justify-between gap-2">
+                      <span>Pago:</span>
+                      <span className="text-right">{METODO_PAGO_LABELS[metodoPago]}</span>
+                    </div>
+                  )}
+                  {pedido.pagoMovilReferencia && (
+                    <div className="flex justify-between gap-2">
+                      <span>Ref.:</span>
+                      <span>#{pedido.pagoMovilReferencia}</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="py-1.5 space-y-1 border-b border-dashed border-neutral-500">
+                  <div className="flex justify-between font-bold text-[0.9em]">
+                    <span>CANT / DESC</span>
+                    <span>USD</span>
+                  </div>
+                  {pedido.items.map((it, idx) => {
+                    const unitUsd = getValorUsdSeguro(
+                      it.precioUnitarioUsd,
+                      it.precioUnitarioBs,
+                      tasa
+                    );
+                    const subUsd = unitUsd * it.cantidad;
+                    const subBs = it.precioUnitarioBs * it.cantidad;
+                    return (
+                      <div key={`${pedido.id}-tk-${idx}`} className="space-y-0.5">
+                        <div className="flex justify-between items-start gap-2">
+                          <span className="break-words">
+                            {it.cantidad}x {it.nombre}
+                          </span>
+                          <span className="shrink-0 font-semibold">{formatUsd(subUsd)}</span>
+                        </div>
+                        <div className="flex justify-between text-[0.85em] text-neutral-600 pl-2">
+                          <span>c/u {formatUsd(unitUsd)}</span>
+                          <span>{formatBs(subBs)}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="py-1.5 space-y-0.5 border-b border-dashed border-neutral-500 text-[0.95em]">
+                  <div className="flex justify-between gap-2">
+                    <span>Base Imp.:</span>
+                    <span>{formatUsd(baseUsd)}</span>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span>IVA (16%):</span>
+                    <span>{formatUsd(ivaUsd)}</span>
+                  </div>
+                  <div className="flex justify-between gap-2 font-bold text-[1.15em] pt-0.5">
+                    <span>TOTAL USD:</span>
+                    <span>{formatUsd(totalUsd)}</span>
+                  </div>
+                  <div className="flex justify-between gap-2 font-bold">
+                    <span>TOTAL Bs.:</span>
+                    <span>{formatBs(pedido.totalBs > 0 ? pedido.totalBs : usdToBs(totalUsd, tasa))}</span>
+                  </div>
+                  <div className="flex justify-between gap-2 text-[0.85em] pt-0.5">
+                    <span>Tasa BCV:</span>
+                    <span>{formatTasaBcv(tasa)}</span>
+                  </div>
+                </div>
+
+                <div className="pt-2 text-center text-[0.9em] space-y-0.5">
+                  <p className="font-semibold">¡Gracias por su visita!</p>
+                  <p className="text-[0.85em] text-neutral-600">
+                    {esPagado ? 'Comprobante de venta' : 'Documento informativo no fiscal'}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleImprimirTermica}
+              className="v60-btn-primary w-full min-h-[46px] px-4 py-2.5 text-sm font-semibold inline-flex items-center justify-center gap-2"
+            >
+              <Printer className="w-4 h-4" />
+              <span>Imprimir en impresora térmica ({paperWidthMm} mm)</span>
+            </button>
+          </div>
+
+          {/* Columna derecha: Datos opcionales del cliente + Envío digital */}
+          <div className="lg:col-span-6 space-y-4">
+            <div className="bg-[#ECF9F0] border border-[#CBEAD4] rounded-xl p-4 space-y-3 dark:bg-[#2E1F1B] dark:border-[#432D26]">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#0F291E] dark:text-[#E5BE73]">
+                Datos del cliente (opcional)
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
+                    Nombre / Razón social
+                  </label>
+                  <input
+                    type="text"
+                    value={clienteNombre}
+                    onChange={(e) => setClienteNombre(e.target.value)}
+                    placeholder="Ej: María Pérez"
+                    className="v60-input w-full text-xs px-3 py-2"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
+                    C.I. / RIF
+                  </label>
+                  <input
+                    type="text"
+                    value={clienteDoc}
+                    onChange={(e) => setClienteDoc(e.target.value)}
+                    placeholder="Ej: V-12345678"
+                    className="v60-input w-full text-xs font-mono-tabular px-3 py-2"
+                  />
+                </div>
+              </div>
+              <p className="text-[11px] text-[#3F6250] dark:text-[#A78D80]">
+                Se reflejan automáticamente en el ticket impreso, WhatsApp y correo.
+              </p>
+            </div>
+
+            {/* Enviar por WhatsApp */}
+            <div className="bg-white border border-[#CBEAD4] rounded-xl p-4 space-y-3 dark:bg-[#221714] dark:border-[#432D26]">
+              <div className="flex items-center gap-2">
+                <MessageCircle className="w-4 h-4 text-[#047857] dark:text-emerald-400" />
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#0F291E] dark:text-[#F8F1E6]">
+                  Enviar por WhatsApp
+                </h3>
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
+                  Número de WhatsApp (opcional)
+                </label>
+                <input
+                  type="tel"
+                  value={telefonoWs}
+                  onChange={(e) => setTelefonoWs(e.target.value)}
+                  placeholder="Ej: 0412-1234567 o +58 412 1234567"
+                  className="v60-input w-full text-xs font-mono-tabular px-3 py-2"
+                />
+              </div>
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full min-h-[42px] px-4 py-2 rounded-[10px] bg-[#10B981] hover:bg-[#059669] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors dark:bg-emerald-500 dark:text-[#052E16] dark:hover:bg-emerald-400"
+              >
+                <MessageCircle className="w-4 h-4" />
+                <span>
+                  {telefonoWs.trim() ? 'Abrir chat en WhatsApp' : 'Enviar por WhatsApp (elegir contacto)'}
+                </span>
+              </a>
+            </div>
+
+            {/* Enviar por correo */}
+            <div className="bg-white border border-[#CBEAD4] rounded-xl p-4 space-y-3 dark:bg-[#221714] dark:border-[#432D26]">
+              <div className="flex items-center gap-2">
+                <Mail className="w-4 h-4 text-[#0E5A40] dark:text-[#E5BE73]" />
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#0F291E] dark:text-[#F8F1E6]">
+                  Enviar por correo electrónico
+                </h3>
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
+                  Correo del cliente
+                </label>
+                <input
+                  type="email"
+                  value={correoCliente}
+                  onChange={(e) => setCorreoCliente(e.target.value)}
+                  placeholder="cliente@correo.com"
+                  className="v60-input w-full text-xs px-3 py-2"
+                />
+              </div>
+              <a
+                href={mailtoUrl}
+                className="w-full min-h-[42px] px-4 py-2 rounded-[10px] bg-[#E8542A] hover:bg-[#C9411B] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors dark:bg-[#E5BE73] dark:text-[#2A1A15] dark:hover:bg-[#F8F1E6]"
+              >
+                <Mail className="w-4 h-4" />
+                <span>Abrir en app de correo</span>
+              </a>
+            </div>
+
+            {/* Copiar texto */}
+            <button
+              type="button"
+              onClick={handleCopiar}
+              className="v60-btn-secondary w-full min-h-[40px] px-4 py-2 text-xs font-semibold inline-flex items-center justify-center gap-2"
+            >
+              {copiado ? (
+                <>
+                  <Check className="w-4 h-4 text-[#047857] dark:text-emerald-400" />
+                  <span>Recibo copiado al portapapeles</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-4 h-4" />
+                  <span>Copiar texto de la factura</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

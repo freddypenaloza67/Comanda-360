@@ -1,14 +1,25 @@
 import { useMemo, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Download, Lock, QrCode, RotateCcw, Shield } from 'lucide-react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Download,
+  Lock,
+  Printer,
+  QrCode,
+  RotateCcw,
+  Shield,
+} from 'lucide-react';
+import { FacturaVentaModal } from '../components/FacturaVentaModal';
 import { OperationalHeader } from '../components/OperationalHeader';
 import { QrPrintModal } from '../components/QrPrintModal';
 import { StaffManagerModal } from '../components/StaffManagerModal';
 import { useAuth } from '../store/authStore';
 import { useRestaurantStore } from '../store/restaurantStore';
-import { MetodoPago } from '../types/restaurant';
+import { MetodoPago, Pedido } from '../types/restaurant';
 import {
   formatBs,
   formatFechaCorta,
+  formatHora,
   formatUsd,
   formatUsdCompact,
   getFechaHoyISO,
@@ -38,6 +49,7 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
   const [reiniciandoSistema, setReiniciandoSistema] = useState(false);
   const [modalReinicioError, setModalReinicioError] = useState<string | null>(null);
   const [confirmandoDemo, setConfirmandoDemo] = useState(false);
+  const [pedidoFacturaModal, setPedidoFacturaModal] = useState<Pedido | null>(null);
 
   const abrirModalReinicio = () => {
     setReiniciarIncluirCartaMesas(false);
@@ -118,6 +130,14 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
   );
 
   const tasaBcv = state.cotizacionBcv?.tasaBsPorUsd || 1;
+
+  const facturasHoy = useMemo(
+    () =>
+      state.pedidos
+        .filter((p) => p.estado === 'pagado')
+        .sort((a, b) => (b.pagadoEn ?? b.creadoEn) - (a.pagadoEn ?? a.creadoEn)),
+    [state.pedidos]
+  );
 
   // Datos vivos de hoy (si aún no se han cerrado en el historial)
   const ventasHoyLive = useMemo(() => {
@@ -656,6 +676,88 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
           </div>
         </section>
 
+        {/* Facturas y Ventas de la Jornada (Térmica 55–80 mm, WhatsApp, Correo) */}
+        <section className="bg-white border border-[#CBEAD4] rounded-2xl p-5 sm:p-6 space-y-4 shadow-[0_4px_16px_-4px_rgba(15,41,30,0.12),0_1px_3px_rgba(15,41,30,0.05)] dark:bg-[#221714] dark:backdrop-blur-none dark:border-[#432D26] dark:shadow-none">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#CBEAD4] pb-3 dark:border-[#432D26]">
+            <div>
+              <h2 className="text-lg font-bold text-[#0F291E] dark:text-[#F8F1E6]">
+                Facturas y Ventas de la Jornada
+              </h2>
+              <p className="text-xs text-[#3F6250] dark:text-[#D8C3B0]">
+                Imprime en impresora térmica (55–80 mm) o envía por WhatsApp y correo electrónico
+              </p>
+            </div>
+            <span className="font-mono-tabular text-xs font-semibold text-[#0E5A40] dark:text-[#E5BE73]">
+              {facturasHoy.length} factura{facturasHoy.length === 1 ? '' : 's'}
+            </span>
+          </div>
+
+          {facturasHoy.length === 0 ? (
+            <p className="py-6 text-sm text-[#3F6250] text-center dark:text-[#D8C3B0]">
+              Todavía no hay ventas cobradas en la jornada actual.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-xs bg-[#0E5A40] text-white uppercase tracking-wider border-b border-[#CBEAD4] dark:bg-[#160F0D] dark:text-[#D8C3B0] dark:border-[#432D26]">
+                    <th className="py-2.5 px-3 font-bold">Factura</th>
+                    <th className="py-2.5 px-3 font-bold">Mesa</th>
+                    <th className="py-2.5 px-3 font-bold">Método</th>
+                    <th className="py-2.5 px-3 font-bold text-right">Total</th>
+                    <th className="py-2.5 px-3 font-bold text-right">Acción</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#D7EFE0] dark:divide-[#432D26]/70">
+                  {facturasHoy.map((p) => (
+                    <tr key={p.id} className="hover:bg-[#ECF9F0] dark:hover:bg-[#2E1F1B]">
+                      <td className="py-3 px-3 font-mono-tabular whitespace-nowrap">
+                        <span className="font-bold text-[#0F291E] dark:text-[#F8F1E6]">
+                          {p.codigo}
+                        </span>
+                        <span className="block text-[11px] text-[#3F6250] dark:text-[#D8C3B0]">
+                          {formatHora(p.pagadoEn ?? p.creadoEn)}
+                        </span>
+                      </td>
+                      <td className="py-3 px-3 font-medium text-[#0F291E] dark:text-[#F8F1E6]">
+                        {getNombreMesa(p.mesaNumero, state.mesas)}
+                      </td>
+                      <td className="py-3 px-3 text-xs text-[#3F6250] whitespace-nowrap dark:text-[#D8C3B0]">
+                        {p.metodoPago ? METODO_PAGO_LABELS[p.metodoPago] : '—'}
+                        {p.pagoMovilReferencia ? ` · #${p.pagoMovilReferencia}` : ''}
+                      </td>
+                      <td className="py-3 px-3 text-right font-mono-tabular whitespace-nowrap">
+                        <span className="block font-bold text-[#0F291E] dark:text-[#F8F1E6]">
+                          {formatUsd(
+                            getValorUsdSeguro(
+                              p.totalUsd,
+                              p.totalBs,
+                              p.tasaBcvAplicada ?? tasaBcv
+                            )
+                          )}
+                        </span>
+                        <span className="block text-[11px] text-[#3F6250] dark:text-[#D8C3B0]">
+                          {formatBs(p.totalBs)}
+                        </span>
+                      </td>
+                      <td className="py-3 px-3 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => setPedidoFacturaModal(p)}
+                          className="px-3 py-1.5 rounded-[10px] border border-[#CBEAD4] bg-white text-[#0F291E] hover:bg-[#E3F6EA] hover:border-[#0E5A40]/60 hover:text-[#0E5A40] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors dark:border-[#432D26] dark:bg-[#221714] dark:text-[#F8F1E6] dark:hover:bg-[#2E1F1B] dark:hover:border-[#E5BE73] dark:hover:text-[#E5BE73]"
+                        >
+                          <Printer className="w-3.5 h-3.5" />
+                          <span>Imprimir / Enviar</span>
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
         {/* Historial de días cerrados */}
         <section className="bg-white border border-[#CBEAD4] rounded-2xl p-5 sm:p-6 space-y-4 shadow-[0_4px_16px_-4px_rgba(15,41,30,0.12),0_1px_3px_rgba(15,41,30,0.05)] dark:bg-[#221714] dark:backdrop-blur-none dark:border-[#432D26] dark:shadow-none">
           <div className="border-b border-[#CBEAD4] pb-3 dark:border-[#432D26]">
@@ -1069,6 +1171,17 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
             </div>
           </div>
         </div>
+      )}
+      {/* Modal Imprimir / Enviar Factura de Venta */}
+      {pedidoFacturaModal && (
+        <FacturaVentaModal
+          pedido={pedidoFacturaModal}
+          nombreRestaurante={state.nombreRestaurante}
+          mesas={state.mesas}
+          tasaBcvFallback={tasaBcv}
+          datosNegocio={state.datosPagoMovil}
+          onClose={() => setPedidoFacturaModal(null)}
+        />
       )}
     </div>
   );

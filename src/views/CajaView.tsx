@@ -12,14 +12,17 @@ import {
   Minus,
   Pencil,
   Plus,
+  Printer,
   QrCode,
   RefreshCw,
   Smartphone,
   Store,
   Trash2,
   Unlock,
+  X,
   XCircle,
 } from 'lucide-react';
+import { FacturaVentaModal } from '../components/FacturaVentaModal';
 import { MenuEditorModal } from '../components/MenuEditorModal';
 import { MesasEditorModal } from '../components/MesasEditorModal';
 import { OperationalHeader } from '../components/OperationalHeader';
@@ -94,6 +97,8 @@ export function CajaView({ onNavigate }: CajaViewProps) {
   const [errorMesas, setErrorMesas] = useState<string | null>(null);
   const [errorCierre, setErrorCierre] = useState<string | null>(null);
   const [cierreExitoMsg, setCierreExitoMsg] = useState<string | null>(null);
+  const [pedidoFacturaModal, setPedidoFacturaModal] = useState<Pedido | null>(null);
+  const [ultimoCobroId, setUltimoCobroId] = useState<string | null>(null);
 
   const abrirEditorMenu = (menuItemId: string | null = null) => {
     setProductoFocusEditor(menuItemId);
@@ -180,6 +185,9 @@ export function CajaView({ onNavigate }: CajaViewProps) {
       porMetodoBs[m] = (porMetodoBs[m] ?? 0) + p.totalBs;
       porMetodoUsd[m] = (porMetodoUsd[m] ?? 0) + pUsd;
     }
+    const pagadosOrdenados = [...pagados].sort(
+      (a, b) => (b.pagadoEn ?? b.creadoEn) - (a.pagadoEn ?? a.creadoEn)
+    );
     return {
       totalVentasBs,
       totalVentasUsd,
@@ -188,6 +196,7 @@ export function CajaView({ onNavigate }: CajaViewProps) {
       promedioUsd,
       porMetodoBs,
       porMetodoUsd,
+      pagadosOrdenados,
     };
   }, [state.pedidos, tasaBcv]);
 
@@ -246,7 +255,9 @@ export function CajaView({ onNavigate }: CajaViewProps) {
 
   const ejecutarCobro = () => {
     if (!pedidoCobrando) return;
-    confirmarPago(pedidoCobrando.id, metodoCobro);
+    const idCobrado = pedidoCobrando.id;
+    confirmarPago(idCobrado, metodoCobro);
+    setUltimoCobroId(idCobrado);
     setPedidoCobrando(null);
   };
 
@@ -313,6 +324,50 @@ export function CajaView({ onNavigate }: CajaViewProps) {
             </p>
           </div>
         </div>
+
+        {/* Aviso rápido tras cobrar un pedido */}
+        {ultimoCobroId && (() => {
+          const pedidoCobrado = state.pedidos.find((p) => p.id === ultimoCobroId);
+          if (!pedidoCobrado) return null;
+          return (
+            <div className="bg-[#DCFCE7] border border-[#86EFAC] rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-[0_2px_8px_-2px_rgba(15,41,30,0.08)] dark:bg-emerald-950/40 dark:border-emerald-700/60 dark:shadow-none">
+              <div className="flex items-center gap-2.5 text-xs sm:text-sm text-[#047857] dark:text-emerald-300">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>
+                  Cobro registrado:{' '}
+                  <strong className="font-mono-tabular">{pedidoCobrado.codigo}</strong> (
+                  {getNombreMesa(pedidoCobrado.mesaNumero, state.mesas)} ·{' '}
+                  {formatUsd(
+                    getValorUsdSeguro(
+                      pedidoCobrado.totalUsd,
+                      pedidoCobrado.totalBs,
+                      pedidoCobrado.tasaBcvAplicada ?? tasaBcv
+                    )
+                  )}
+                  )
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPedidoFacturaModal(pedidoCobrado)}
+                  className="px-3 py-1.5 rounded-[10px] bg-[#0E5A40] hover:bg-[#0A422F] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap dark:bg-emerald-500 dark:text-[#052E16] dark:hover:bg-emerald-400"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>Imprimir / Enviar factura</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setUltimoCobroId(null)}
+                  className="p-1.5 rounded-[10px] text-[#047857] hover:bg-[#86EFAC]/40 dark:text-emerald-300 dark:hover:bg-emerald-900/50"
+                  aria-label="Ocultar aviso de cobro"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Control de Cotización BCV del Día + Ajuste manual */}
         <section className="bg-white border border-[#CBEAD4] rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-[0_4px_16px_-4px_rgba(15,41,30,0.12),0_1px_3px_rgba(15,41,30,0.05)] dark:bg-[#221714] dark:backdrop-blur-none dark:border-[#432D26] dark:shadow-none">
@@ -875,19 +930,29 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                             )}
                           </div>
 
-                          <button
-                            type="button"
-                            disabled={state.jornadaCerrada}
-                            onClick={() => abrirModalCobro(pedido)}
-                            className={`min-h-[42px] px-4 py-2 text-xs font-semibold rounded-xl transition-colors whitespace-nowrap inline-flex items-center gap-1.5 ${
- estaListo
- ? 'bg-[#0E5A40] text-white hover:bg-[#0A422F] dark:bg-[#CE5A11] dark:hover:bg-[#B24B0C]'
- : 'bg-[#0E5A40] text-white hover:bg-[#0A422F] dark:bg-[#E5BE73] dark:text-[#2A1A15] dark:hover:bg-[#F8F1E6]'
- }`}
-                          >
-                            <CheckCircle2 className="w-4 h-4" />
-                            <span>Cobrar y liberar mesa</span>
-                          </button>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setPedidoFacturaModal(pedido)}
+                              className="min-h-[42px] px-3 py-2 text-xs font-semibold rounded-[10px] border border-[#CBEAD4] bg-white text-[#0F291E] hover:bg-[#E3F6EA] hover:border-[#0E5A40]/60 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 dark:border-[#432D26] dark:bg-[#221714] dark:text-[#F8F1E6] dark:hover:bg-[#2E1F1B] dark:hover:border-[#E5BE73]"
+                            >
+                              <Printer className="w-3.5 h-3.5" />
+                              <span>Factura</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={state.jornadaCerrada}
+                              onClick={() => abrirModalCobro(pedido)}
+                              className={`min-h-[42px] px-4 py-2 text-xs font-semibold rounded-[10px] transition-colors whitespace-nowrap inline-flex items-center gap-1.5 ${
+                                estaListo
+                                  ? 'bg-[#0E5A40] text-white hover:bg-[#0A422F] dark:bg-[#CE5A11] dark:hover:bg-[#B24B0C]'
+                                  : 'bg-[#0E5A40] text-white hover:bg-[#0A422F] dark:bg-[#E5BE73] dark:text-[#2A1A15] dark:hover:bg-[#F8F1E6]'
+                              }`}
+                            >
+                              <CheckCircle2 className="w-4 h-4" />
+                              <span>Cobrar y liberar mesa</span>
+                            </button>
+                          </div>
                         </div>
                       </div>
                     );
@@ -1313,6 +1378,53 @@ export function CajaView({ onNavigate }: CajaViewProps) {
                   <span>Abrir nueva jornada</span>
                 </button>
               )}
+              {resumenHoy.pagadosOrdenados.length > 0 && (
+                <div className="space-y-2 pt-2 border-t border-[#CBEAD4] dark:border-[#432D26]">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold text-[#0F291E] dark:text-[#F8F1E6]">
+                      Facturas cobradas hoy ({resumenHoy.pagadosOrdenados.length})
+                    </span>
+                    <span className="text-[11px] text-[#3F6250] dark:text-[#A78D80]">
+                      55–80 mm / WhatsApp / Correo
+                    </span>
+                  </div>
+                  <div className="max-h-52 overflow-y-auto divide-y divide-[#D7EFE0] border border-[#CBEAD4] rounded-xl bg-white dark:divide-[#432D26]/70 dark:border-[#432D26] dark:bg-[#2E1F1B]">
+                    {resumenHoy.pagadosOrdenados.slice(0, 12).map((p) => (
+                      <div
+                        key={p.id}
+                        className="px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <p className="font-mono-tabular font-bold text-[#0F291E] truncate dark:text-[#F8F1E6]">
+                            {p.codigo}{' '}
+                            <span className="font-sans font-medium text-[#3F6250] dark:text-[#D8C3B0]">
+                              · {getNombreMesa(p.mesaNumero, state.mesas)}
+                            </span>
+                          </p>
+                          <p className="text-[11px] font-mono-tabular text-[#3F6250] dark:text-[#A78D80]">
+                            {formatHora(p.pagadoEn ?? p.creadoEn)} ·{' '}
+                            {formatUsd(
+                              getValorUsdSeguro(
+                                p.totalUsd,
+                                p.totalBs,
+                                p.tasaBcvAplicada ?? tasaBcv
+                              )
+                            )}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setPedidoFacturaModal(p)}
+                          className="shrink-0 px-2.5 py-1.5 rounded-[10px] border border-[#CBEAD4] bg-[#ECF9F0] text-[#0E5A40] hover:bg-[#D4F0DE] text-[11px] font-semibold inline-flex items-center gap-1 dark:border-[#432D26] dark:bg-[#221714] dark:text-[#E5BE73] dark:hover:border-[#E5BE73]"
+                        >
+                          <Printer className="w-3 h-3" />
+                          <span>Factura</span>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </section>
 
           </div>
@@ -1508,6 +1620,18 @@ export function CajaView({ onNavigate }: CajaViewProps) {
           onActualizarProducto={actualizarProducto}
           onEliminarProducto={eliminarProducto}
           onClose={() => setEditorMenuAbierto(false)}
+        />
+      )}
+
+      {/* Modal Imprimir / Enviar Factura de Venta (55-80mm, WhatsApp, Correo) */}
+      {pedidoFacturaModal && (
+        <FacturaVentaModal
+          pedido={pedidoFacturaModal}
+          nombreRestaurante={state.nombreRestaurante}
+          mesas={state.mesas}
+          tasaBcvFallback={tasaBcv}
+          datosNegocio={state.datosPagoMovil}
+          onClose={() => setPedidoFacturaModal(null)}
         />
       )}
 
