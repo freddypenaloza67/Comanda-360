@@ -266,41 +266,41 @@ export function ProveedorSelect({ proveedores, value, onChange }: ProveedorSelec
           setQuery('');
           setOpen((v) => !v);
         }}
-        className="w-full min-h-[36px] text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] hover:border-[#CE5A11] dark:hover:border-[#E5BE73] flex items-center justify-between gap-2 transition-colors cursor-pointer"
+        className="v60-input w-full min-h-[38px] text-xs px-3.5 py-2 flex items-center justify-between gap-2 cursor-pointer font-medium"
         aria-haspopup="listbox"
         aria-expanded={open}
       >
-        <span className="truncate font-medium">
+        <span className="truncate font-semibold text-[#0F291E] dark:text-[#F8F1E6]">
           {value === 'todos' ? 'Todos los proveedores' : seleccionados?.nombre || 'Proveedor'}
         </span>
         <ChevronDown
-          className={`w-3.5 h-3.5 text-[#8E6D61] dark:text-[#A78D80] shrink-0 transition-transform ${
-            open ? 'rotate-180' : ''
-          }`}
+          className={`w-4 h-4 text-[#3F6250] dark:text-[#D8C3B0] shrink-0 transition-transform ${
+ open ? 'rotate-180' : ''
+ }`}
         />
       </button>
 
       {open && (
         <div
           role="listbox"
-          className="absolute left-0 top-full mt-1.5 z-40 w-full min-w-[240px] bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-xl shadow-xl p-1.5 space-y-1"
+          className="absolute left-0 top-full mt-1.5 z-40 w-full min-w-[240px] bg-white border border-[#CBEAD4] rounded-2xl shadow-[0_18px_40px_-12px_rgba(15,41,30,0.18),0_4px_12px_-2px_rgba(15,41,30,0.08)] p-2 space-y-1.5 dark:bg-[#221714] dark:backdrop-blur-none dark:border-[#432D26] dark:shadow-none"
         >
           {proveedores.length > 4 && (
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-[#8E6D61] dark:text-[#A78D80] absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-[#3F6250] absolute left-2.5 top-1/2 -translate-y-1/2 dark:text-[#A78D80]" />
               <input
                 ref={inputRef}
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Buscar por nombre o RIF..."
-                className="w-full text-xs pl-8 pr-7 py-1.5 rounded-lg border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#160F0D] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
+                className="v60-input w-full text-xs pl-8 pr-7 py-1.5"
               />
               {query && (
                 <button
                   type="button"
                   onClick={() => setQuery('')}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-[#8E6D61] hover:text-[#2A1A15] dark:hover:text-[#F8F1E6]"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-[#3F6250] hover:text-[#0F291E] dark:text-[#A78D80] dark:hover:text-[#F8F1E6]"
                   aria-label="Limpiar búsqueda de proveedor"
                 >
                   <X className="w-3 h-3" />
@@ -318,18 +318,18 @@ export function ProveedorSelect({ proveedores, value, onChange }: ProveedorSelec
                 onChange('todos');
                 setOpen(false);
               }}
-              className={`w-full text-left px-2.5 py-2 rounded-lg text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
-                value === 'todos'
-                  ? 'bg-[#CE5A11]/10 text-[#CE5A11] dark:bg-[#E5BE73]/15 dark:text-[#E5BE73] font-semibold'
-                  : 'text-[#2A1A15] dark:text-[#F8F1E6] hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B]'
-              }`}
+              className={`w-full text-left px-3 py-2 rounded-xl text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+ value === 'todos'
+ ? 'bg-[#E3F6EA] text-[#0E5A40] font-semibold dark:bg-[#E5BE73]/15 dark:text-[#E5BE73]'
+ : 'text-[#0F291E] hover:bg-[#E3F6EA] dark:text-[#F8F1E6] dark:hover:bg-[#2E1F1B]'
+ }`}
             >
               <span>Todos los proveedores</span>
               {value === 'todos' && <Check className="w-3.5 h-3.5 shrink-0" />}
             </button>
 
             {filtrados.length === 0 ? (
-              <p className="px-2.5 py-3 text-[11px] text-[#8E6D61] dark:text-[#A78D80] text-center">
+              <p className="px-2.5 py-3 text-[11px] text-[#3F6250] text-center dark:text-[#D8C3B0]">
                 Sin coincidencias
               </p>
             ) : (
@@ -345,16 +345,16 @@ export function ProveedorSelect({ proveedores, value, onChange }: ProveedorSelec
                       onChange(p.id);
                       setOpen(false);
                     }}
-                    className={`w-full text-left px-2.5 py-2 rounded-lg text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
-                      active
-                        ? 'bg-[#CE5A11]/10 text-[#CE5A11] dark:bg-[#E5BE73]/15 dark:text-[#E5BE73] font-semibold'
-                        : 'text-[#2A1A15] dark:text-[#F8F1E6] hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B]'
-                    }`}
+                    className={`w-full text-left px-3 py-2 rounded-xl text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+ active
+ ? 'bg-[#E3F6EA] text-[#0E5A40] font-semibold dark:bg-[#E5BE73]/15 dark:text-[#E5BE73]'
+ : 'text-[#0F291E] hover:bg-[#E3F6EA] dark:text-[#F8F1E6] dark:hover:bg-[#2E1F1B]'
+ }`}
                   >
                     <span className="min-w-0">
                       <span className="block truncate">{p.nombre}</span>
                       {p.rif && (
-                        <span className="block text-[10px] font-mono-tabular text-[#8E6D61] dark:text-[#A78D80] truncate">
+                        <span className="block text-[10px] font-mono-tabular text-[#3F6250] truncate dark:text-[#D8C3B0]">
                           {p.rif}
                         </span>
                       )}
@@ -374,7 +374,7 @@ export function ProveedorSelect({ proveedores, value, onChange }: ProveedorSelec
 function VariacionBadge({ info }: { info: VariacionInfo }) {
   if (info.tipo === 'na') {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#F4EDE3] text-[#6B453A] dark:bg-[#2E1F1B] dark:text-[#D8C3B0]">
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-[#CBEAD4] text-[11px] font-semibold bg-[#ECF9F0] text-[#3F6250] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#D8C3B0]">
         <Minus className="w-3 h-3" />
         <span>N/A</span>
       </span>
@@ -382,7 +382,7 @@ function VariacionBadge({ info }: { info: VariacionInfo }) {
   }
   if (info.tipo === 'nuevo') {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-100 text-sky-900 dark:bg-sky-900/40 dark:text-sky-200">
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-[#BAE6FD] text-[11px] font-semibold bg-[#F0F9FF] text-[#0369A1] dark:border-sky-700/60 dark:bg-sky-900/40 dark:text-sky-200">
         <span>Nuevo</span>
       </span>
     );
@@ -392,13 +392,13 @@ function VariacionBadge({ info }: { info: VariacionInfo }) {
   const igual = Math.abs(pct) < 0.05;
   return (
     <span
-      className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md text-[11px] font-mono-tabular font-semibold ${
-        igual
-          ? 'bg-[#F4EDE3] text-[#6B453A] dark:bg-[#2E1F1B] dark:text-[#D8C3B0]'
-          : subio
-            ? 'bg-[#CE1408]/10 text-[#CE1408] dark:bg-[#CE1408]/20 dark:text-[#FCA5A5]'
-            : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400'
-      }`}
+      className={`inline-flex items-center gap-0.5 px-2.5 py-0.5 rounded-full border text-[11px] font-mono-tabular font-semibold ${
+ igual
+ ? 'bg-[#ECF9F0] text-[#3F6250] border-[#CBEAD4] dark:bg-[#2E1F1B] dark:text-[#D8C3B0] dark:border-[#432D26]'
+ : subio
+ ? 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA] dark:bg-[#CE1408]/15 dark:text-[#FCA5A5] dark:border-[#CE1408]/45'
+ : 'bg-[#DCFCE7] text-[#047857] border-[#86EFAC] dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-700/60'
+ }`}
     >
       {igual ? (
         <Minus className="w-3 h-3" />
@@ -610,25 +610,25 @@ export function ComprasComparativaPanel({
   const hayAnuladas = statsA.anuladas > 0 || statsB.anuladas > 0;
 
   return (
-    <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-5 space-y-5">
+    <div className="v60-glass p-5 sm:p-6 space-y-5">
       {/* Cabecera de comparativa */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-[#E5D8C8] dark:border-[#432D26] pb-3.5">
-        <div>
-          <h2 className="text-sm sm:text-base font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-[#CBEAD4] pb-4 dark:border-[#432D26]">
+        <div className="text-left">
+          <h2 className="font-display text-base sm:text-lg font-bold text-[#0F291E] dark:text-[#F8F1E6]">
             Comparativa de Periodos · {esTodos ? 'Todos los proveedores' : proveedorNombreLabel}
           </h2>
-          <p className="text-xs text-[#6B453A] dark:text-[#D8C3B0] mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+          <p className="text-xs text-[#3F6250] mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 dark:text-[#D8C3B0]">
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-xs bg-[#CE5A11] shrink-0" />
+              <span className="w-2.5 h-2.5 rounded-sm bg-[#0E5A40] shrink-0 dark:bg-[#CE5A11]" />
               <span>
-                <strong>A:</strong> {formatRangoCorto(rangoA)}
+                <strong className="text-[#0F291E] dark:text-[#F8F1E6]">A:</strong> {formatRangoCorto(rangoA)}
               </span>
             </span>
-            <span className="opacity-40">vs</span>
+            <span className="opacity-50">vs</span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-xs bg-[#6B453A] dark:bg-[#E5BE73] shrink-0" />
+              <span className="w-2.5 h-2.5 rounded-sm bg-[#E8542A] shrink-0 dark:bg-[#E5BE73]" />
               <span>
-                <strong>B:</strong> {formatRangoCorto(rangoB)}
+                <strong className="text-[#0F291E] dark:text-[#F8F1E6]">B:</strong> {formatRangoCorto(rangoB)}
               </span>
             </span>
           </p>
@@ -636,41 +636,41 @@ export function ComprasComparativaPanel({
 
         <div className="flex flex-wrap items-center gap-2">
           {esTodos && (
-            <div className="inline-flex items-center gap-1 p-1 bg-[#FCF8F2] dark:bg-[#160F0D] border border-[#E5D8C8] dark:border-[#432D26] rounded-xl">
+            <div className="inline-flex items-center p-1 rounded-xl bg-[#ECF9F0] border border-[#CBEAD4] dark:bg-[#2E1F1B] dark:border-[#432D26]">
               <button
                 type="button"
                 onClick={() => setModoAgrupacion('proveedor')}
-                className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
-                  agrupacionEfectiva === 'proveedor'
-                    ? 'bg-white dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] shadow-xs'
-                    : 'text-[#6B453A] dark:text-[#D8C3B0]'
-                }`}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap cursor-pointer ${
+ agrupacionEfectiva === 'proveedor'
+ ? 'bg-white text-[#0E5A40] shadow-[0_1px_3px_rgba(15,41,30,0.12)] dark:bg-[#221714] dark:text-[#E5BE73] dark:shadow-none'
+ : 'text-[#3F6250] hover:text-[#0F291E] dark:text-[#D8C3B0] dark:hover:text-[#F8F1E6]'
+ }`}
               >
                 Por proveedor
               </button>
               <button
                 type="button"
                 onClick={() => setModoAgrupacion('tiempo')}
-                className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
-                  agrupacionEfectiva === 'tiempo'
-                    ? 'bg-white dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] shadow-xs'
-                    : 'text-[#6B453A] dark:text-[#D8C3B0]'
-                }`}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap cursor-pointer ${
+ agrupacionEfectiva === 'tiempo'
+ ? 'bg-white text-[#0E5A40] shadow-[0_1px_3px_rgba(15,41,30,0.12)] dark:bg-[#221714] dark:text-[#E5BE73] dark:shadow-none'
+ : 'text-[#3F6250] hover:text-[#0F291E] dark:text-[#D8C3B0] dark:hover:text-[#F8F1E6]'
+ }`}
               >
                 Por día / sem.
               </button>
             </div>
           )}
 
-          <div className="inline-flex items-center gap-1 p-1 bg-[#FCF8F2] dark:bg-[#160F0D] border border-[#E5D8C8] dark:border-[#432D26] rounded-xl">
+          <div className="inline-flex items-center p-1 rounded-xl bg-[#ECF9F0] border border-[#CBEAD4] dark:bg-[#2E1F1B] dark:border-[#432D26]">
             <button
               type="button"
               onClick={() => setVistaVisual('ambas')}
-              className={`px-2 py-1 text-[11px] font-semibold rounded-lg transition-colors cursor-pointer ${
-                vistaVisual === 'ambas'
-                  ? 'bg-white dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] shadow-xs'
-                  : 'text-[#6B453A] dark:text-[#D8C3B0]'
-              }`}
+              className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
+ vistaVisual === 'ambas'
+ ? 'bg-white text-[#0E5A40] shadow-[0_1px_3px_rgba(15,41,30,0.12)] dark:bg-[#221714] dark:text-[#E5BE73] dark:shadow-none'
+ : 'text-[#3F6250] hover:text-[#0F291E] dark:text-[#D8C3B0] dark:hover:text-[#F8F1E6]'
+ }`}
               title="Mostrar gráfico y tabla"
             >
               Ambos
@@ -678,11 +678,11 @@ export function ComprasComparativaPanel({
             <button
               type="button"
               onClick={() => setVistaVisual('grafico')}
-              className={`px-2 py-1 text-[11px] font-semibold rounded-lg transition-colors inline-flex items-center gap-1 cursor-pointer ${
-                vistaVisual === 'grafico'
-                  ? 'bg-white dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] shadow-xs'
-                  : 'text-[#6B453A] dark:text-[#D8C3B0]'
-              }`}
+              className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-all inline-flex items-center gap-1 cursor-pointer ${
+ vistaVisual === 'grafico'
+ ? 'bg-white text-[#0E5A40] shadow-[0_1px_3px_rgba(15,41,30,0.12)] dark:bg-[#221714] dark:text-[#E5BE73] dark:shadow-none'
+ : 'text-[#3F6250] hover:text-[#0F291E] dark:text-[#D8C3B0] dark:hover:text-[#F8F1E6]'
+ }`}
               title="Solo gráfico"
             >
               <BarChart3 className="w-3.5 h-3.5" />
@@ -690,11 +690,11 @@ export function ComprasComparativaPanel({
             <button
               type="button"
               onClick={() => setVistaVisual('tabla')}
-              className={`px-2 py-1 text-[11px] font-semibold rounded-lg transition-colors inline-flex items-center gap-1 cursor-pointer ${
-                vistaVisual === 'tabla'
-                  ? 'bg-white dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] shadow-xs'
-                  : 'text-[#6B453A] dark:text-[#D8C3B0]'
-              }`}
+              className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-all inline-flex items-center gap-1 cursor-pointer ${
+ vistaVisual === 'tabla'
+ ? 'bg-white text-[#0E5A40] shadow-[0_1px_3px_rgba(15,41,30,0.12)] dark:bg-[#221714] dark:text-[#E5BE73] dark:shadow-none'
+ : 'text-[#3F6250] hover:text-[#0F291E] dark:text-[#D8C3B0] dark:hover:text-[#F8F1E6]'
+ }`}
               title="Solo tabla"
             >
               <Table2 className="w-3.5 h-3.5" />
@@ -704,78 +704,78 @@ export function ComprasComparativaPanel({
       </div>
 
       {/* Resumen comparativo A vs B */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="bg-[#FCF8F2] dark:bg-[#160F0D] border border-[#E5D8C8] dark:border-[#432D26] rounded-xl p-3.5 space-y-1.5">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+        <div className="bg-white border border-[#CBEAD4] rounded-2xl p-4 space-y-1.5 shadow-[0_2px_8px_-2px_rgba(15,41,30,0.08)] dark:bg-[#221714] dark:border-[#432D26] dark:shadow-none">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-medium text-[#6B453A] dark:text-[#D8C3B0]">
+            <span className="text-xs font-medium text-[#3F6250] dark:text-[#D8C3B0]">
               Total Compras (A vs B)
             </span>
             <VariacionBadge info={varTotal} />
           </div>
-          <p className="font-mono-tabular text-lg font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+          <p className="font-mono-tabular text-xl font-bold text-[#0F291E] dark:text-[#F8F1E6]">
             {formatUsd(statsA.totalUsd)}
           </p>
-          <p className="font-mono-tabular text-[11px] text-[#6B453A] dark:text-[#D8C3B0]">
+          <p className="font-mono-tabular text-xs text-[#3F6250] dark:text-[#D8C3B0]">
             B: {formatUsd(statsB.totalUsd)} · Dif:{' '}
             <strong
               className={
                 diffTotalUsd > 0
-                  ? 'text-[#CE1408] dark:text-[#FCA5A5]'
+                  ? 'text-[#B91C1C] dark:text-[#FCA5A5]'
                   : diffTotalUsd < 0
-                    ? 'text-emerald-700 dark:text-emerald-400'
-                    : ''
+                    ? 'text-[#047857] dark:text-emerald-400'
+                    : 'text-[#0F291E] dark:text-[#F8F1E6]'
               }
             >
               {diffTotalUsd > 0 ? '+' : ''}
               {formatUsd(diffTotalUsd)}
             </strong>
           </p>
-          <p className="font-mono-tabular text-[10px] text-[#8E6D61] dark:text-[#A78D80]">
+          <p className="font-mono-tabular text-[11px] text-[#3F6250] dark:text-[#A78D80]">
             {formatBs(usdToBs(statsA.totalUsd, tasaBcv))} (Periodo A)
           </p>
         </div>
 
-        <div className="bg-[#FCF8F2] dark:bg-[#160F0D] border border-[#E5D8C8] dark:border-[#432D26] rounded-xl p-3.5 space-y-1.5">
+        <div className="bg-white border border-[#CBEAD4] rounded-2xl p-4 space-y-1.5 shadow-[0_2px_8px_-2px_rgba(15,41,30,0.08)] dark:bg-[#221714] dark:border-[#432D26] dark:shadow-none">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-medium text-[#6B453A] dark:text-[#D8C3B0]">
+            <span className="text-xs font-medium text-[#3F6250] dark:text-[#D8C3B0]">
               Facturas Registradas
             </span>
             <VariacionBadge info={varCantidad} />
           </div>
-          <p className="font-mono-tabular text-lg font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+          <p className="font-mono-tabular text-xl font-bold text-[#0F291E] dark:text-[#F8F1E6]">
             {statsA.cantidad}
           </p>
-          <p className="font-mono-tabular text-[11px] text-[#6B453A] dark:text-[#D8C3B0]">
+          <p className="font-mono-tabular text-xs text-[#3F6250] dark:text-[#D8C3B0]">
             Periodo B: {statsB.cantidad} factura{statsB.cantidad === 1 ? '' : 's'}
           </p>
-          <p className="text-[10px] text-[#8E6D61] dark:text-[#A78D80]">
+          <p className="text-[11px] text-[#3F6250] dark:text-[#A78D80]">
             {statsB.cantidad === 0
               ? 'Sin compras en Periodo B (variación no aplicable)'
               : `Diferencia: ${statsA.cantidad - statsB.cantidad > 0 ? '+' : ''}${statsA.cantidad - statsB.cantidad}`}
           </p>
         </div>
 
-        <div className="bg-[#FCF8F2] dark:bg-[#160F0D] border border-[#E5D8C8] dark:border-[#432D26] rounded-xl p-3.5 space-y-1.5">
+        <div className="bg-white border border-[#CBEAD4] rounded-2xl p-4 space-y-1.5 shadow-[0_2px_8px_-2px_rgba(15,41,30,0.08)] dark:bg-[#221714] dark:border-[#432D26] dark:shadow-none">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-medium text-[#6B453A] dark:text-[#D8C3B0]">
+            <span className="text-xs font-medium text-[#3F6250] dark:text-[#D8C3B0]">
               Compra Promedio
             </span>
             <VariacionBadge info={varPromedio} />
           </div>
-          <p className="font-mono-tabular text-lg font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+          <p className="font-mono-tabular text-xl font-bold text-[#0F291E] dark:text-[#F8F1E6]">
             {formatUsd(statsA.promedioUsd)}
           </p>
-          <p className="font-mono-tabular text-[11px] text-[#6B453A] dark:text-[#D8C3B0]">
+          <p className="font-mono-tabular text-xs text-[#3F6250] dark:text-[#D8C3B0]">
             Periodo B: {formatUsd(statsB.promedioUsd)}
           </p>
-          <p className="text-[10px] text-[#8E6D61] dark:text-[#A78D80]">
+          <p className="text-[11px] text-[#3F6250] dark:text-[#A78D80]">
             Los registros de Periodo B no se mezclan con la lista de Periodo A
           </p>
         </div>
       </div>
 
       {hayAnuladas && (
-        <p className="text-[11px] text-[#6B453A] dark:text-[#D8C3B0] bg-[#E5BE73]/20 dark:bg-[#E5BE73]/10 border border-[#E5BE73]/50 rounded-xl px-3 py-2">
+        <p className="text-xs font-medium text-[#92400E] bg-[#FEF9E7] border border-[#FCD34D] rounded-2xl px-3.5 py-2.5 dark:text-[#E5BE73] dark:bg-[#E5BE73]/15 dark:border-[#E5BE73]/40">
           Nota: Se excluyeron{' '}
           <strong className="font-mono-tabular">{statsA.anuladas}</strong> compra(s) anulada(s) en Periodo A y{' '}
           <strong className="font-mono-tabular">{statsB.anuladas}</strong> en Periodo B de los totales comparativos.
@@ -783,7 +783,7 @@ export function ComprasComparativaPanel({
       )}
 
       {rows.length === 0 || (statsA.cantidad === 0 && statsB.cantidad === 0) ? (
-        <p className="py-6 text-center text-xs text-[#8E6D61] dark:text-[#A78D80]">
+        <p className="py-6 text-center text-xs text-[#3F6250] dark:text-[#D8C3B0]">
           No hay compras válidas en Periodo A ni en Periodo B para el filtro seleccionado.
         </p>
       ) : (
@@ -792,7 +792,7 @@ export function ComprasComparativaPanel({
           {(vistaVisual === 'ambas' || vistaVisual === 'grafico') && (
             <div className="overflow-x-auto pb-1">
               <div
-                className="flex items-end gap-3 sm:gap-4 h-44 border-b border-[#E5D8C8] dark:border-[#432D26] pb-2 min-w-full"
+                className="flex items-end gap-3 sm:gap-4 h-44 border-b border-[#CBEAD4] pb-2 min-w-full dark:border-[#432D26]"
                 style={{ minWidth: rows.length > 8 ? `${rows.length * 64}px` : undefined }}
               >
                 {rows.map((r) => {
@@ -803,22 +803,22 @@ export function ComprasComparativaPanel({
                       key={r.key}
                       className="flex-1 min-w-[44px] h-full flex flex-col justify-end items-center gap-1"
                     >
-                      <div className="w-full h-full flex items-end justify-center gap-1">
+                      <div className="w-full h-full flex items-end justify-center gap-1.5">
                         <div
                           style={{ height: `${pctA}%` }}
-                          className={`w-3.5 sm:w-5 rounded-t-md transition-all ${
-                            r.totalA > 0
-                              ? 'bg-[#CE5A11]'
-                              : 'bg-[#E5D8C8]/70 dark:bg-[#2E1F1B]'
-                          }`}
+                          className={`w-3.5 sm:w-5 rounded-t-lg transition-all ${
+ r.totalA > 0
+ ? 'bg-gradient-to-t from-[#0A422F] to-[#16825C] dark:from-[#B24B0C] dark:to-[#CE5A11]'
+ : 'bg-[#D7EFE0] dark:bg-[#2E1F1B]'
+ }`}
                           title={`${r.label} — Periodo A: ${formatUsd(r.totalA)} (${r.countA} fact.)`}
                         />
                         <div
                           style={{ height: `${pctB}%` }}
-                          className={`w-3.5 sm:w-5 rounded-t-md transition-all ${
+                          className={`w-3.5 sm:w-5 rounded-t-lg transition-all ${
                             r.totalB > 0
-                              ? 'bg-[#6B453A] dark:bg-[#E5BE73]'
-                              : 'bg-[#E5D8C8]/70 dark:bg-[#2E1F1B]'
+                              ? 'bg-[#E8542A] dark:bg-[#E5BE73]'
+                              : 'bg-[#D7EFE0] dark:bg-[#2E1F1B]'
                           }`}
                           title={`${r.label} — Periodo B: ${formatUsd(r.totalB)} (${r.countB} fact.)`}
                         />
@@ -833,10 +833,10 @@ export function ComprasComparativaPanel({
               >
                 {rows.map((r) => (
                   <div key={`${r.key}-lbl`} className="flex-1 min-w-[44px] text-center">
-                    <span className="block text-[10px] font-semibold text-[#2A1A15] dark:text-[#F8F1E6] truncate">
+                    <span className="block text-[11px] font-semibold text-[#0F291E] truncate dark:text-[#F8F1E6]">
                       {r.label}
                     </span>
-                    <span className="block font-mono-tabular text-[9px] text-[#8E6D61] dark:text-[#A78D80] truncate">
+                    <span className="block font-mono-tabular text-[10px] text-[#3F6250] truncate dark:text-[#D8C3B0]">
                       {formatUsdCompact(r.totalA)} / {formatUsdCompact(r.totalB)}
                     </span>
                   </div>
@@ -845,63 +845,63 @@ export function ComprasComparativaPanel({
             </div>
           )}
 
-          {/* Tabla comparativa */}
+          {/* Tabla comparativa (alta opacidad para lectura instantánea) */}
           {(vistaVisual === 'ambas' || vistaVisual === 'tabla') && (
-            <div className="overflow-x-auto border border-[#E5D8C8] dark:border-[#432D26] rounded-xl">
-              <table className="w-full text-left border-collapse">
+            <div className="overflow-x-auto border border-[#CBEAD4] rounded-2xl bg-white dark:border-[#432D26] dark:bg-[#221714]">
+              <table className="w-full text-left">
                 <thead>
-                  <tr className="border-b border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#160F0D] text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0]">
-                    <th className="py-2 px-3">
+                  <tr className="bg-[#ECF9F0] text-[#0F291E] text-xs font-semibold border-b border-[#CBEAD4] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:border-[#432D26]">
+                    <th className="py-3 px-4">
                       {agrupacionEfectiva === 'proveedor' ? 'Proveedor' : 'Intervalo'}
                     </th>
-                    <th className="py-2 px-3 text-right">Periodo A</th>
-                    <th className="py-2 px-3 text-right">Periodo B</th>
-                    <th className="py-2 px-3 text-right">Diferencia</th>
-                    <th className="py-2 px-3 text-right">Variación</th>
+                    <th className="py-3 px-4 text-right">Periodo A</th>
+                    <th className="py-3 px-4 text-right">Periodo B</th>
+                    <th className="py-3 px-4 text-right">Diferencia</th>
+                    <th className="py-3 px-4 text-right">Variación</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E5D8C8]/60 dark:divide-[#432D26]/60 text-xs">
+                <tbody className="divide-y divide-[#D7EFE0] text-xs dark:divide-[#432D26]/70">
                   {rows.map((r) => (
-                    <tr key={`row-${r.key}`} className="hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B]/60">
-                      <td className="py-2 px-3">
-                        <span className="font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">
+                    <tr key={`row-${r.key}`} className="bg-white hover:bg-[#ECF9F0] transition-colors dark:bg-[#221714] dark:hover:bg-[#2E1F1B]">
+                      <td className="py-3 px-4">
+                        <span className="font-semibold text-[#0F291E] dark:text-[#F8F1E6]">
                           {r.label}
                         </span>
                         {r.subLabel && (
-                          <span className="block font-mono-tabular text-[10px] text-[#8E6D61] dark:text-[#A78D80]">
+                          <span className="block font-mono-tabular text-[11px] text-[#3F6250] dark:text-[#A78D80]">
                             {r.subLabel}
                           </span>
                         )}
                       </td>
-                      <td className="py-2 px-3 text-right font-mono-tabular whitespace-nowrap">
-                        <span className="font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">
+                      <td className="py-3 px-4 text-right font-mono-tabular whitespace-nowrap">
+                        <span className="font-semibold text-[#0F291E] dark:text-[#F8F1E6]">
                           {formatUsd(r.totalA)}
                         </span>
-                        <span className="block text-[10px] text-[#8E6D61] dark:text-[#A78D80]">
+                        <span className="block text-[11px] text-[#3F6250] dark:text-[#A78D80]">
                           {r.countA} fact.
                         </span>
                       </td>
-                      <td className="py-2 px-3 text-right font-mono-tabular whitespace-nowrap">
-                        <span className="text-[#6B453A] dark:text-[#D8C3B0]">
+                      <td className="py-3 px-4 text-right font-mono-tabular whitespace-nowrap">
+                        <span className="text-[#3F6250] dark:text-[#D8C3B0]">
                           {formatUsd(r.totalB)}
                         </span>
-                        <span className="block text-[10px] text-[#8E6D61] dark:text-[#A78D80]">
+                        <span className="block text-[11px] text-[#3F6250] dark:text-[#A78D80]">
                           {r.countB} fact.
                         </span>
                       </td>
                       <td
-                        className={`py-2 px-3 text-right font-mono-tabular font-semibold whitespace-nowrap ${
-                          r.diff > 0
-                            ? 'text-[#CE1408] dark:text-[#FCA5A5]'
-                            : r.diff < 0
-                              ? 'text-emerald-700 dark:text-emerald-400'
-                              : 'text-[#6B453A] dark:text-[#D8C3B0]'
-                        }`}
+                        className={`py-3 px-4 text-right font-mono-tabular font-semibold whitespace-nowrap ${
+ r.diff > 0
+ ? 'text-[#B91C1C] dark:text-[#FCA5A5]'
+ : r.diff < 0
+ ? 'text-[#047857] dark:text-emerald-400'
+ : 'text-[#3F6250] dark:text-[#D8C3B0]'
+ }`}
                       >
                         {r.diff > 0 ? '+' : ''}
                         {formatUsd(r.diff)}
                       </td>
-                      <td className="py-2 px-3 text-right whitespace-nowrap">
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
                         <VariacionBadge info={r.variacion} />
                       </td>
                     </tr>

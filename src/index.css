@@ -3,27 +3,111 @@
 
 @layer base {
   :root {
-    --font-display: 'Outfit', system-ui, sans-serif;
-    --font-sans: 'DM Sans', system-ui, sans-serif;
-    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    /* Tipografía contemporánea Comanda 360 */
+    --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
-    /* Paleta oficial Comanda 360 */
-    --brand-red: #CE1408;
-    --brand-cacao: #6B453A;
-    --brand-orange: #CE5A11;
-    --brand-gold: #E5BE73;
+    /* Superficies Botánico & Cítrico sobre fondo principal #A1EDB6 (Light Mode) */
+    --v60-canvas: #A1EDB6;
+    --v60-canvas-alt: #ECF9F0;
+    --v60-surface: #FFFFFF;
+    --v60-surface-strong: #FFFFFF;
+    --v60-surface-hover: #ECF9F0;
+    --v60-header-bg: rgba(255, 255, 255, 0.94);
 
-    /* Superficies y texto — Tema Claro */
-    --bg-canvas: #FCF8F2;
-    --bg-surface: #FFFFFF;
-    --bg-subtle: #F4EDE3;
-    --border-subtle: #E5D8C8;
-    --text-primary: #2A1A15;
-    --text-secondary: #6B453A;
-    --text-muted: #8E6D61;
+    /* Acentos: bosque esmeralda profundo + coral cítrico vibrante (Light Mode) */
+    --bistro-primary: #0E5A40;
+    --bistro-primary-hover: #0A422F;
+    --bistro-primary-soft: #E3F6EA;
+    --bistro-primary-border: #B4E0C1;
+    --bistro-citrus: #E8542A;
+    --bistro-citrus-hover: #C9411B;
+    --bistro-basil: #10B981;
+    --bistro-basil-dark: #047857;
+    --bistro-basil-soft: #DCFCE7;
+    --bistro-basil-border: #86EFAC;
+    --bistro-amber: #F59E0B;
+    --bistro-amber-dark: #92400E;
+    --bistro-amber-soft: #FEF9E7;
+    --bistro-amber-border: #FCD34D;
+
+    /* Alias semánticos reutilizados por los módulos */
+    --v60-burgundy: var(--bistro-primary);
+    --v60-burgundy-hover: var(--bistro-primary-hover);
+    --v60-burgundy-soft: rgba(14, 90, 64, 0.10);
+    --v60-burgundy-tint: var(--bistro-primary-soft);
+    --v60-wine-deep: #0F291E;
+    --v60-plum: #10B981;
+    --v60-rose-dust: #CBEAD4;
+
+    /* Texto y bordes (Light Mode) */
+    --v60-ink: #0F291E;
+    --v60-muted: #3F6250;
+    --v60-subtle: #5C7E6C;
+    --v60-border: #CBEAD4;
+    --v60-border-strong: #B0DCBD;
+    --v60-divider: #E3F3E8;
+
+    /* Estados semánticos (Light Mode) */
+    --v60-success: #047857;
+    --v60-success-bg: #DCFCE7;
+    --v60-success-border: #86EFAC;
+    --v60-warning: #92400E;
+    --v60-warning-bg: #FEF9E7;
+    --v60-warning-border: #FCD34D;
+    --v60-error: #B91C1C;
+    --v60-error-bg: #FEF2F2;
+    --v60-error-border: #FECACA;
+    --v60-info: #0369A1;
+    --v60-info-bg: #F0F9FF;
+    --v60-info-border: #BAE6FD;
+
+    /* Sombras suaves que despegan las tarjetas blancas del fondo #A1EDB6 */
+    --v60-shadow-sm: 0 2px 6px -1px rgba(15, 41, 30, 0.08), 0 1px 2px rgba(15, 41, 30, 0.04);
+    --v60-shadow-card: 0 8px 22px -8px rgba(15, 41, 30, 0.14), 0 2px 5px rgba(15, 41, 30, 0.05);
+    --v60-shadow-float: 0 20px 44px -14px rgba(15, 41, 30, 0.22), 0 4px 12px -2px rgba(15, 41, 30, 0.08);
+    --v60-shadow-btn: 0 5px 14px -5px rgba(14, 90, 64, 0.40), 0 1px 2px rgba(14, 90, 64, 0.18);
+    --v60-ring: 0 0 0 3px rgba(14, 90, 64, 0.20);
+    --v60-blur: none;
+
+    /* Radios modernos */
+    --radius-card: 16px;
+    --radius-card-sm: 12px;
+    --radius-control: 10px;
   }
 
+  /* Tema Oscuro ORIGINAL intacto */
   .dark {
+    --v60-canvas: #160F0D;
+    --v60-canvas-alt: #2E1F1B;
+    --v60-surface: #221714;
+    --v60-surface-strong: #221714;
+    --v60-surface-hover: #2E1F1B;
+    --v60-header-bg: rgba(22, 15, 13, 0.95);
+
+    --v60-burgundy: #CE5A11;
+    --v60-burgundy-hover: #E5BE73;
+    --v60-burgundy-soft: rgba(229, 190, 115, 0.15);
+    --v60-burgundy-tint: #2E1F1B;
+    --v60-wine-deep: #F8F1E6;
+    --v60-plum: #E5BE73;
+    --v60-rose-dust: #432D26;
+
+    --v60-ink: #F8F1E6;
+    --v60-muted: #D8C3B0;
+    --v60-subtle: #A78D80;
+    --v60-border: #432D26;
+    --v60-border-strong: #432D26;
+    --v60-divider: rgba(67, 45, 38, 0.7);
+
+    --v60-shadow-sm: none;
+    --v60-shadow-card: none;
+    --v60-shadow-float: 0 25px 50px -12px rgba(0, 0, 0, 0.55);
+    --v60-shadow-btn: none;
+    --v60-ring: 0 0 0 1px #E5BE73;
+    --v60-blur: none;
+
     --bg-canvas: #160F0D;
     --bg-surface: #221714;
     --bg-subtle: #2E1F1B;
@@ -33,21 +117,64 @@
     --text-muted: #A78D80;
   }
 
+  html,
   body {
     font-family: var(--font-sans);
-    background-color: var(--bg-canvas);
-    color: var(--text-primary);
+    background-color: var(--v60-canvas);
+    color: var(--v60-ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     transition: background-color 180ms ease, color 180ms ease;
   }
 
+  /* Fondo global menta fresco #A1EDB6 (solo en Light Mode) */
+  html:not(.dark) body {
+    min-height: 100vh;
+    color-scheme: light;
+    background-color: #A1EDB6;
+    background-image: none;
+    color: #0F291E;
+  }
+
+  /* Fondo sólido oscuro original */
   .dark body {
-    -webkit-font-smoothing: antialiased;
+    color-scheme: dark;
+    background-color: #160F0D;
+    background-image: none;
+    color: #F8F1E6;
     letter-spacing: 0.005em;
   }
 
   h1, h2, h3, .font-display {
     font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    color: var(--v60-wine-deep);
     text-wrap: balance;
+  }
+
+  button:not(:disabled),
+  a[href] {
+    cursor: pointer;
+  }
+
+  input:focus,
+  select:focus,
+  textarea:focus {
+    outline: none;
+    border-color: var(--v60-burgundy);
+    box-shadow: var(--v60-ring);
+  }
+
+  .dark input:focus,
+  .dark select:focus,
+  .dark textarea:focus {
+    border-color: #E5BE73;
+    box-shadow: none;
+  }
+
+  table {
+    border-collapse: separate;
+    border-spacing: 0;
   }
 
   .font-mono-tabular {
@@ -57,6 +184,159 @@
 
   .tabular-nums {
     font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  /* Tarjeta principal limpia sobre #A1EDB6 (en dark: sólido original) */
+  .v60-glass {
+    background-color: #FFFFFF;
+    border: 1px solid rgba(15, 41, 30, 0.10);
+    box-shadow: var(--v60-shadow-card);
+    border-radius: var(--radius-card);
+  }
+
+  .dark .v60-glass {
+    background-color: #221714;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-color: #432D26;
+    box-shadow: none;
+  }
+
+  /* Superficie operativa de alta densidad */
+  .v60-surface-dense {
+    background-color: #FFFFFF;
+    border: 1px solid rgba(15, 41, 30, 0.10);
+    box-shadow: var(--v60-shadow-card);
+    border-radius: var(--radius-card);
+  }
+
+  .dark .v60-surface-dense {
+    background-color: #221714;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-color: #432D26;
+    box-shadow: none;
+  }
+
+  /* Header flotante blanco nítido sobre #A1EDB6 (en dark: original) */
+  .v60-header {
+    background-color: var(--v60-header-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(15, 41, 30, 0.10);
+    box-shadow: 0 4px 16px -8px rgba(15, 41, 30, 0.16);
+  }
+
+  .dark .v60-header {
+    background-color: rgba(22, 15, 13, 0.95);
+    border-bottom-color: #432D26;
+    box-shadow: none;
+  }
+
+  /* Botón primario (bosque esmeralda #0E5A40 en claro, naranja/oro original en oscuro) */
+  .v60-btn-primary {
+    background-color: #0E5A40;
+    color: #FFFFFF;
+    border: 1px solid #0E5A40;
+    border-radius: var(--radius-control);
+    box-shadow: var(--v60-shadow-btn);
+    transition: transform 140ms ease, box-shadow 140ms ease, background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  }
+
+  .v60-btn-primary:hover:not(:disabled) {
+    background-color: #0A422F;
+    border-color: #0A422F;
+    transform: translateY(-1px);
+    box-shadow: 0 7px 16px -6px rgba(10, 66, 47, 0.45), 0 2px 4px rgba(10, 66, 47, 0.16);
+  }
+
+  .v60-btn-primary:active:not(:disabled) {
+    transform: translateY(0px);
+    box-shadow: var(--v60-shadow-sm);
+  }
+
+  .dark .v60-btn-primary {
+    background: #CE5A11;
+    color: #FFFFFF;
+    border-color: #CE5A11;
+    box-shadow: none;
+  }
+
+  .dark .v60-btn-primary:hover:not(:disabled) {
+    background: #E5BE73;
+    border-color: #E5BE73;
+    color: #2A1A15;
+    filter: none;
+    transform: none;
+    box-shadow: none;
+  }
+
+  /* Botón secundario sutil */
+  .v60-btn-secondary {
+    background-color: #FFFFFF;
+    color: #0F291E;
+    border: 1px solid #B0DCBD;
+    border-radius: var(--radius-control);
+    box-shadow: var(--v60-shadow-sm);
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  }
+
+  .v60-btn-secondary:hover:not(:disabled) {
+    background-color: #E3F6EA;
+    border-color: #0E5A40;
+    color: #0E5A40;
+  }
+
+  .dark .v60-btn-secondary {
+    background-color: #221714;
+    color: #D8C3B0;
+    border-color: #432D26;
+    box-shadow: none;
+  }
+
+  .dark .v60-btn-secondary:hover:not(:disabled) {
+    background-color: #2E1F1B;
+    border-color: #E5BE73;
+    color: #F8F1E6;
+  }
+
+  /* Inputs refinados */
+  .v60-input {
+    background-color: #FFFFFF;
+    color: #0F291E;
+    border: 1px solid #B0DCBD;
+    border-radius: var(--radius-control);
+    box-shadow: 0 1px 2px rgba(15, 41, 30, 0.03);
+    transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+  }
+
+  .v60-input::placeholder {
+    color: #5C7E6C;
+  }
+
+  .v60-input:focus {
+    background-color: #FFFFFF;
+    border-color: #0E5A40;
+    box-shadow: var(--v60-ring);
+  }
+
+  .dark .v60-input {
+    background-color: #2E1F1B;
+    color: #F8F1E6;
+    border-color: #432D26;
+    box-shadow: none;
+  }
+
+  .dark .v60-input::placeholder {
+    color: #A78D80;
+  }
+
+  .dark .v60-input:focus {
+    background-color: #2E1F1B;
+    border-color: #E5BE73;
+    box-shadow: none;
   }
 }
 
@@ -70,6 +350,11 @@
 }
 
 @media print {
+  body {
+    background: #FFFFFF !important;
+    background-image: none !important;
+  }
+
   body * {
     visibility: hidden !important;
   }
@@ -84,7 +369,7 @@
     inset: 0 !important;
     width: 100% !important;
     background: #ffffff !important;
-    color: #2A1A15 !important;
+    color: #0F291E !important;
     padding: 24px !important;
     z-index: 9999 !important;
   }

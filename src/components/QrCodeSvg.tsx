@@ -18,7 +18,7 @@ export function QrCodeSvg({ value, size = 180, className = '' }: QrCodeSvgProps)
       width: size,
       errorCorrectionLevel: 'M',
       color: {
-        dark: '#1C1917',
+        dark: '#0F291E',
         light: '#FFFFFF',
       },
     })
@@ -38,7 +38,7 @@ export function QrCodeSvg({ value, size = 180, className = '' }: QrCodeSvgProps)
     return (
       <div
         style={{ width: size, height: size }}
-        className={`bg-white border border-[#E4E0D8] flex items-center justify-center text-xs text-[#78716C] ${className}`}
+        className={`bg-white border border-[#CBEAD4] rounded-xl flex items-center justify-center text-xs font-medium text-[#3F6250] dark:bg-[#221714] dark:border-[#432D26] dark:text-[#D8C3B0] ${className}`}
       >
         Generando QR…
       </div>
@@ -48,7 +48,7 @@ export function QrCodeSvg({ value, size = 180, className = '' }: QrCodeSvgProps)
   return (
     <div
       style={{ width: size, height: size }}
-      className={`bg-white [&>svg]:w-full [&>svg]:h-full ${className}`}
+      className={`bg-white [&>svg]:w-full [&>svg]:h-full dark:bg-[#221714] ${className}`}
       aria-label={`Código QR para ${value}`}
       dangerouslySetInnerHTML={{ __html: svgMarkup }}
     />

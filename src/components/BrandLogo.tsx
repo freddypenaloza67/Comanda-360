@@ -14,7 +14,7 @@ export function BrandLogo({
   if (variant === 'full') {
     return (
       <div
-        className={`bg-white border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl overflow-hidden flex items-center justify-center shadow-xs select-none ${className}`}
+        className={`bg-white border border-[#CBEAD4] dark:bg-white dark:border-[#432D26] rounded-2xl overflow-hidden flex items-center justify-center shadow-[0_4px_16px_-4px_rgba(15,41,30,0.10)] dark:shadow-xs select-none ${className}`}
       >
         <img
           src={LOGO_SRC}

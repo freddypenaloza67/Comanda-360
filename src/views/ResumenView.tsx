@@ -363,7 +363,7 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
   );
 
   return (
-    <div className="min-h-screen bg-[#FCF8F2] text-[#2A1A15] dark:bg-[#160F0D] dark:text-[#F8F1E6] pb-16">
+    <div className="min-h-screen text-[#0F291E] pb-16 dark:text-[#F8F1E6]">
       <OperationalHeader
         activePath="/resumen"
         onNavigate={onNavigate}
@@ -373,11 +373,14 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+          <div className="text-left">
+            <p className="text-xs font-semibold text-[#0E5A40] mb-0.5 dark:text-[#E5BE73]">
+              Panel ejecutivo
+            </p>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0F291E] dark:text-[#F8F1E6]">
               Resumen del Dueño
             </h1>
-            <p className="text-sm text-[#6B453A] dark:text-[#D8C3B0] mt-1">
+            <p className="text-sm text-[#3F6250] mt-1 dark:text-[#D8C3B0]">
               Rendimiento de hoy, últimos 7 días, platos líderes e historial de cierres
             </p>
           </div>
@@ -389,7 +392,7 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
                 setQrMesa('todas');
                 setQrModalAbierto(true);
               }}
-              className="min-h-[40px] px-4 py-2 text-xs font-semibold text-white bg-[#CE5A11] hover:bg-[#B24B0C] dark:bg-[#CE5A11] dark:hover:bg-[#E5BE73] dark:hover:text-[#2A1A15] rounded-xl inline-flex items-center gap-2 whitespace-nowrap transition-colors"
+              className="min-h-[40px] px-4 py-2 text-xs font-semibold text-white bg-[#0E5A40] hover:bg-[#0A422F] rounded-xl inline-flex items-center gap-2 whitespace-nowrap transition-colors dark:bg-[#CE5A11] dark:hover:bg-[#B24B0C]"
             >
               <QrCode className="w-4 h-4" />
               <span>Imprimir QRs</span>
@@ -399,61 +402,61 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
 
         {/* KPIs principales */}
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white border border-[#E5D8C8] dark:bg-[#221714] dark:border-[#432D26] rounded-2xl p-5">
-            <span className="text-xs font-medium text-[#8E6D61] dark:text-[#A78D80]">Ventas de hoy</span>
-            <p className="font-mono-tabular text-2xl font-bold text-[#2A1A15] dark:text-[#F8F1E6] mt-1">
+          <div className="bg-white border border-[#CBEAD4] rounded-2xl p-5 shadow-[0_4px_16px_-4px_rgba(15,41,30,0.12),0_1px_3px_rgba(15,41,30,0.05)] dark:bg-[#221714] dark:backdrop-blur-none dark:border-[#432D26] dark:shadow-none">
+            <span className="text-xs font-medium text-[#3F6250] dark:text-[#D8C3B0]">Ventas de hoy</span>
+            <p className="font-mono-tabular text-2xl font-bold text-[#0F291E] mt-1 dark:text-[#F8F1E6]">
               {formatUsd(ventasHoyLive.totalUsd)}
             </p>
-            <p className="font-mono-tabular text-xs font-medium text-[#6B453A] dark:text-[#E5BE73] mt-0.5">
+            <p className="font-mono-tabular text-xs font-medium text-[#3F6250] mt-0.5 dark:text-[#D8C3B0]">
               {formatBs(ventasHoyLive.totalBs)} · {ventasHoyLive.cantidad}{' '}
               {ventasHoyLive.cantidad === 1 ? 'pedido' : 'pedidos'}
             </p>
           </div>
 
-          <div className="bg-white border border-[#E5D8C8] dark:bg-[#221714] dark:border-[#432D26] rounded-2xl p-5">
-            <span className="text-xs font-medium text-[#8E6D61] dark:text-[#A78D80]">Acumulado últimos 7 días</span>
-            <p className="font-mono-tabular text-2xl font-bold text-[#2A1A15] dark:text-[#F8F1E6] mt-1">
+          <div className="bg-white border border-[#CBEAD4] rounded-2xl p-5 shadow-[0_4px_16px_-4px_rgba(15,41,30,0.12),0_1px_3px_rgba(15,41,30,0.05)] dark:bg-[#221714] dark:backdrop-blur-none dark:border-[#432D26] dark:shadow-none">
+            <span className="text-xs font-medium text-[#3F6250] dark:text-[#D8C3B0]">Acumulado últimos 7 días</span>
+            <p className="font-mono-tabular text-2xl font-bold text-[#0F291E] mt-1 dark:text-[#F8F1E6]">
               {formatUsd(total7DiasUsd)}
             </p>
-            <p className="font-mono-tabular text-xs font-medium text-[#6B453A] dark:text-[#D8C3B0] mt-0.5">
+            <p className="font-mono-tabular text-xs font-medium text-[#3F6250] mt-0.5 dark:text-[#D8C3B0]">
               {formatBs(total7DiasBs)} · {state.cierres.length} cierres + hoy
             </p>
           </div>
 
-          <div className="bg-white border border-[#E5D8C8] dark:bg-[#221714] dark:border-[#432D26] rounded-2xl p-5">
-            <span className="text-xs font-medium text-[#8E6D61] dark:text-[#A78D80]">Ticket promedio hoy</span>
-            <p className="font-mono-tabular text-2xl font-bold text-[#2A1A15] dark:text-[#F8F1E6] mt-1">
+          <div className="bg-white border border-[#CBEAD4] rounded-2xl p-5 shadow-[0_4px_16px_-4px_rgba(15,41,30,0.12),0_1px_3px_rgba(15,41,30,0.05)] dark:bg-[#221714] dark:backdrop-blur-none dark:border-[#432D26] dark:shadow-none">
+            <span className="text-xs font-medium text-[#3F6250] dark:text-[#D8C3B0]">Ticket promedio hoy</span>
+            <p className="font-mono-tabular text-2xl font-bold text-[#0F291E] mt-1 dark:text-[#F8F1E6]">
               {formatUsd(ventasHoyLive.ticketPromUsd)}
             </p>
-            <p className="font-mono-tabular text-xs font-medium text-[#6B453A] dark:text-[#D8C3B0] mt-0.5">
+            <p className="font-mono-tabular text-xs font-medium text-[#3F6250] mt-0.5 dark:text-[#D8C3B0]">
               {formatBs(ventasHoyLive.ticketPromBs)} por mesa
             </p>
           </div>
 
-          <div className="bg-white border border-[#E5D8C8] dark:bg-[#221714] dark:border-[#432D26] rounded-2xl p-5">
-            <span className="text-xs font-medium text-[#8E6D61] dark:text-[#A78D80]">Estado de jornada</span>
-            <p className="text-xl font-bold text-[#CE5A11] dark:text-[#E5BE73] mt-1">
+          <div className="bg-white border border-[#CBEAD4] rounded-2xl p-5 shadow-[0_4px_16px_-4px_rgba(15,41,30,0.12),0_1px_3px_rgba(15,41,30,0.05)] dark:bg-[#221714] dark:backdrop-blur-none dark:border-[#432D26] dark:shadow-none">
+            <span className="text-xs font-medium text-[#3F6250] dark:text-[#D8C3B0]">Estado de jornada</span>
+            <p className="text-xl font-bold text-[#0E5A40] mt-1 dark:text-[#E5BE73]">
               {state.jornadaCerrada ? 'Día cerrado' : 'Operación activa'}
             </p>
-            <p className="text-xs text-[#6B453A] dark:text-[#D8C3B0] mt-1">{state.fechaJornadaISO}</p>
+            <p className="text-xs text-[#3F6250] mt-1 dark:text-[#D8C3B0]">{state.fechaJornadaISO}</p>
           </div>
         </section>
 
         {/* Gráfico de ventas últimos 7 días + Métodos de pago */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-8 bg-white border border-[#E5D8C8] dark:bg-[#221714] dark:border-[#432D26] rounded-2xl p-5 sm:p-6 space-y-5">
+          <div className="lg:col-span-8 bg-white border border-[#CBEAD4] rounded-2xl p-5 sm:p-6 space-y-5 shadow-[0_4px_16px_-4px_rgba(15,41,30,0.12),0_1px_3px_rgba(15,41,30,0.05)] dark:bg-[#221714] dark:backdrop-blur-none dark:border-[#432D26] dark:shadow-none">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div>
-                <h2 className="text-lg font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+                <h2 className="text-lg font-bold text-[#0F291E] dark:text-[#F8F1E6]">
                   Ventas de los Últimos 7 Días
                 </h2>
-                <p className="text-xs text-[#8E6D61] dark:text-[#A78D80]">
+                <p className="text-xs text-[#3F6250] dark:text-[#D8C3B0]">
                   Comparativa diaria en dólares con equivalente en bolívares
                 </p>
               </div>
-              <span className="text-xs text-[#8E6D61] dark:text-[#A78D80]">
+              <span className="text-xs text-[#3F6250] dark:text-[#D8C3B0]">
                 Máximo del período:{' '}
-                <strong className="font-mono-tabular text-[#2A1A15] dark:text-[#E5BE73]">
+                <strong className="font-mono-tabular text-[#0F291E] dark:text-[#F8F1E6]">
                   {formatUsdCompact(maxVentaGraficoUsd)}
                 </strong>
               </span>
@@ -461,7 +464,7 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
 
             {/* Gráfico de barras limpio y responsivo */}
             <div className="pt-2">
-              <div className="grid grid-cols-7 gap-2 sm:gap-4 items-end h-56 border-b border-[#E5D8C8] dark:border-[#432D26] pb-2">
+              <div className="grid grid-cols-7 gap-2 sm:gap-4 items-end h-56 border-b border-[#CBEAD4] pb-2 dark:border-[#432D26]">
                 {serie7Dias.map((d) => {
                   const alturaPct = Math.max(
                     d.totalUsd > 0 ? 8 : 2,
@@ -472,17 +475,17 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
                       key={d.fechaISO}
                       className="h-full flex flex-col items-center justify-end gap-1.5 group"
                     >
-                      <span className="font-mono-tabular text-[10px] sm:text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] text-center truncate max-w-full">
+                      <span className="font-mono-tabular text-[10px] sm:text-[11px] font-semibold text-[#3F6250] text-center truncate max-w-full dark:text-[#D8C3B0]">
                         {d.totalUsd > 0 ? formatUsdCompact(d.totalUsd) : '—'}
                       </span>
                       <div
                         style={{ height: `${alturaPct}%` }}
-                        className={`w-full max-w-[48px] rounded-t-lg transition-all duration-200 ${
+                        className={`w-full max-w-[48px] rounded-xl transition-all duration-200 ${
                           d.esHoy
-                            ? 'bg-[#CE5A11]'
+                            ? 'bg-[#E8542A] dark:bg-[#CE5A11]'
                             : d.totalUsd > 0
-                              ? 'bg-[#6B453A] dark:bg-[#E5BE73]'
-                              : 'bg-[#E5D8C8] dark:bg-[#2E1F1B]'
+                              ? 'bg-[#0E5A40] dark:bg-[#A78D80]'
+                              : 'bg-[#D7EFE0] dark:bg-[#E5BE73]'
                         }`}
                         title={`${d.etiqueta}: ${formatUsd(d.totalUsd)} (${formatBs(d.totalBs)} · ${d.pedidos} pedidos)`}
                       />
@@ -497,13 +500,13 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
                     <span
                       className={`block text-[11px] font-medium truncate ${
                         d.esHoy
-                          ? 'text-[#CE5A11] dark:text-[#E5BE73] font-bold'
-                          : 'text-[#6B453A] dark:text-[#D8C3B0]'
+                          ? 'text-[#E8542A] font-bold dark:text-[#E5BE73]'
+                          : 'text-[#3F6250] dark:text-[#D8C3B0]'
                       }`}
                     >
                       {d.etiqueta}
                     </span>
-                    <span className="block font-mono-tabular text-[10px] text-[#8E6D61] dark:text-[#A78D80]">
+                    <span className="block font-mono-tabular text-[10px] text-[#3F6250] dark:text-[#D8C3B0]">
                       {d.pedidos} ped.
                     </span>
                   </div>
@@ -513,10 +516,10 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
           </div>
 
           {/* Desglose por métodos de pago */}
-          <div className="lg:col-span-4 bg-white border border-[#E5D8C8] dark:bg-[#221714] dark:border-[#432D26] rounded-2xl p-5 sm:p-6 space-y-5">
+          <div className="lg:col-span-4 bg-white border border-[#CBEAD4] rounded-2xl p-5 sm:p-6 space-y-5 shadow-[0_4px_16px_-4px_rgba(15,41,30,0.12),0_1px_3px_rgba(15,41,30,0.05)] dark:bg-[#221714] dark:backdrop-blur-none dark:border-[#432D26] dark:shadow-none">
             <div>
-              <h2 className="text-lg font-bold text-[#2A1A15] dark:text-[#F8F1E6]">Métodos de Pago</h2>
-              <p className="text-xs text-[#8E6D61] dark:text-[#A78D80]">
+              <h2 className="text-lg font-bold text-[#0F291E] dark:text-[#F8F1E6]">Métodos de Pago</h2>
+              <p className="text-xs text-[#3F6250] dark:text-[#D8C3B0]">
                 Distribución acumulada del período
               </p>
             </div>
@@ -529,28 +532,28 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
                 return (
                   <div key={m} className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">
+                      <span className="font-semibold text-[#0F291E] dark:text-[#F8F1E6]">
                         {METODO_PAGO_LABELS[m]}
                       </span>
-                      <span className="font-mono-tabular text-[#6B453A] dark:text-[#D8C3B0]">{pct}%</span>
+                      <span className="font-mono-tabular text-[#3F6250] dark:text-[#D8C3B0]">{pct}%</span>
                     </div>
-                    <div className="h-2.5 bg-[#F4EDE3] dark:bg-[#2E1F1B] rounded-full overflow-hidden">
+                    <div className="h-2.5 bg-[#D7EFE0] rounded-full overflow-hidden dark:bg-[#2E1F1B]">
                       <div
                         style={{ width: `${pct}%` }}
                         className={`h-full rounded-full ${
                           m === 'pago_movil'
-                            ? 'bg-[#CE5A11]'
+                            ? 'bg-[#0E5A40] dark:bg-[#CE5A11]'
                             : m === 'tarjeta'
-                              ? 'bg-[#6B453A] dark:bg-[#E5BE73]'
+                              ? 'bg-[#0F291E] dark:bg-[#E5BE73]'
                               : m === 'biopago'
-                                ? 'bg-[#E5BE73] dark:bg-[#CE5A11]/70'
-                                : 'bg-emerald-600 dark:bg-emerald-500'
+                                ? 'bg-[#10B981] dark:bg-[#6B453A]'
+                                : 'bg-[#E8542A] dark:bg-[#E5BE73]'
                         }`}
                       />
                     </div>
-                    <p className="font-mono-tabular text-xs font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+                    <p className="font-mono-tabular text-xs font-bold text-[#0F291E] dark:text-[#F8F1E6]">
                       {formatUsd(montoUsd)}{' '}
-                      <span className="font-normal text-[#8E6D61] dark:text-[#A78D80]">· {formatBs(montoBs)}</span>
+                      <span className="font-normal text-[#3F6250] dark:text-[#D8C3B0]">· {formatBs(montoBs)}</span>
                     </p>
                   </div>
                 );
@@ -561,43 +564,43 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
 
         {/* Platos más vendidos y Mesas con más rotación */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-7 bg-white border border-[#E5D8C8] dark:bg-[#221714] dark:border-[#432D26] rounded-2xl p-5 sm:p-6 space-y-4">
-            <div className="border-b border-[#E5D8C8] dark:border-[#432D26] pb-3">
-              <h2 className="text-lg font-bold text-[#2A1A15] dark:text-[#F8F1E6]">Platos Más Vendidos</h2>
-              <p className="text-xs text-[#8E6D61] dark:text-[#A78D80]">
+          <div className="lg:col-span-7 bg-white border border-[#CBEAD4] rounded-2xl p-5 sm:p-6 space-y-4 shadow-[0_4px_16px_-4px_rgba(15,41,30,0.12),0_1px_3px_rgba(15,41,30,0.05)] dark:bg-[#221714] dark:backdrop-blur-none dark:border-[#432D26] dark:shadow-none">
+            <div className="border-b border-[#CBEAD4] pb-3 dark:border-[#432D26]">
+              <h2 className="text-lg font-bold text-[#0F291E] dark:text-[#F8F1E6]">Platos Más Vendidos</h2>
+              <p className="text-xs text-[#3F6250] dark:text-[#D8C3B0]">
                 Ranking por unidades despachadas e ingreso en dólares y bolívares
               </p>
             </div>
 
             {agregados.topPlatos.length === 0 ? (
-              <p className="py-6 text-sm text-[#8E6D61] dark:text-[#A78D80] text-center">
+              <p className="py-6 text-sm text-[#3F6250] text-center dark:text-[#D8C3B0]">
                 Aún no hay ventas registradas.
               </p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="text-left text-xs text-[#8E6D61] dark:text-[#A78D80] border-b border-[#E5D8C8] dark:border-[#432D26]">
-                      <th className="pb-2.5 font-medium">Plato</th>
-                      <th className="pb-2.5 font-medium text-right">Unidades</th>
-                      <th className="pb-2.5 font-medium text-right">Ingresos</th>
+                    <tr className="text-left text-xs bg-[#0E5A40] text-white uppercase tracking-wider border-b border-[#CBEAD4] dark:bg-[#160F0D] dark:text-[#D8C3B0] dark:border-[#432D26]">
+                      <th className="py-2.5 px-3 font-bold">Plato</th>
+                      <th className="py-2.5 px-3 font-bold text-right">Unidades</th>
+                      <th className="py-2.5 px-3 font-bold text-right">Ingresos</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E5D8C8]/60 dark:divide-[#432D26]/60">
+                  <tbody className="divide-y divide-[#D7EFE0] dark:divide-[#432D26]/70">
                     {agregados.topPlatos.map((pl, idx) => (
                       <tr key={pl.nombre}>
                         <td className="py-3 pr-4">
-                          <span className="font-mono-tabular text-xs text-[#CE5A11] dark:text-[#E5BE73] mr-2">
+                          <span className="font-mono-tabular text-xs text-[#0E5A40] mr-2 dark:text-[#E5BE73]">
                             0{idx + 1}.
                           </span>
-                          <span className="font-medium text-[#2A1A15] dark:text-[#F8F1E6]">{pl.nombre}</span>
+                          <span className="font-medium text-[#0F291E] dark:text-[#F8F1E6]">{pl.nombre}</span>
                         </td>
-                        <td className="py-3 text-right font-mono-tabular font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">
+                        <td className="py-3 text-right font-mono-tabular font-semibold text-[#0F291E] dark:text-[#F8F1E6]">
                           {pl.cantidad}
                         </td>
-                        <td className="py-3 text-right font-mono-tabular font-semibold text-[#2A1A15] dark:text-[#E5BE73]">
+                        <td className="py-3 text-right font-mono-tabular font-semibold text-[#0F291E] dark:text-[#F8F1E6]">
                           <span className="block">{formatUsd(pl.totalUsd)}</span>
-                          <span className="block text-[11px] font-normal text-[#8E6D61] dark:text-[#A78D80]">
+                          <span className="block text-[11px] font-normal text-[#3F6250] dark:text-[#D8C3B0]">
                             {formatBs(pl.totalBs)}
                           </span>
                         </td>
@@ -609,16 +612,16 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
             )}
           </div>
 
-          <div className="lg:col-span-5 bg-white border border-[#E5D8C8] dark:bg-[#221714] dark:border-[#432D26] rounded-2xl p-5 sm:p-6 space-y-4">
-            <div className="border-b border-[#E5D8C8] dark:border-[#432D26] pb-3">
-              <h2 className="text-lg font-bold text-[#2A1A15] dark:text-[#F8F1E6]">Mesas con Más Rotación</h2>
-              <p className="text-xs text-[#8E6D61] dark:text-[#A78D80]">
+          <div className="lg:col-span-5 bg-white border border-[#CBEAD4] rounded-2xl p-5 sm:p-6 space-y-4 shadow-[0_4px_16px_-4px_rgba(15,41,30,0.12),0_1px_3px_rgba(15,41,30,0.05)] dark:bg-[#221714] dark:backdrop-blur-none dark:border-[#432D26] dark:shadow-none">
+            <div className="border-b border-[#CBEAD4] pb-3 dark:border-[#432D26]">
+              <h2 className="text-lg font-bold text-[#0F291E] dark:text-[#F8F1E6]">Mesas con Más Rotación</h2>
+              <p className="text-xs text-[#3F6250] dark:text-[#D8C3B0]">
                 Órdenes completadas por número de mesa
               </p>
             </div>
 
             {agregados.topMesas.length === 0 ? (
-              <p className="py-6 text-sm text-[#8E6D61] dark:text-[#A78D80] text-center">
+              <p className="py-6 text-sm text-[#3F6250] text-center dark:text-[#D8C3B0]">
                 Aún no hay rotación registrada.
               </p>
             ) : (
@@ -631,18 +634,18 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
                   return (
                     <div key={m.numero} className="space-y-1">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">
+                        <span className="font-semibold text-[#0F291E] dark:text-[#F8F1E6]">
                           {getNombreMesa(m.numero, state.mesas)} ·{' '}
-                          <span className="font-normal text-[#8E6D61] dark:text-[#A78D80]">{zona}</span>
+                          <span className="font-normal text-[#3F6250] dark:text-[#D8C3B0]">{zona}</span>
                         </span>
-                        <span className="font-mono-tabular font-bold text-[#2A1A15] dark:text-[#E5BE73]">
+                        <span className="font-mono-tabular font-bold text-[#0F291E] dark:text-[#F8F1E6]">
                           {m.ordenes} órdenes
                         </span>
                       </div>
-                      <div className="h-2 bg-[#F4EDE3] dark:bg-[#2E1F1B] rounded-full overflow-hidden">
+                      <div className="h-2 bg-[#D7EFE0] rounded-full overflow-hidden dark:bg-[#2E1F1B]">
                         <div
                           style={{ width: `${pct}%` }}
-                          className="h-full bg-[#CE5A11] dark:bg-[#E5BE73] rounded-full"
+                          className="h-full bg-gradient-to-r from-[#0E5A40] to-[#10B981] rounded-full dark:from-[#CE5A11] dark:to-[#E5BE73]"
                         />
                       </div>
                     </div>
@@ -654,41 +657,41 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
         </section>
 
         {/* Historial de días cerrados */}
-        <section className="bg-white border border-[#E5D8C8] dark:bg-[#221714] dark:border-[#432D26] rounded-2xl p-5 sm:p-6 space-y-4">
-          <div className="border-b border-[#E5D8C8] dark:border-[#432D26] pb-3">
-            <h2 className="text-lg font-bold text-[#2A1A15] dark:text-[#F8F1E6]">Historial de Días Cerrados</h2>
-            <p className="text-xs text-[#8E6D61] dark:text-[#A78D80]">
+        <section className="bg-white border border-[#CBEAD4] rounded-2xl p-5 sm:p-6 space-y-4 shadow-[0_4px_16px_-4px_rgba(15,41,30,0.12),0_1px_3px_rgba(15,41,30,0.05)] dark:bg-[#221714] dark:backdrop-blur-none dark:border-[#432D26] dark:shadow-none">
+          <div className="border-b border-[#CBEAD4] pb-3 dark:border-[#432D26]">
+            <h2 className="text-lg font-bold text-[#0F291E] dark:text-[#F8F1E6]">Historial de Días Cerrados</h2>
+            <p className="text-xs text-[#3F6250] dark:text-[#D8C3B0]">
               Jornadas archivadas desde caja con sus totales e ingresos por método
             </p>
           </div>
 
           {cierresOrdenados.length === 0 ? (
-            <p className="py-6 text-sm text-[#8E6D61] dark:text-[#A78D80] text-center">
+            <p className="py-6 text-sm text-[#3F6250] text-center dark:text-[#D8C3B0]">
               Todavía no hay cierres guardados.
             </p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-left text-xs text-[#8E6D61] dark:text-[#A78D80] border-b border-[#E5D8C8] dark:border-[#432D26]">
-                    <th className="pb-2.5 font-medium">Fecha</th>
-                    <th className="pb-2.5 font-medium text-right">Pedidos</th>
-                    <th className="pb-2.5 font-medium text-right">Ticket Prom.</th>
-                    <th className="pb-2.5 font-medium text-right">Pago Móvil</th>
-                    <th className="pb-2.5 font-medium text-right">Tarjeta</th>
-                    <th className="pb-2.5 font-medium text-right">Biopago</th>
-                    <th className="pb-2.5 font-medium text-right">Efectivo</th>
-                    <th className="pb-2.5 font-medium text-right">Total Ventas</th>
+                  <tr className="text-left text-xs bg-[#0E5A40] text-white uppercase tracking-wider border-b border-[#CBEAD4] dark:bg-[#160F0D] dark:text-[#D8C3B0] dark:border-[#432D26]">
+                    <th className="py-2.5 px-3 font-bold">Fecha</th>
+                    <th className="py-2.5 px-3 font-bold text-right">Pedidos</th>
+                    <th className="py-2.5 px-3 font-bold text-right">Ticket Prom.</th>
+                    <th className="py-2.5 px-3 font-bold text-right">Pago Móvil</th>
+                    <th className="py-2.5 px-3 font-bold text-right">Tarjeta</th>
+                    <th className="py-2.5 px-3 font-bold text-right">Biopago</th>
+                    <th className="py-2.5 px-3 font-bold text-right">Efectivo</th>
+                    <th className="py-2.5 px-3 font-bold text-right">Total Ventas</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E5D8C8]/60 dark:divide-[#432D26]/60">
+                <tbody className="divide-y divide-[#D7EFE0] dark:divide-[#432D26]/70">
                   {cierresOrdenados.map((c) => (
-                    <tr key={c.id} className="hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B]/60">
+                    <tr key={c.id} className="hover:bg-[#ECF9F0] dark:hover:bg-[#2E1F1B]">
                       <td className="py-3 pr-4">
-                        <span className="font-semibold text-[#2A1A15] dark:text-[#F8F1E6] capitalize">
+                        <span className="font-semibold text-[#0F291E] capitalize dark:text-[#F8F1E6]">
                           {c.fechaEtiqueta}
                         </span>
-                        <span className="block font-mono-tabular text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
+                        <span className="block font-mono-tabular text-[11px] text-[#3F6250] dark:text-[#D8C3B0]">
                           {c.fechaISO}
                         </span>
                       </td>
@@ -703,7 +706,7 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
                             )
                           )}
                         </span>
-                        <span className="block text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
+                        <span className="block text-[11px] text-[#3F6250] dark:text-[#D8C3B0]">
                           {formatBs(c.ticketPromedioBs)}
                         </span>
                       </td>
@@ -717,7 +720,7 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
                             )
                           )}
                         </span>
-                        <span className="block text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
+                        <span className="block text-[11px] text-[#3F6250] dark:text-[#D8C3B0]">
                           {formatBs(c.desgloseMetodos.pago_movil ?? 0)}
                         </span>
                       </td>
@@ -731,7 +734,7 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
                             )
                           )}
                         </span>
-                        <span className="block text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
+                        <span className="block text-[11px] text-[#3F6250] dark:text-[#D8C3B0]">
                           {formatBs(c.desgloseMetodos.tarjeta ?? 0)}
                         </span>
                       </td>
@@ -745,7 +748,7 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
                             )
                           )}
                         </span>
-                        <span className="block text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
+                        <span className="block text-[11px] text-[#3F6250] dark:text-[#D8C3B0]">
                           {formatBs(c.desgloseMetodos.biopago ?? 0)}
                         </span>
                       </td>
@@ -759,11 +762,11 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
                             )
                           )}
                         </span>
-                        <span className="block text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
+                        <span className="block text-[11px] text-[#3F6250] dark:text-[#D8C3B0]">
                           {formatBs(c.desgloseMetodos.efectivo ?? 0)}
                         </span>
                       </td>
-                      <td className="py-3 text-right font-mono-tabular font-bold text-[#CE5A11] dark:text-[#E5BE73]">
+                      <td className="py-3 text-right font-mono-tabular font-bold text-[#0E5A40] dark:text-[#E5BE73]">
                         <span className="block">
                           {formatUsd(
                             getValorUsdSeguro(
@@ -773,7 +776,7 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
                             )
                           )}
                         </span>
-                        <span className="block text-[11px] font-normal text-[#8E6D61] dark:text-[#A78D80]">
+                        <span className="block text-[11px] font-normal text-[#3F6250] dark:text-[#D8C3B0]">
                           {formatBs(c.totalVentasBs)}
                         </span>
                       </td>
@@ -786,12 +789,12 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
         </section>
 
         {/* Panel de Administración: Respaldo SQLite, Usuarios/PIN, Reinicio y Demo */}
-        <section className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-5 sm:p-6 space-y-4">
-          <div className="border-b border-[#E5D8C8] dark:border-[#432D26] pb-3">
-            <h2 className="text-lg font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+        <section className="bg-white border border-[#CBEAD4] rounded-2xl p-5 sm:p-6 space-y-4 shadow-[0_4px_16px_-4px_rgba(15,41,30,0.12),0_1px_3px_rgba(15,41,30,0.05)] dark:bg-[#221714] dark:backdrop-blur-none dark:border-[#432D26] dark:shadow-none">
+          <div className="border-b border-[#CBEAD4] pb-3 dark:border-[#432D26]">
+            <h2 className="text-lg font-bold text-[#0F291E] dark:text-[#F8F1E6]">
               Administración, Respaldo y Sistema
             </h2>
-            <p className="text-xs text-[#8E6D61] dark:text-[#A78D80]">
+            <p className="text-xs text-[#3F6250] dark:text-[#D8C3B0]">
               Exclusivo Administrador · Copias SQLite, usuarios con PIN y reinicio
             </p>
           </div>
@@ -799,10 +802,10 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
           {adminFeedback && (
             <p
               className={`text-xs font-medium rounded-xl px-3 py-2 border ${
-                adminFeedback.tipo === 'ok'
-                  ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-300'
-                  : 'bg-[#CE1408]/10 dark:bg-[#CE1408]/15 border-[#CE1408]/35 dark:border-[#CE1408]/50 text-[#CE1408] dark:text-[#FCA5A5]'
-              }`}
+ adminFeedback.tipo === 'ok'
+ ? 'bg-[#E3F6EA] border-[#CBEAD4] text-[#0E5A40] dark:bg-[#E5BE73]/15 dark:border-[#432D26] dark:text-[#E5BE73]'
+ : 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C] dark:bg-[#CE1408]/15 dark:border-[#CE1408]/45 dark:text-[#FCA5A5]'
+ }`}
             >
               {adminFeedback.msg}
             </p>
@@ -813,7 +816,7 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
               type="button"
               disabled={descargandoBackup}
               onClick={() => handleDescargarRespaldo(false)}
-              className="min-h-[44px] px-4 py-2 text-xs font-semibold bg-[#6B453A] text-white hover:bg-[#53342B] dark:bg-[#E5BE73] dark:text-[#2A1A15] dark:hover:bg-[#d6ad5f] rounded-xl disabled:opacity-50 transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
+              className="min-h-[44px] px-4 py-2 text-xs font-semibold bg-[#0E5A40] text-white hover:bg-[#0A422F] rounded-xl disabled:opacity-50 transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap dark:bg-[#E5BE73] dark:text-[#2A1A15] dark:hover:bg-[#F8F1E6]"
             >
               <Download className="w-4 h-4" />
               <span>{descargandoBackup ? 'Generando .db...' : 'Descargar respaldo (.db)'}</span>
@@ -822,16 +825,16 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
             <button
               type="button"
               onClick={() => setStaffModalAbierto(true)}
-              className="min-h-[44px] px-4 py-2 text-xs font-semibold bg-[#FCF8F2] dark:bg-[#2E1F1B] border border-[#E5D8C8] dark:border-[#432D26] text-[#2A1A15] dark:text-[#F8F1E6] rounded-xl hover:border-[#CE5A11] dark:hover:border-[#E5BE73] transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
+              className="min-h-[44px] px-4 py-2 text-xs font-semibold bg-[#ECF9F0] border border-[#CBEAD4] text-[#0F291E] rounded-xl hover:border-[#0E5A40]/60 transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap dark:bg-[#2E1F1B] dark:border-[#432D26] dark:text-[#F8F1E6] dark:hover:border-[#E5BE73]"
             >
-              <Shield className="w-4 h-4 text-[#CE5A11] dark:text-[#E5BE73]" />
+              <Shield className="w-4 h-4 text-[#0E5A40] dark:text-[#E5BE73]" />
               <span>Usuarios y PINs</span>
             </button>
 
             <button
               type="button"
               onClick={abrirModalReinicio}
-              className="min-h-[44px] px-4 py-2 text-xs font-semibold text-[#CE1408] dark:text-[#FCA5A5] bg-[#CE1408]/10 dark:bg-[#CE1408]/15 border border-[#CE1408]/35 dark:border-[#CE1408]/50 rounded-xl hover:bg-[#CE1408]/15 dark:hover:bg-[#CE1408]/25 transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
+              className="min-h-[44px] px-4 py-2 text-xs font-semibold text-[#B91C1C] bg-[#FEF2F2] border border-[#FECACA] rounded-xl hover:bg-[#FEE2E2] transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap dark:text-[#FCA5A5] dark:bg-[#CE1408]/15 dark:border-[#CE1408]/45 dark:hover:bg-[#CE1408]/25"
             >
               <RotateCcw className="w-4 h-4" />
               <span>Reiniciar sistema desde cero</span>
@@ -841,14 +844,14 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
               <button
                 type="button"
                 onClick={() => setConfirmandoDemo(true)}
-                className="min-h-[44px] px-4 py-2 text-xs font-medium text-[#6B453A] bg-[#FCF8F2] border border-[#E5D8C8] rounded-xl hover:text-[#2A1A15] hover:border-[#6B453A] dark:text-[#D8C3B0] dark:bg-[#2E1F1B] dark:border-[#432D26] dark:hover:text-[#F8F1E6] dark:hover:border-[#E5BE73] inline-flex items-center justify-center gap-2 whitespace-nowrap transition-colors"
+                className="min-h-[44px] px-4 py-2 text-xs font-medium text-[#3F6250] bg-[#ECF9F0] border border-[#CBEAD4] rounded-xl hover:text-[#0E5A40] hover:border-[#0E5A40]/60 inline-flex items-center justify-center gap-2 whitespace-nowrap transition-colors dark:text-[#D8C3B0] dark:bg-[#2E1F1B] dark:border-[#432D26] dark:hover:text-[#E5BE73] dark:hover:border-[#E5BE73]"
               >
                 <RotateCcw className="w-4 h-4" />
                 <span>Restablecer demo</span>
               </button>
             ) : (
-              <div className="min-h-[44px] flex items-center justify-between gap-2 bg-[#FCF8F2] border border-[#E5D8C8] dark:bg-[#2E1F1B] dark:border-[#432D26] rounded-xl px-3 py-1.5">
-                <span className="text-[11px] text-[#6B453A] dark:text-[#D8C3B0] truncate">
+              <div className="min-h-[44px] flex items-center justify-between gap-2 bg-[#ECF9F0] border border-[#CBEAD4] rounded-xl px-3 py-1.5 dark:bg-[#2E1F1B] dark:border-[#432D26]">
+                <span className="text-[11px] text-[#3F6250] truncate dark:text-[#D8C3B0]">
                   ¿Restaurar demo?
                 </span>
                 <div className="flex items-center gap-1 shrink-0">
@@ -859,14 +862,14 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
                       setConfirmandoDemo(false);
                       setAdminFeedback({ tipo: 'ok', msg: 'Datos de demostración restaurados.' });
                     }}
-                    className="text-xs font-semibold text-[#CE1408] dark:text-[#FCA5A5] px-2 py-1"
+                    className="text-xs font-semibold text-[#B91C1C] px-2 py-1 dark:text-[#FCA5A5]"
                   >
                     Sí
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmandoDemo(false)}
-                    className="text-xs text-[#6B453A] dark:text-[#D8C3B0] px-2 py-1"
+                    className="text-xs text-[#3F6250] px-2 py-1 dark:text-[#D8C3B0]"
                   >
                     No
                   </button>
@@ -894,31 +897,31 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
 
       {/* Modal Confirmar Reinicio del Sistema desde Cero (alta seguridad) */}
       {modalReinicioAbierto && (
-        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-[#221714] border-2 border-[#CE1408]/40 dark:border-[#CE1408]/60 rounded-2xl max-w-lg w-full p-6 space-y-4 my-auto shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white border border-[#FECACA] rounded-2xl max-w-lg w-full p-6 space-y-4 my-auto shadow-[0_24px_56px_-16px_rgba(24,24,27,0.22),0_4px_12px_-2px_rgba(15,41,30,0.10)] dark:bg-[#221714] dark:backdrop-blur-none dark:border-[#CE1408]/45 dark:shadow-none">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#CE1408]/10 dark:bg-[#CE1408]/20 border border-[#CE1408]/35 dark:border-[#CE1408]/50 text-[#CE1408] dark:text-[#FCA5A5] flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] flex items-center justify-center shrink-0 dark:bg-[#CE1408]/15 dark:border-[#CE1408]/45 dark:text-[#FCA5A5]">
                 <AlertTriangle className="w-5 h-5" />
               </div>
               <div>
-                <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#CE1408]/10 text-[#CE1408] dark:bg-[#CE1408]/25 dark:text-[#FCA5A5] mb-1">
+                <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-xl bg-[#FEF2F2] text-[#B91C1C] mb-1 dark:bg-[#CE1408]/15 dark:text-[#FCA5A5]">
                   Zona crítica · Acción irreversible
                 </span>
-                <h3 className="text-lg font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+                <h3 className="text-lg font-bold text-[#0F291E] dark:text-[#F8F1E6]">
                   Reiniciar sistema desde cero
                 </h3>
-                <p className="text-xs text-[#6B453A] dark:text-[#D8C3B0] mt-1 leading-relaxed">
+                <p className="text-xs text-[#3F6250] mt-1 leading-relaxed dark:text-[#D8C3B0]">
                   Esta operación eliminará permanentemente los registros operativos y liberará todas las mesas para comenzar en blanco.
                 </p>
               </div>
             </div>
 
             {/* Resumen exacto de datos que se borrarán */}
-            <div className="rounded-xl border border-[#CE1408]/25 dark:border-[#CE1408]/40 bg-[#CE1408]/5 dark:bg-[#CE1408]/10 p-3.5 space-y-1.5 text-xs">
-              <p className="font-semibold text-[#CE1408] dark:text-[#FCA5A5]">
+            <div className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-3.5 space-y-1.5 text-xs dark:border-[#CE1408]/45 dark:bg-[#CE1408]/15">
+              <p className="font-semibold text-[#B91C1C] dark:text-[#FCA5A5]">
                 Se eliminarán permanentemente:
               </p>
-              <ul className="space-y-1 text-[#2A1A15] dark:text-[#F8F1E6] list-disc pl-4">
+              <ul className="space-y-1 text-[#0F291E] list-disc pl-4 dark:text-[#F8F1E6]">
                 <li>
                   <strong className="font-mono-tabular">{state.pedidos.length}</strong>{' '}
                   {state.pedidos.length === 1 ? 'pedido registrado' : 'pedidos registrados'} en la jornada actual
@@ -936,12 +939,12 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
             </div>
 
             {/* Paso recomendado: respaldo previo */}
-            <div className="rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#160F0D] p-3 flex flex-wrap items-center justify-between gap-2.5">
+            <div className="rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] p-3 flex flex-wrap items-center justify-between gap-2.5 dark:border-[#432D26] dark:bg-[#2E1F1B]">
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">
+                <p className="text-xs font-semibold text-[#0F291E] dark:text-[#F8F1E6]">
                   Recomendación de seguridad
                 </p>
-                <p className="text-[11px] text-[#6B453A] dark:text-[#D8C3B0]">
+                <p className="text-[11px] text-[#3F6250] dark:text-[#D8C3B0]">
                   Guarda una copia SQLite (.db) antes de borrar los datos.
                 </p>
               </div>
@@ -949,11 +952,11 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
                 type="button"
                 disabled={descargandoBackup || reiniciandoSistema}
                 onClick={() => handleDescargarRespaldo(true)}
-                className={`min-h-[36px] px-3 py-1.5 text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
-                  respaldoPrevioOk
-                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60'
-                    : 'bg-[#6B453A] text-white hover:bg-[#53342B] dark:bg-[#E5BE73] dark:text-[#2A1A15] dark:hover:bg-[#d6ad5f]'
-                }`}
+                className={`min-h-[36px] px-3 py-1.5 text-xs font-semibold rounded-xl inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+ respaldoPrevioOk
+ ? 'bg-[#E3F6EA] text-[#0E5A40] border border-[#CBEAD4] dark:bg-[#E5BE73]/15 dark:text-[#E5BE73] dark:border-[#432D26]'
+ : 'bg-[#0E5A40] text-white hover:bg-[#0A422F] dark:bg-[#E5BE73] dark:text-[#2A1A15] dark:hover:bg-[#F8F1E6]'
+ }`}
               >
                 {respaldoPrevioOk ? (
                   <>
@@ -971,24 +974,24 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
 
             {/* Opciones y confirmaciones obligatorias */}
             <div className="space-y-2.5">
-              <label className="flex items-start gap-2.5 p-3 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-xs text-[#2A1A15] dark:text-[#F8F1E6] cursor-pointer">
+              <label className="flex items-start gap-2.5 p-3 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-xs text-[#0F291E] cursor-pointer dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6]">
                 <input
                   type="checkbox"
                   checked={reiniciarIncluirCartaMesas}
                   onChange={(e) => setReiniciarIncluirCartaMesas(e.target.checked)}
-                  className="mt-0.5 rounded border-[#E5D8C8] dark:border-[#432D26] text-[#CE5A11]"
+                  className="mt-0.5 rounded-xl border-[#CBEAD4] text-[#0E5A40] dark:border-[#432D26] dark:text-[#E5BE73]"
                 />
                 <span>
                   <strong>También restaurar carta y mesas de fábrica</strong> (desmarca esta casilla si quieres conservar tus platos y mesas actuales).
                 </span>
               </label>
 
-              <label className="flex items-start gap-2.5 p-3 rounded-xl border border-[#CE1408]/35 dark:border-[#CE1408]/50 bg-[#CE1408]/5 dark:bg-[#CE1408]/10 text-xs text-[#2A1A15] dark:text-[#F8F1E6] cursor-pointer">
+              <label className="flex items-start gap-2.5 p-3 rounded-xl border border-[#FECACA] bg-[#FEF2F2] text-xs text-[#0F291E] cursor-pointer dark:border-[#CE1408]/45 dark:bg-[#CE1408]/15 dark:text-[#F8F1E6]">
                 <input
                   type="checkbox"
                   checked={aceptoIrreversible}
                   onChange={(e) => setAceptoIrreversible(e.target.checked)}
-                  className="mt-0.5 rounded border-[#CE1408]/50 text-[#CE1408]"
+                  className="mt-0.5 rounded-xl border-[#FECACA] text-[#B91C1C] dark:border-[#CE1408]/45 dark:text-[#FCA5A5]"
                 />
                 <span>
                   <strong>Confirmo que esta acción es irreversible</strong> y entiendo que los pedidos e historial eliminados no podrán recuperarse sin respaldo.
@@ -999,8 +1002,8 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
             {/* Verificación por palabra clave y PIN del Administrador */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
               <div className="space-y-1">
-                <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0]">
-                  1. Escribe <span className="font-mono-tabular text-[#CE1408] dark:text-[#FCA5A5]">REINICIAR</span>
+                <label className="block text-[11px] font-semibold text-[#3F6250] dark:text-[#D8C3B0]">
+                  1. Escribe <span className="font-mono-tabular text-[#B91C1C] dark:text-[#FCA5A5]">REINICIAR</span>
                 </label>
                 <input
                   type="text"
@@ -1012,16 +1015,16 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
                   placeholder="REINICIAR"
                   autoComplete="off"
                   spellCheck={false}
-                  className="w-full min-h-[40px] px-3 py-2 text-xs font-mono-tabular uppercase rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#160F0D] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE1408]"
+                  className="w-full min-h-[40px] px-3 py-2 text-xs font-mono-tabular uppercase rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] focus:outline-none focus:border-[#EF4444] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6]"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0]">
+                <label className="block text-[11px] font-semibold text-[#3F6250] dark:text-[#D8C3B0]">
                   2. Confirma tu PIN de Administrador
                 </label>
                 <div className="relative">
-                  <Lock className="w-3.5 h-3.5 text-[#8E6D61] dark:text-[#A78D80] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Lock className="w-3.5 h-3.5 text-[#3F6250] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none dark:text-[#D8C3B0]" />
                   <input
                     type="password"
                     inputMode="numeric"
@@ -1033,25 +1036,25 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
                     }}
                     placeholder="PIN (4-8 dígitos)"
                     autoComplete="off"
-                    className="w-full min-h-[40px] pl-8 pr-3 py-2 text-xs font-mono-tabular rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#160F0D] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE1408]"
+                    className="w-full min-h-[40px] pl-8 pr-3 py-2 text-xs font-mono-tabular rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] focus:outline-none focus:border-[#EF4444] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6]"
                   />
                 </div>
               </div>
             </div>
 
             {modalReinicioError && (
-              <div className="bg-[#CE1408]/10 dark:bg-[#CE1408]/15 border border-[#CE1408]/40 rounded-xl px-3 py-2.5 text-xs font-medium text-[#CE1408] dark:text-[#FCA5A5] flex items-start gap-2">
+              <div className="bg-[#FEF2F2] border border-[#FECACA] rounded-xl px-3 py-2.5 text-xs font-medium text-[#B91C1C] flex items-start gap-2 dark:bg-[#CE1408]/15 dark:border-[#CE1408]/45 dark:text-[#FCA5A5]">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{modalReinicioError}</span>
               </div>
             )}
 
-            <div className="flex items-center justify-end gap-2 pt-1 border-t border-[#E5D8C8] dark:border-[#432D26]">
+            <div className="flex items-center justify-end gap-2 pt-1 border-t border-[#CBEAD4] dark:border-[#432D26]">
               <button
                 type="button"
                 disabled={reiniciandoSistema}
                 onClick={cerrarModalReinicio}
-                className="min-h-[42px] px-4 py-2 text-xs font-semibold text-[#6B453A] dark:text-[#D8C3B0] hover:text-[#2A1A15] dark:hover:text-[#F8F1E6] disabled:opacity-50"
+                className="min-h-[42px] px-4 py-2 text-xs font-semibold text-[#3F6250] hover:text-[#0F291E] disabled:opacity-50 dark:text-[#D8C3B0] dark:hover:text-[#F8F1E6]"
               >
                 Cancelar
               </button>
@@ -1059,7 +1062,7 @@ export function ResumenView({ onNavigate }: ResumenViewProps) {
                 type="button"
                 disabled={!puedeEjecutarReinicio}
                 onClick={handleConfirmarReinicioDesdeCero}
-                className="min-h-[42px] px-4 py-2 bg-[#CE1408] text-white text-xs font-semibold rounded-xl hover:bg-[#A61006] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                className="min-h-[42px] px-4 py-2 bg-[#DC2626] text-white text-xs font-semibold rounded-xl hover:bg-[#B91C1C] disabled:opacity-40 disabled:cursor-not-allowed transition-colors dark:bg-[#CE1408] dark:hover:bg-[#A61006]"
               >
                 {reiniciandoSistema ? 'Verificando y reiniciando...' : 'Ejecutar reinicio definitivo'}
               </button>

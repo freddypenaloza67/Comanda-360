@@ -99,48 +99,50 @@ export function PinLoginGate({ destinoLabel, onNavigate }: PinLoginGateProps) {
   };
 
   return (
-    <div className="min-h-screen bg-[#FCF8F2] text-[#2A1A15] dark:bg-[#160F0D] dark:text-[#F8F1E6] flex flex-col items-center justify-center p-4 relative">
+    <div className="min-h-screen text-[#0F291E] dark:bg-[#160F0D] dark:text-[#F8F1E6] flex flex-col items-center justify-center p-4 relative">
       <div className="absolute top-4 right-4">
         <ThemeToggleButton />
       </div>
 
-      <div className="w-full max-w-md bg-white border border-[#E5D8C8] dark:bg-[#221714] dark:border-[#432D26] rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
+      <div className="w-full max-w-md v60-glass rounded-2xl p-6 sm:p-8 space-y-6">
         <div className="text-center space-y-3">
           <BrandLogo variant="full" className="w-56 h-40 mx-auto" />
-          <h1 className="font-display text-2xl font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
-            {loadingStatus
-              ? 'Verificando acceso...'
-              : status.needsAdminSetup
-                ? 'Configurar PIN de Administrador'
-                : `Acceso a ${destinoLabel}`}
-          </h1>
-          <p className="text-xs text-[#6B453A] dark:text-[#D8C3B0] leading-relaxed">
-            {status.needsAdminSetup
-              ? 'Primer ingreso: define el PIN maestro del Administrador para proteger Caja, Cocina, Resumen y respaldos.'
-              : 'Ingresa tu PIN de Administrador, Cajero o Cocina para continuar.'}
-          </p>
+          <div className="space-y-1.5 pt-1">
+            <h1 className="font-display text-2xl font-bold text-[#0F291E] dark:text-[#F8F1E6]">
+              {loadingStatus
+                ? 'Verificando acceso...'
+                : status.needsAdminSetup
+                  ? 'Configurar PIN de Administrador'
+                  : `Acceso a ${destinoLabel}`}
+            </h1>
+            <p className="text-xs sm:text-sm text-[#3F6250] dark:text-[#D8C3B0] leading-relaxed">
+              {status.needsAdminSetup
+                ? 'Primer ingreso: define el PIN maestro del Administrador para proteger Caja, Cocina, Resumen y respaldos.'
+                : 'Ingresa tu PIN de Administrador, Cajero o Cocina para continuar.'}
+            </p>
+          </div>
         </div>
 
         {errorMsg && (
-          <div className="bg-[#CE1408]/10 border border-[#CE1408]/35 rounded-xl px-3.5 py-2.5 text-xs text-[#CE1408] dark:bg-[#CE1408]/15 dark:text-[#FCA5A5] text-center font-medium">
+          <div className="bg-[#FEF2F2] border border-[#FECACA] dark:bg-[#CE1408]/15 dark:border-[#CE1408]/35 dark:text-[#FCA5A5] rounded-2xl px-4 py-2.5 text-xs text-[#B91C1C] text-center font-medium">
             {errorMsg}
           </div>
         )}
 
         {infoMsg && (
-          <div className="bg-[#E5BE73]/25 border border-[#E5BE73] rounded-xl px-3.5 py-2.5 text-xs text-[#2A1A15] dark:bg-[#E5BE73]/15 dark:border-[#E5BE73]/40 dark:text-[#E5BE73] text-center font-medium">
+          <div className="bg-[#FEF9E7] border border-[#FCD34D] dark:bg-[#E5BE73]/15 dark:border-[#E5BE73]/40 dark:text-[#E5BE73] rounded-2xl px-4 py-2.5 text-xs text-[#92400E] text-center font-medium">
             {infoMsg}
           </div>
         )}
 
         {loadingStatus ? (
-          <div className="py-8 text-center text-xs text-[#8E6D61] dark:text-[#A78D80]">
+          <div className="py-8 text-center text-xs text-[#3F6250] dark:text-[#A78D80]">
             Conectando con el servidor...
           </div>
         ) : status.needsAdminSetup ? (
           <form onSubmit={handleBootstrapSubmit} className="space-y-4">
             <div>
-              <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+              <label className="block text-xs font-semibold text-[#0F291E] dark:text-[#D8C3B0] mb-1.5">
                 Nombre del Administrador
               </label>
               <input
@@ -148,13 +150,13 @@ export function PinLoginGate({ destinoLabel, onNavigate }: PinLoginGateProps) {
                 value={adminNombre}
                 onChange={(e) => setAdminNombre(e.target.value)}
                 maxLength={40}
-                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-[#E5D8C8] bg-[#FCF8F2] text-[#2A1A15] focus:outline-none focus:border-[#CE5A11] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
+                className="v60-input w-full text-sm px-3.5 py-2.5"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                <label className="block text-xs font-semibold text-[#0F291E] dark:text-[#D8C3B0] mb-1.5">
                   PIN (4–8 dígitos)
                 </label>
                 <input
@@ -166,11 +168,11 @@ export function PinLoginGate({ destinoLabel, onNavigate }: PinLoginGateProps) {
                   onChange={(e) => setAdminPin(e.target.value.replace(/\D/g, ''))}
                   placeholder="Ej: 1234"
                   autoFocus
-                  className="w-full font-mono-tabular text-center tracking-widest text-base px-3 py-2.5 rounded-xl border border-[#E5D8C8] bg-[#FCF8F2] text-[#2A1A15] focus:outline-none focus:border-[#CE5A11] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
+                  className="v60-input w-full font-mono-tabular text-center tracking-widest text-base px-3 py-2.5"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                <label className="block text-xs font-semibold text-[#0F291E] dark:text-[#D8C3B0] mb-1.5">
                   Confirmar PIN
                 </label>
                 <input
@@ -181,7 +183,7 @@ export function PinLoginGate({ destinoLabel, onNavigate }: PinLoginGateProps) {
                   value={adminPinConfirm}
                   onChange={(e) => setAdminPinConfirm(e.target.value.replace(/\D/g, ''))}
                   placeholder="Repetir PIN"
-                  className="w-full font-mono-tabular text-center tracking-widest text-base px-3 py-2.5 rounded-xl border border-[#E5D8C8] bg-[#FCF8F2] text-[#2A1A15] focus:outline-none focus:border-[#CE5A11] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
+                  className="v60-input w-full font-mono-tabular text-center tracking-widest text-base px-3 py-2.5"
                 />
               </div>
             </div>
@@ -189,7 +191,7 @@ export function PinLoginGate({ destinoLabel, onNavigate }: PinLoginGateProps) {
             <button
               type="submit"
               disabled={enviando}
-              className="w-full min-h-[46px] bg-[#CE5A11] text-white text-sm font-semibold rounded-xl hover:bg-[#B24B0C] disabled:opacity-50 transition-colors inline-flex items-center justify-center gap-2"
+              className="v60-btn-primary w-full min-h-[46px] text-sm font-semibold disabled:opacity-50 inline-flex items-center justify-center gap-2"
             >
               <KeyRound className="w-4 h-4" />
               <span>{enviando ? 'Guardando PIN...' : 'Guardar PIN y entrar'}</span>
@@ -199,14 +201,13 @@ export function PinLoginGate({ destinoLabel, onNavigate }: PinLoginGateProps) {
               type="button"
               disabled={enviando}
               onClick={() => void handleVerificarPinExistente()}
-              className="w-full text-xs font-semibold text-[#CE5A11] dark:text-[#E5BE73] hover:underline py-1"
+              className="w-full text-xs font-semibold text-[#0E5A40] dark:text-[#E5BE73] hover:underline py-1"
             >
               ¿Ya configuraste el PIN? Ir al ingreso con PIN
             </button>
           </form>
         ) : (
           <form onSubmit={handleLoginSubmit} className="space-y-4">
-            {/* Indicador visual / teclado físico */}
             <div>
               <input
                 type="password"
@@ -221,18 +222,17 @@ export function PinLoginGate({ destinoLabel, onNavigate }: PinLoginGateProps) {
                 placeholder="••••"
                 autoFocus
                 aria-label="PIN de acceso"
-                className="w-full font-mono-tabular text-center text-2xl tracking-[0.45em] py-3 px-4 rounded-2xl border border-[#E5D8C8] bg-[#FCF8F2] text-[#2A1A15] focus:outline-none focus:border-[#CE5A11] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
+                className="v60-input w-full font-mono-tabular text-center text-2xl font-semibold tracking-[0.45em] py-3 px-4 rounded-[10px]"
               />
             </div>
 
-            {/* Teclado numérico táctil para tablet / pantalla */}
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-2.5">
               {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
                 <button
                   key={d}
                   type="button"
                   onClick={() => handleDigito(d)}
-                  className="h-12 rounded-xl bg-[#FCF8F2] border border-[#E5D8C8] text-lg font-mono-tabular font-bold text-[#2A1A15] hover:border-[#CE5A11] active:bg-[#E5BE73]/25 dark:bg-[#2E1F1B] dark:border-[#432D26] dark:text-[#F8F1E6] dark:hover:border-[#E5BE73] dark:active:bg-[#CE5A11]/25 transition-colors"
+                  className="h-12 rounded-[10px] bg-white border border-[#CBEAD4] text-lg font-mono-tabular font-semibold text-[#0F291E] hover:bg-[#E3F6EA] hover:border-[#0E5A40]/55 shadow-[0_1px_3px_rgba(15,41,30,0.08)] dark:bg-[#2E1F1B] dark:border-[#432D26] dark:text-[#F8F1E6] dark:hover:border-[#E5BE73] dark:hover:bg-[#2E1F1B] dark:shadow-none transition-all active:scale-[0.98]"
                 >
                   {d}
                 </button>
@@ -240,7 +240,7 @@ export function PinLoginGate({ destinoLabel, onNavigate }: PinLoginGateProps) {
               <button
                 type="button"
                 onClick={handleBorrar}
-                className="h-12 rounded-xl bg-[#F4EDE3] border border-[#E5D8C8] text-xs font-semibold text-[#6B453A] hover:text-[#CE1408] dark:bg-[#2E1F1B] dark:border-[#432D26] dark:text-[#D8C3B0] dark:hover:text-[#FCA5A5] flex items-center justify-center gap-1 transition-colors"
+                className="h-12 rounded-[10px] bg-[#ECF9F0] border border-[#CBEAD4] text-xs font-semibold text-[#3F6250] hover:text-[#B91C1C] hover:bg-[#FEE2E2] hover:border-[#FCA5A5] dark:bg-[#2E1F1B] dark:border-[#432D26] dark:text-[#D8C3B0] dark:hover:text-[#FCA5A5] dark:hover:bg-[#2E1F1B] flex items-center justify-center gap-1 transition-all"
                 aria-label="Borrar último dígito"
               >
                 <Delete className="w-4 h-4" />
@@ -249,14 +249,14 @@ export function PinLoginGate({ destinoLabel, onNavigate }: PinLoginGateProps) {
               <button
                 type="button"
                 onClick={() => handleDigito('0')}
-                className="h-12 rounded-xl bg-[#FCF8F2] border border-[#E5D8C8] text-lg font-mono-tabular font-bold text-[#2A1A15] hover:border-[#CE5A11] active:bg-[#E5BE73]/25 dark:bg-[#2E1F1B] dark:border-[#432D26] dark:text-[#F8F1E6] dark:hover:border-[#E5BE73] dark:active:bg-[#CE5A11]/25 transition-colors"
+                className="h-12 rounded-[10px] bg-white border border-[#CBEAD4] text-lg font-mono-tabular font-semibold text-[#0F291E] hover:bg-[#E3F6EA] hover:border-[#0E5A40]/55 shadow-[0_1px_3px_rgba(15,41,30,0.08)] dark:bg-[#2E1F1B] dark:border-[#432D26] dark:text-[#F8F1E6] dark:hover:border-[#E5BE73] dark:hover:bg-[#2E1F1B] dark:shadow-none transition-all active:scale-[0.98]"
               >
                 0
               </button>
               <button
                 type="submit"
                 disabled={enviando || pin.length < 4}
-                className="h-12 rounded-xl bg-[#CE5A11] text-white text-xs font-bold hover:bg-[#B24B0C] disabled:opacity-40 transition-colors"
+                className="v60-btn-primary h-12 rounded-[10px] text-xs font-bold disabled:opacity-40"
               >
                 {enviando ? '...' : 'Entrar'}
               </button>
@@ -264,15 +264,15 @@ export function PinLoginGate({ destinoLabel, onNavigate }: PinLoginGateProps) {
           </form>
         )}
 
-        <div className="pt-3 border-t border-[#E5D8C8] dark:border-[#432D26] flex items-center justify-between text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
-          <span>Carta de clientes por QR es libre</span>
+        <div className="pt-4 border-t border-[#CBEAD4] dark:border-[#432D26] flex items-center justify-between text-xs text-[#3F6250] dark:text-[#A78D80]">
+          <span>Carta de clientes por QR libre</span>
           {onNavigate && (
             <button
               type="button"
               onClick={() => onNavigate('/mesa/1')}
-              className="font-semibold text-[#CE5A11] dark:text-[#E5BE73] hover:underline inline-flex items-center gap-1"
+              className="font-semibold text-[#0E5A40] dark:text-[#E5BE73] hover:underline inline-flex items-center gap-1 whitespace-nowrap"
             >
-              <UtensilsCrossed className="w-3 h-3" />
+              <UtensilsCrossed className="w-3.5 h-3.5" />
               <span>Ver Carta QR</span>
             </button>
           )}

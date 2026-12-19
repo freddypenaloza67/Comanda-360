@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BarChart3,
   ChefHat,
@@ -6,8 +6,10 @@ import {
   LogOut,
   Package,
   QrCode,
+  Search,
   ShoppingCart,
   Wallet,
+  X,
 } from 'lucide-react';
 import { ROL_LABELS, useAuth } from '../store/authStore';
 import { ThemeToggleButton } from '../store/themeStore';
@@ -40,7 +42,11 @@ export function OperationalHeader({
   const rol = user?.rol ?? 'cajero';
 
   const [menuOpen, setMenuOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
   const drawerRef = useRef<HTMLDivElement | null>(null);
+  const searchRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const closeTimerRef = useRef<number | null>(null);
   const mustExitLeftZoneRef = useRef(false);
 
@@ -87,26 +93,39 @@ export function OperationalHeader({
         openMenu();
       }
     };
+    const handleShortcut = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen(true);
+        searchInputRef.current?.focus();
+      }
+    };
 
     window.addEventListener('mousemove', handleWindowMouseMove);
     window.addEventListener('touchstart', handleWindowTouchStart, { passive: true });
+    window.addEventListener('keydown', handleShortcut);
     return () => {
       window.removeEventListener('mousemove', handleWindowMouseMove);
       window.removeEventListener('touchstart', handleWindowTouchStart);
+      window.removeEventListener('keydown', handleShortcut);
       clearCloseTimer();
     };
   }, []);
 
   useEffect(() => {
-    if (!menuOpen) return;
+    if (!menuOpen && !searchOpen) return;
     const handlePointerDown = (e: PointerEvent) => {
-      if (drawerRef.current && !drawerRef.current.contains(e.target as Node)) {
+      if (menuOpen && drawerRef.current && !drawerRef.current.contains(e.target as Node)) {
         closeImmediately(false);
+      }
+      if (searchOpen && searchRef.current && !searchRef.current.contains(e.target as Node)) {
+        setSearchOpen(false);
       }
     };
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         closeImmediately(false);
+        setSearchOpen(false);
       }
     };
     document.addEventListener('pointerdown', handlePointerDown);
@@ -115,34 +134,91 @@ export function OperationalHeader({
       document.removeEventListener('pointerdown', handlePointerDown);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [menuOpen]);
+  }, [menuOpen, searchOpen]);
 
   const navItems: {
     path: '/caja' | '/cocina' | '/compras' | '/inventario' | '/cuentas' | '/resumen' | '/mesa/1';
     label: string;
+    desc: string;
     icon: typeof CreditCard;
-  }[] = [
-    ...(rol !== 'cocina'
-      ? [{ path: '/caja' as const, label: 'Caja', icon: CreditCard }]
-      : []),
-    { path: '/cocina' as const, label: 'Cocina', icon: ChefHat },
-    ...(rol !== 'cocina'
-      ? [
-          { path: '/compras' as const, label: 'Compras', icon: ShoppingCart },
-          { path: '/inventario' as const, label: 'Inventario', icon: Package },
-          { path: '/cuentas' as const, label: 'Cuentas', icon: Wallet },
-        ]
-      : []),
-    ...(rol === 'admin'
-      ? [{ path: '/resumen' as const, label: 'Resumen', icon: BarChart3 }]
-      : []),
-    ...(rol !== 'cocina'
-      ? [{ path: '/mesa/1' as const, label: 'Carta QR', icon: QrCode }]
-      : []),
-  ];
+  }[] = useMemo(
+    () => [
+      ...(rol !== 'cocina'
+        ? [
+            {
+              path: '/caja' as const,
+              label: 'Caja',
+              desc: 'Pedidos, mesas y cobros',
+              icon: CreditCard,
+            },
+          ]
+        : []),
+      {
+        path: '/cocina' as const,
+        label: 'Cocina',
+        desc: 'Pantalla táctil KDS',
+        icon: ChefHat,
+      },
+      ...(rol !== 'cocina'
+        ? [
+            {
+              path: '/compras' as const,
+              label: 'Compras',
+              desc: 'Facturas y proveedores',
+              icon: ShoppingCart,
+            },
+            {
+              path: '/inventario' as const,
+              label: 'Inventario',
+              desc: 'Stock, SKU y kardex',
+              icon: Package,
+            },
+            {
+              path: '/cuentas' as const,
+              label: 'Cuentas',
+              desc: 'Cuentas por pagar y cobrar',
+              icon: Wallet,
+            },
+          ]
+        : []),
+      ...(rol === 'admin'
+        ? [
+            {
+              path: '/resumen' as const,
+              label: 'Resumen',
+              desc: 'KPIs, cierres, QR y respaldo',
+              icon: BarChart3,
+            },
+          ]
+        : []),
+      ...(rol !== 'cocina'
+        ? [
+            {
+              path: '/mesa/1' as const,
+              label: 'Carta QR',
+              desc: 'Vista pública del menú',
+              icon: QrCode,
+            },
+          ]
+        : []),
+    ],
+    [rol]
+  );
+
+  const filteredNavItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return navItems;
+    return navItems.filter(
+      (it) =>
+        it.label.toLowerCase().includes(q) ||
+        it.desc.toLowerCase().includes(q)
+    );
+  }, [navItems, searchQuery]);
 
   const handleSelectItem = (path: string) => {
     closeImmediately(true);
+    setSearchOpen(false);
+    setSearchQuery('');
     onNavigate(path);
   };
 
@@ -150,7 +226,7 @@ export function OperationalHeader({
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b transition-colors bg-[#FCF8F2]/95 backdrop-blur-md border-[#E5D8C8] text-[#2A1A15] dark:bg-[#160F0D]/95 dark:border-[#432D26] dark:text-[#F8F1E6]">
+      <header className="sticky top-0 z-40 v60-header text-[#0F291E] dark:text-[#F8F1E6]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-4">
           {/* Zona 1 (Izquierda): Logo grande de Comanda 360 + sección activa */}
           <div className="flex items-center gap-3 min-w-0">
@@ -161,39 +237,103 @@ export function OperationalHeader({
             >
               <BrandLogo variant="mark" className="w-14 h-14 sm:w-16 sm:h-16" />
               <span className="flex flex-col leading-none">
-                <span className="font-display text-xl sm:text-2xl font-bold tracking-tight">
-                  <span className="text-[#2A1A15] dark:text-[#F8F1E6]">Comanda </span>
-                  <span className="text-[#CE5A11]">360</span>
+                <span className="font-display text-xl sm:text-2xl font-extrabold tracking-tight">
+                  <span className="text-[#0F291E] dark:text-[#F8F1E6]">Comanda </span>
+                  <span className="text-[#E8542A] dark:text-[#CE5A11]">360</span>
                 </span>
-                <span className="text-[9px] sm:text-[10px] font-semibold tracking-[0.18em] uppercase text-[#6B453A] dark:text-[#D8C3B0] mt-1">
+                <span className="text-[9px] sm:text-[10px] font-semibold tracking-[0.18em] uppercase text-[#3F6250] dark:text-[#D8C3B0] mt-1">
                   RESTAURANT ERP &amp; POS
                 </span>
               </span>
             </button>
 
-            <span className="hidden sm:inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#6B453A] dark:text-[#D8C3B0] whitespace-nowrap">
-              <span className="opacity-40">/</span>
-              <span className="text-[#CE5A11] dark:text-[#E5BE73]">
+            <span className="hidden sm:inline-flex items-center gap-2 whitespace-nowrap">
+              <span className="w-px h-5 bg-[#D7EFE0] dark:bg-[#432D26]" aria-hidden="true" />
+              <span className="px-3 py-1 rounded-[10px] bg-[#E3F6EA] border border-[#A7DFB9] text-[#0E5A40] dark:bg-transparent dark:border-transparent dark:px-0 dark:text-[#E5BE73] text-xs sm:text-sm font-semibold">
                 {SECTION_LABELS[activePath]}
               </span>
             </span>
           </div>
 
-          {/* Zona 2 (Derecha): Usuario activo + acción primaria + tema + salir */}
+          {/* Zona 2 (Centro-Derecha): Búsqueda rápida editorial */}
+          <div ref={searchRef} className="hidden lg:block relative flex-1 max-w-xs">
+            <Search className="w-4 h-4 text-[#3F6250] dark:text-[#A78D80] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              ref={searchInputRef}
+              type="text"
+              value={searchQuery}
+              onFocus={() => setSearchOpen(true)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setSearchOpen(true);
+              }}
+              placeholder="Ir a módulo… (Ctrl+K)"
+              aria-label="Buscar módulo o acceso rápido"
+              className="w-full h-9 pl-9 pr-8 text-xs rounded-full bg-[#ECF9F0] border border-[#CBEAD4] text-[#0F291E] placeholder:text-[#5C7E6C] focus:bg-white dark:bg-[#221714] dark:border-[#432D26] dark:text-[#F8F1E6] dark:placeholder:text-[#A78D80] dark:focus:bg-[#2E1F1B] dark:focus:border-[#E5BE73] transition-all"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#3F6250] hover:text-[#0F291E] dark:text-[#A78D80] dark:hover:text-[#F8F1E6]"
+                aria-label="Limpiar búsqueda"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+
+            {searchOpen && (
+              <div className="absolute left-0 right-0 top-full mt-2 z-50 rounded-2xl bg-white border border-[#CBEAD4] shadow-[0_18px_40px_-12px_rgba(15,41,30,0.18),0_4px_12px_-2px_rgba(15,41,30,0.08)] dark:bg-[#221714] dark:border-[#432D26] dark:shadow-2xl p-1.5 space-y-0.5">
+                {filteredNavItems.length === 0 ? (
+                  <p className="px-3 py-3 text-xs text-[#3F6250] dark:text-[#A78D80] text-center">
+                    Sin módulos coincidentes
+                  </p>
+                ) : (
+                  filteredNavItems.map((item) => {
+                    const Icon = item.icon;
+                    const isActive = activePath === item.path;
+                    return (
+                      <button
+                        key={item.path}
+                        type="button"
+                        onClick={() => handleSelectItem(item.path)}
+                        className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs transition-colors ${
+ isActive
+ ? 'bg-[#E3F6EA] text-[#0E5A40] dark:bg-[#E5BE73]/15 dark:text-[#E5BE73] font-semibold'
+ : 'text-[#0F291E] hover:bg-[#E3F6EA] dark:text-[#F8F1E6] dark:hover:bg-[#2E1F1B]'
+ }`}
+                      >
+                        <Icon className="w-4 h-4 shrink-0 text-[#0E5A40] dark:text-[#E5BE73]" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-semibold">{item.label}</span>
+                          <span className="block truncate text-[11px] text-[#3F6250] dark:text-[#A78D80] font-normal">
+                            {item.desc}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Zona 3 (Derecha): Usuario activo + acción primaria + tema + salir */}
           <div className="flex items-center gap-2 shrink-0">
             {user && (() => {
               const rolLabel = ROL_LABELS[user.rol];
               const sameAsName =
                 user.nombre.trim().toLowerCase() === rolLabel.trim().toLowerCase();
               return (
-                <div className="hidden md:flex items-center gap-2 px-2.5 py-1 rounded-lg text-xs border bg-white border-[#E5D8C8] text-[#6B453A] dark:bg-[#221714] dark:border-[#432D26] dark:text-[#D8C3B0]">
-                  <span className="font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">
+                <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full text-xs border border-[#CBEAD4] bg-white text-[#3F6250] dark:rounded-lg dark:bg-[#221714] dark:border-[#432D26] dark:text-[#D8C3B0]">
+                  <span className="w-2 h-2 rounded-full bg-[#0E5A40] dark:bg-[#E5BE73] shrink-0" />
+                  <span className="font-semibold text-[#0F291E] dark:text-[#F8F1E6]">
                     {user.nombre}
                   </span>
                   {!sameAsName && (
                     <>
-                      <span className="opacity-60">·</span>
-                      <span className="text-[#CE5A11] dark:text-[#E5BE73] font-semibold">
+                      <span className="opacity-40">·</span>
+                      <span className="text-[#0E5A40] dark:text-[#E5BE73] font-semibold">
                         {rolLabel}
                       </span>
                     </>
@@ -206,7 +346,7 @@ export function OperationalHeader({
               <button
                 type="button"
                 onClick={onPrimaryAction}
-                className="px-3.5 py-2 text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 min-h-[38px] bg-[#CE5A11] text-white hover:bg-[#B24B0C] dark:bg-[#CE5A11] dark:text-white dark:hover:bg-[#E5BE73] dark:hover:text-[#2A1A15] cursor-pointer"
+                className="v60-btn-primary px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0 min-h-[38px]"
               >
                 {primaryActionLabel}
               </button>
@@ -220,7 +360,7 @@ export function OperationalHeader({
                 onClick={logout}
                 title="Cerrar sesión / Bloquear pantalla"
                 aria-label="Cerrar sesión / Bloquear pantalla"
-                className="min-h-[38px] px-2.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap bg-white border-[#E5D8C8] text-[#6B453A] hover:text-[#CE1408] hover:border-[#CE1408]/40 dark:bg-[#221714] dark:border-[#432D26] dark:text-[#D8C3B0] dark:hover:text-[#CE1408] dark:hover:border-[#CE1408]/60 cursor-pointer"
+                className="v60-btn-secondary min-h-[38px] px-3 py-2 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap hover:!text-[#B91C1C] hover:!border-[#FCA5A5] hover:!bg-[#FEE2E2] dark:hover:!text-[#CE1408] dark:hover:!border-[#CE1408]/60 dark:hover:!bg-[#2E1F1B]"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Salir</span>
@@ -230,7 +370,16 @@ export function OperationalHeader({
         </div>
       </header>
 
-      {/* Panel lateral izquierdo: se despliega al acercar el cursor al extremo izquierdo */}
+      {/* Indicador sutil en el borde izquierdo para recordar la navegación lateral */}
+      {!menuOpen && (
+        <div
+          aria-hidden="true"
+          onMouseEnter={openMenu}
+          className="fixed left-0 top-1/2 -translate-y-1/2 z-30 w-1.5 h-16 rounded-r-full bg-[#0E5A40]/45 hover:w-2.5 hover:bg-[#0A422F] dark:bg-[#E5BE73]/35 dark:hover:bg-[#E5BE73] transition-all cursor-pointer shadow-sm"
+        />
+      )}
+
+      {/* Navegación lateral ligera: se despliega al acercar el cursor al extremo izquierdo */}
       {menuOpen && (
         <div
           ref={drawerRef}
@@ -238,9 +387,9 @@ export function OperationalHeader({
           aria-label="Secciones de Comanda 360"
           onMouseEnter={openMenu}
           onMouseLeave={scheduleCloseMenu}
-          className="fixed left-0 top-20 z-50 w-64 bg-white dark:bg-[#221714] border-y border-r border-[#E5D8C8] dark:border-[#432D26] rounded-r-2xl shadow-2xl p-2.5 space-y-1"
+          className="fixed left-0 top-[86px] z-50 w-68 bg-white border-y border-r border-[#CBEAD4] rounded-r-2xl shadow-[0_24px_56px_-16px_rgba(24,24,27,0.18)] dark:bg-[#221714] dark:border-[#432D26] dark:rounded-r-2xl dark:shadow-2xl p-3 space-y-1"
         >
-          <div className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#8E6D61] dark:text-[#A78D80]">
+          <div className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-[#3F6250] dark:text-[#A78D80]">
             Módulos del sistema
           </div>
           {navItems.map((item) => {
@@ -252,22 +401,35 @@ export function OperationalHeader({
                 type="button"
                 role="menuitem"
                 onClick={() => handleSelectItem(item.path)}
-                className={`w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-left cursor-pointer ${
-                  isActive
-                    ? 'bg-[#CE5A11]/10 text-[#CE5A11] border border-[#CE5A11]/30 dark:bg-[#E5BE73]/15 dark:text-[#E5BE73] dark:border-[#E5BE73]/30'
-                    : 'text-[#2A1A15] hover:bg-[#FCF8F2] hover:text-[#CE5A11] border border-transparent dark:text-[#F8F1E6] dark:hover:bg-[#2E1F1B] dark:hover:text-[#E5BE73]'
-                }`}
+                className={`relative w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl text-sm transition-all text-left cursor-pointer ${
+ isActive
+ ? 'bg-[#E3F6EA] text-[#0F291E] font-semibold dark:bg-[#E5BE73]/15 dark:text-[#E5BE73] dark:border dark:border-[#E5BE73]/30'
+ : 'text-[#234737] hover:bg-[#E3F6EA] hover:text-[#0E5A40] font-medium dark:text-[#F8F1E6] dark:hover:bg-[#2E1F1B] dark:hover:text-[#E5BE73] dark:border dark:border-transparent'
+ }`}
               >
-                <span className="inline-flex items-center gap-2.5">
-                  <Icon className="w-4 h-4 shrink-0" />
-                  <span>{item.label}</span>
-                </span>
                 {isActive && (
                   <span
-                    className="w-2 h-2 rounded-full bg-[#CE5A11] dark:bg-[#E5BE73] shrink-0"
+                    className="absolute left-1 top-2.5 bottom-2.5 w-1 rounded-full bg-[#0E5A40] dark:bg-[#E5BE73]"
                     aria-hidden="true"
                   />
                 )}
+                <span className="inline-flex items-center gap-3 pl-1">
+                  <span
+                    className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+ isActive
+ ? 'bg-[#0E5A40] text-white shadow-[0_4px_12px_-4px_rgba(255,90,54,0.45)] dark:bg-[#CE5A11] dark:shadow-none'
+ : 'bg-[#ECF9F0] text-[#0E5A40] dark:bg-[#2E1F1B] dark:text-[#E5BE73]'
+ }`}
+                  >
+                    <Icon className="w-4 h-4" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate leading-tight">{item.label}</span>
+                    <span className="block truncate text-[11px] text-[#3F6250] dark:text-[#A78D80] font-normal">
+                      {item.desc}
+                    </span>
+                  </span>
+                </span>
               </button>
             );
           })}

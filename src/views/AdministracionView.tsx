@@ -1039,7 +1039,7 @@ export function AdministracionView({
   const balanceCuentasUsd = kpis.totalCxcUsd - kpis.totalCxpUsd;
 
   return (
-    <div className="min-h-screen bg-[#FCF8F2] text-[#2A1A15] dark:bg-[#160F0D] dark:text-[#F8F1E6] transition-colors">
+    <div className="min-h-screen text-[#0F291E] transition-colors dark:text-[#F8F1E6]">
       <OperationalHeader
         activePath={activeHeaderPath}
         onNavigate={onNavigate}
@@ -1050,11 +1050,14 @@ export function AdministracionView({
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
         {/* Encabezado del módulo */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#2A1A15] dark:text-[#F8F1E6]">
+          <div className="text-left">
+            <p className="text-xs font-semibold text-[#0E5A40] mb-0.5 dark:text-[#E5BE73]">
+              Gestión ERP
+            </p>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0F291E] dark:text-[#F8F1E6]">
               {sectionTitle}
             </h1>
-            <p className="text-xs text-[#6B453A] dark:text-[#D8C3B0] mt-1 flex flex-wrap items-center gap-2">
+            <p className="text-xs text-[#3F6250] mt-1 flex flex-wrap items-center gap-2 dark:text-[#D8C3B0]">
               <span>{sectionSubtitle}</span>
               <span aria-hidden="true">·</span>
               <span className="font-mono-tabular">
@@ -1068,7 +1071,7 @@ export function AdministracionView({
               <button
                 type="button"
                 onClick={abrirNuevaCompra}
-                className="min-h-[40px] px-4 py-2 bg-[#CE5A11] text-white text-xs font-semibold rounded-xl hover:bg-[#B24B0C] transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                className="min-h-[40px] px-4 py-2 bg-[#0E5A40] text-white text-xs font-semibold rounded-xl hover:bg-[#0A422F] transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer dark:bg-[#CE5A11] dark:hover:bg-[#B24B0C]"
               >
                 <ShoppingCart className="w-4 h-4" />
                 <span>Registrar Compra</span>
@@ -1079,7 +1082,7 @@ export function AdministracionView({
               <button
                 type="button"
                 onClick={abrirNuevoProducto}
-                className="min-h-[40px] px-4 py-2 bg-[#CE5A11] text-white text-xs font-semibold rounded-xl hover:bg-[#B24B0C] transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                className="min-h-[40px] px-4 py-2 bg-[#0E5A40] text-white text-xs font-semibold rounded-xl hover:bg-[#0A422F] transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer dark:bg-[#CE5A11] dark:hover:bg-[#B24B0C]"
               >
                 <Plus className="w-4 h-4" />
                 <span>Nuevo Producto</span>
@@ -1091,7 +1094,7 @@ export function AdministracionView({
                 <button
                   type="button"
                   onClick={() => setModalCxpAbierto(true)}
-                  className="min-h-[40px] px-4 py-2 bg-[#6B453A] text-white hover:bg-[#CE5A11] dark:bg-[#E5BE73] dark:text-[#2A1A15] dark:hover:bg-[#d6ad5f] text-xs font-semibold rounded-xl transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                  className="min-h-[40px] px-4 py-2 bg-[#0E5A40] text-white hover:bg-[#0A422F] text-xs font-semibold rounded-xl transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer dark:bg-[#E5BE73] dark:text-[#2A1A15] dark:hover:bg-[#F8F1E6]"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Nueva Cuenta por Pagar</span>
@@ -1099,7 +1102,7 @@ export function AdministracionView({
                 <button
                   type="button"
                   onClick={() => setModalCxcAbierto(true)}
-                  className="min-h-[40px] px-4 py-2 bg-[#CE5A11] text-white text-xs font-semibold rounded-xl hover:bg-[#B24B0C] transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                  className="min-h-[40px] px-4 py-2 bg-[#0E5A40] text-white text-xs font-semibold rounded-xl hover:bg-[#0A422F] transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer dark:bg-[#CE5A11] dark:hover:bg-[#B24B0C]"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Nueva Cuenta por Cobrar</span>
@@ -1111,7 +1114,7 @@ export function AdministracionView({
 
         {/* Avisos de estado */}
         {errorMsg && (
-          <div className="bg-[#CE1408]/10 dark:bg-[#CE1408]/15 border border-[#CE1408]/35 dark:border-[#CE1408]/50 rounded-xl px-4 py-2.5 text-xs text-[#CE1408] dark:text-[#FCA5A5] flex items-center justify-between gap-2">
+          <div className="bg-[#FEF2F2] border border-[#FECACA] rounded-xl px-4 py-2.5 text-xs text-[#B91C1C] flex items-center justify-between gap-2 dark:bg-[#CE1408]/15 dark:border-[#CE1408]/45 dark:text-[#FCA5A5]">
             <span className="flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>{errorMsg}</span>
@@ -1123,7 +1126,7 @@ export function AdministracionView({
         )}
 
         {successMsg && (
-          <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 rounded-xl px-4 py-2.5 text-xs text-emerald-800 dark:text-emerald-300 flex items-center justify-between gap-2">
+          <div className="bg-[#E3F6EA] border border-[#CBEAD4] rounded-xl px-4 py-2.5 text-xs text-[#0E5A40] flex items-center justify-between gap-2 dark:bg-[#E5BE73]/15 dark:border-[#432D26] dark:text-[#E5BE73]">
             <span className="flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{successMsg}</span>
@@ -1137,36 +1140,36 @@ export function AdministracionView({
         {/* KPIs específicos del módulo */}
         {section === 'compras' && (
           <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-4 space-y-1">
+            <div className="bg-white border border-[#CBEAD4] rounded-xl p-4 space-y-1 shadow-[0_4px_16px_-4px_rgba(15,41,30,0.12),0_1px_3px_rgba(15,41,30,0.05)] dark:bg-[#221714] dark:border-[#432D26] dark:shadow-none">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-medium text-[#6B453A] dark:text-[#D8C3B0]">
+                <p className="text-xs font-medium text-[#3F6250] dark:text-[#D8C3B0]">
                   {rangoANormalizado.inicio || rangoANormalizado.fin
                     ? 'Total Periodo A'
                     : 'Total Filtrado'}
                 </p>
                 {compararActivo && (
                   <span
-                    className={`text-[10px] font-mono-tabular font-semibold px-1.5 py-0.5 rounded-md ${
-                      variacionPeriodoKpi.tipo === 'na'
-                        ? 'bg-[#F4EDE3] text-[#6B453A] dark:bg-[#2E1F1B] dark:text-[#D8C3B0]'
-                        : variacionPeriodoKpi.tipo === 'nuevo'
-                          ? 'bg-sky-100 text-sky-900 dark:bg-sky-900/40 dark:text-sky-200'
-                          : (variacionPeriodoKpi.pct ?? 0) > 0
-                            ? 'bg-[#CE1408]/10 text-[#CE1408] dark:bg-[#CE1408]/20 dark:text-[#FCA5A5]'
-                            : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400'
-                    }`}
+                    className={`text-[10px] font-mono-tabular font-semibold px-1.5 py-0.5 rounded-xl ${
+ variacionPeriodoKpi.tipo === 'na'
+ ? 'bg-[#ECF9F0] text-[#3F6250] dark:bg-[#2E1F1B] dark:text-[#D8C3B0]'
+ : variacionPeriodoKpi.tipo === 'nuevo'
+ ? 'bg-[#E3F6EA] text-[#0E5A40] dark:bg-[#E5BE73]/15 dark:text-[#E5BE73]'
+ : (variacionPeriodoKpi.pct ?? 0) > 0
+ ? 'bg-[#FEF2F2] text-[#B91C1C] dark:bg-[#CE1408]/15 dark:text-[#FCA5A5]'
+ : 'bg-[#E3F6EA] text-[#0E5A40] dark:bg-[#E5BE73]/15 dark:text-[#E5BE73]'
+ }`}
                   >
                     {variacionPeriodoKpi.label} vs B
                   </span>
                 )}
               </div>
-              <p className="font-mono-tabular text-2xl font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+              <p className="font-mono-tabular text-2xl font-bold text-[#0F291E] dark:text-[#F8F1E6]">
                 {formatUsd(statsComprasA.totalUsd)}
               </p>
-              <p className="font-mono-tabular text-xs text-[#6B453A] dark:text-[#D8C3B0]">
+              <p className="font-mono-tabular text-xs text-[#3F6250] dark:text-[#D8C3B0]">
                 {formatBs(usdToBs(statsComprasA.totalUsd, tasaBcv))}
               </p>
-              <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80] pt-1">
+              <p className="text-[11px] text-[#3F6250] pt-1 dark:text-[#D8C3B0]">
                 {statsComprasA.cantidadValidas} factura{statsComprasA.cantidadValidas === 1 ? '' : 's'}
                 {filtroProveedorId !== 'todos' && proveedorSeleccionadoObj
                   ? ` · ${proveedorSeleccionadoObj.nombre}`
@@ -1175,34 +1178,34 @@ export function AdministracionView({
               </p>
             </div>
 
-            <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-4 space-y-1">
-              <p className="text-xs font-medium text-[#6B453A] dark:text-[#D8C3B0]">
+            <div className="bg-white border border-[#CBEAD4] rounded-xl p-4 space-y-1 shadow-[0_4px_16px_-4px_rgba(15,41,30,0.12),0_1px_3px_rgba(15,41,30,0.05)] dark:bg-[#221714] dark:border-[#432D26] dark:shadow-none">
+              <p className="text-xs font-medium text-[#3F6250] dark:text-[#D8C3B0]">
                 {compararActivo ? 'Total Periodo B' : 'Historial Total'}
               </p>
-              <p className="font-mono-tabular text-2xl font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+              <p className="font-mono-tabular text-2xl font-bold text-[#0F291E] dark:text-[#F8F1E6]">
                 {compararActivo ? formatUsd(statsComprasB.totalUsd) : erp?.compras.length ?? 0}
               </p>
-              <p className="text-xs text-[#6B453A] dark:text-[#D8C3B0]">
+              <p className="text-xs text-[#3F6250] dark:text-[#D8C3B0]">
                 {compararActivo
                   ? formatBs(usdToBs(statsComprasB.totalUsd, tasaBcv))
                   : 'Compras registradas'}
               </p>
-              <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80] pt-1">
+              <p className="text-[11px] text-[#3F6250] pt-1 dark:text-[#D8C3B0]">
                 {compararActivo
                   ? `${statsComprasB.cantidadValidas} factura${statsComprasB.cantidadValidas === 1 ? '' : 's'} · ${formatRangoCorto(rangoB)}`
                   : `${erp?.proveedores.length ?? 0} proveedores activos`}
               </p>
             </div>
 
-            <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-4 space-y-1">
-              <p className="text-xs font-medium text-[#6B453A] dark:text-[#D8C3B0]">Catálogo de Compra Directa</p>
-              <p className="font-mono-tabular text-2xl font-bold text-[#CE5A11] dark:text-[#E5BE73]">
+            <div className="bg-white border border-[#CBEAD4] rounded-xl p-4 space-y-1 shadow-[0_4px_16px_-4px_rgba(15,41,30,0.12),0_1px_3px_rgba(15,41,30,0.05)] dark:bg-[#221714] dark:border-[#432D26] dark:shadow-none">
+              <p className="text-xs font-medium text-[#3F6250] dark:text-[#D8C3B0]">Catálogo de Compra Directa</p>
+              <p className="font-mono-tabular text-2xl font-bold text-[#0E5A40] dark:text-[#E5BE73]">
                 {inventarioParaCompras.length}
               </p>
-              <p className="text-xs text-[#6B453A] dark:text-[#D8C3B0]">
+              <p className="text-xs text-[#3F6250] dark:text-[#D8C3B0]">
                 Productos disponibles para reponer
               </p>
-              <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80] pt-1">
+              <p className="text-[11px] text-[#3F6250] pt-1 dark:text-[#D8C3B0]">
                 Cada compra actualiza existencias automáticamente
               </p>
             </div>
@@ -1211,47 +1214,47 @@ export function AdministracionView({
 
         {section === 'inventario' && (
           <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-4 space-y-1">
-              <p className="text-xs font-medium text-[#6B453A] dark:text-[#D8C3B0]">Valor en Inventario</p>
-              <p className="font-mono-tabular text-2xl font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+            <div className="bg-white border border-[#CBEAD4] rounded-xl p-4 space-y-1 shadow-[0_4px_16px_-4px_rgba(15,41,30,0.12),0_1px_3px_rgba(15,41,30,0.05)] dark:bg-[#221714] dark:border-[#432D26] dark:shadow-none">
+              <p className="text-xs font-medium text-[#3F6250] dark:text-[#D8C3B0]">Valor en Inventario</p>
+              <p className="font-mono-tabular text-2xl font-bold text-[#0F291E] dark:text-[#F8F1E6]">
                 {formatUsd(kpis.valorInvUsd)}
               </p>
-              <p className="font-mono-tabular text-xs text-[#6B453A] dark:text-[#D8C3B0]">
+              <p className="font-mono-tabular text-xs text-[#3F6250] dark:text-[#D8C3B0]">
                 {formatBs(usdToBs(kpis.valorInvUsd, tasaBcv))}
               </p>
-              <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80] pt-1">
+              <p className="text-[11px] text-[#3F6250] pt-1 dark:text-[#D8C3B0]">
                 Costo total de existencias actuales
               </p>
             </div>
 
-            <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-4 space-y-1">
-              <p className="text-xs font-medium text-[#6B453A] dark:text-[#D8C3B0]">Productos Terminados</p>
-              <p className="font-mono-tabular text-2xl font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+            <div className="bg-white border border-[#CBEAD4] rounded-xl p-4 space-y-1 shadow-[0_4px_16px_-4px_rgba(15,41,30,0.12),0_1px_3px_rgba(15,41,30,0.05)] dark:bg-[#221714] dark:border-[#432D26] dark:shadow-none">
+              <p className="text-xs font-medium text-[#3F6250] dark:text-[#D8C3B0]">Productos Terminados</p>
+              <p className="font-mono-tabular text-2xl font-bold text-[#0F291E] dark:text-[#F8F1E6]">
                 {kpis.totalProductos}
               </p>
-              <p className="text-xs text-[#6B453A] dark:text-[#D8C3B0]">
+              <p className="text-xs text-[#3F6250] dark:text-[#D8C3B0]">
                 {kpis.totalPropios} elaboración propia · {kpis.totalDirectos} venta directa
               </p>
-              <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80] pt-1">
+              <p className="text-[11px] text-[#3F6250] pt-1 dark:text-[#D8C3B0]">
                 {erp?.movimientos.length ?? 0} movimientos en kardex
               </p>
             </div>
 
-            <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-4 space-y-1">
-              <p className="text-xs font-medium text-[#6B453A] dark:text-[#D8C3B0]">Alertas de Stock Bajo</p>
+            <div className="bg-white border border-[#CBEAD4] rounded-xl p-4 space-y-1 shadow-[0_4px_16px_-4px_rgba(15,41,30,0.12),0_1px_3px_rgba(15,41,30,0.05)] dark:bg-[#221714] dark:border-[#432D26] dark:shadow-none">
+              <p className="text-xs font-medium text-[#3F6250] dark:text-[#D8C3B0]">Alertas de Stock Bajo</p>
               <p
                 className={`font-mono-tabular text-2xl font-bold ${
-                  kpis.bajosStock > 0
-                    ? 'text-[#CE1408] dark:text-[#FCA5A5]'
-                    : 'text-emerald-700 dark:text-emerald-400'
-                }`}
+ kpis.bajosStock > 0
+ ? 'text-[#B91C1C] dark:text-[#FCA5A5]'
+ : 'text-[#0E5A40] dark:text-[#E5BE73]'
+ }`}
               >
                 {kpis.bajosStock}
               </p>
-              <p className="text-xs text-[#6B453A] dark:text-[#D8C3B0]">
+              <p className="text-xs text-[#3F6250] dark:text-[#D8C3B0]">
                 {kpis.bajosStock > 0 ? 'Productos en mínimo o agotados' : 'Todo con stock saludable'}
               </p>
-              <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80] pt-1">
+              <p className="text-[11px] text-[#3F6250] pt-1 dark:text-[#D8C3B0]">
                 Descuento automático al aprobar en Caja
               </p>
             </div>
@@ -1261,50 +1264,50 @@ export function AdministracionView({
         {section === 'cuentas' && (
           <>
             <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-4 space-y-1">
-                <p className="text-xs font-medium text-[#6B453A] dark:text-[#D8C3B0]">Cuentas por Cobrar (CXC)</p>
-                <p className="font-mono-tabular text-2xl font-bold text-emerald-700 dark:text-emerald-400">
+              <div className="bg-white border border-[#CBEAD4] rounded-xl p-4 space-y-1 shadow-[0_4px_16px_-4px_rgba(15,41,30,0.12),0_1px_3px_rgba(15,41,30,0.05)] dark:bg-[#221714] dark:border-[#432D26] dark:shadow-none">
+                <p className="text-xs font-medium text-[#3F6250] dark:text-[#D8C3B0]">Cuentas por Cobrar (CXC)</p>
+                <p className="font-mono-tabular text-2xl font-bold text-[#0E5A40] dark:text-[#E5BE73]">
                   {formatUsd(kpis.totalCxcUsd)}
                 </p>
-                <p className="font-mono-tabular text-xs text-[#6B453A] dark:text-[#D8C3B0]">
+                <p className="font-mono-tabular text-xs text-[#3F6250] dark:text-[#D8C3B0]">
                   {formatBs(usdToBs(kpis.totalCxcUsd, tasaBcv))}
                 </p>
-                <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80] pt-1">
+                <p className="text-[11px] text-[#3F6250] pt-1 dark:text-[#D8C3B0]">
                   {kpis.cantidadCxcAbiertas} por cobrar
                   {kpis.cxcVencidas > 0 ? ` · ${kpis.cxcVencidas} vencida(s)` : ''}
                 </p>
               </div>
 
-              <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-4 space-y-1">
-                <p className="text-xs font-medium text-[#6B453A] dark:text-[#D8C3B0]">Cuentas por Pagar (CXP)</p>
-                <p className="font-mono-tabular text-2xl font-bold text-[#CE1408] dark:text-[#FCA5A5]">
+              <div className="bg-white border border-[#CBEAD4] rounded-xl p-4 space-y-1 shadow-[0_4px_16px_-4px_rgba(15,41,30,0.12),0_1px_3px_rgba(15,41,30,0.05)] dark:bg-[#221714] dark:border-[#432D26] dark:shadow-none">
+                <p className="text-xs font-medium text-[#3F6250] dark:text-[#D8C3B0]">Cuentas por Pagar (CXP)</p>
+                <p className="font-mono-tabular text-2xl font-bold text-[#B91C1C] dark:text-[#FCA5A5]">
                   {formatUsd(kpis.totalCxpUsd)}
                 </p>
-                <p className="font-mono-tabular text-xs text-[#6B453A] dark:text-[#D8C3B0]">
+                <p className="font-mono-tabular text-xs text-[#3F6250] dark:text-[#D8C3B0]">
                   {formatBs(usdToBs(kpis.totalCxpUsd, tasaBcv))}
                 </p>
-                <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80] pt-1">
+                <p className="text-[11px] text-[#3F6250] pt-1 dark:text-[#D8C3B0]">
                   {kpis.cantidadCxpAbiertas} por pagar
                   {kpis.cxpVencidas > 0 ? ` · ${kpis.cxpVencidas} vencida(s)` : ''}
                 </p>
               </div>
 
-              <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-4 space-y-1">
-                <p className="text-xs font-medium text-[#6B453A] dark:text-[#D8C3B0]">Balance Neto (CXC − CXP)</p>
+              <div className="bg-white border border-[#CBEAD4] rounded-xl p-4 space-y-1 shadow-[0_4px_16px_-4px_rgba(15,41,30,0.12),0_1px_3px_rgba(15,41,30,0.05)] dark:bg-[#221714] dark:border-[#432D26] dark:shadow-none">
+                <p className="text-xs font-medium text-[#3F6250] dark:text-[#D8C3B0]">Balance Neto (CXC − CXP)</p>
                 <p
                   className={`font-mono-tabular text-2xl font-bold ${
-                    balanceCuentasUsd >= 0
-                      ? 'text-emerald-700 dark:text-emerald-400'
-                      : 'text-[#CE1408] dark:text-[#FCA5A5]'
-                  }`}
+ balanceCuentasUsd >= 0
+ ? 'text-[#0E5A40] dark:text-[#E5BE73]'
+ : 'text-[#B91C1C] dark:text-[#FCA5A5]'
+ }`}
                 >
                   {balanceCuentasUsd >= 0 ? '+' : ''}
                   {formatUsd(balanceCuentasUsd)}
                 </p>
-                <p className="font-mono-tabular text-xs text-[#6B453A] dark:text-[#D8C3B0]">
+                <p className="font-mono-tabular text-xs text-[#3F6250] dark:text-[#D8C3B0]">
                   {formatBs(usdToBs(balanceCuentasUsd, tasaBcv))}
                 </p>
-                <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80] pt-1">
+                <p className="text-[11px] text-[#3F6250] pt-1 dark:text-[#D8C3B0]">
                   {balanceCuentasUsd >= 0 ? 'Saldo neto a favor' : 'Saldo neto por cubrir'}
                 </p>
               </div>
@@ -1312,7 +1315,7 @@ export function AdministracionView({
 
             {/* Sub-pestañas exclusivas de Cuentas: CXC y CXP */}
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-[#F4EDE3] dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-xl">
+              <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-[#ECF9F0] border border-[#CBEAD4] rounded-xl dark:bg-[#2E1F1B] dark:border-[#432D26]">
                 {(
                   [
                     { id: 'cxc', label: 'Cuentas por Cobrar (CXC)', count: kpis.cantidadCxcAbiertas },
@@ -1325,11 +1328,11 @@ export function AdministracionView({
                       key={item.id}
                       type="button"
                       onClick={() => setCuentasTab(item.id)}
-                      className={`px-4 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                        active
-                          ? 'bg-white dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] shadow-xs'
-                          : 'text-[#6B453A] dark:text-[#D8C3B0] hover:text-[#2A1A15] dark:hover:text-[#F8F1E6]'
-                      }`}
+                      className={`px-4 py-2 text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+ active
+ ? 'bg-white text-[#0F291E] shadow-[0_2px_8px_-2px_rgba(24,24,27,0.07)] dark:bg-[#221714] dark:text-[#F8F1E6] dark:shadow-none'
+ : 'text-[#3F6250] hover:text-[#0F291E] dark:text-[#D8C3B0] dark:hover:text-[#F8F1E6]'
+ }`}
                     >
                       {item.label} ({item.count})
                     </button>
@@ -1342,7 +1345,7 @@ export function AdministracionView({
 
         {/* Contenido principal */}
         {loading ? (
-          <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-8 text-center text-xs text-[#8E6D61] dark:text-[#A78D80]">
+          <div className="bg-white border border-[#CBEAD4] rounded-2xl p-8 text-center text-xs text-[#3F6250] dark:bg-[#221714] dark:backdrop-blur-none dark:border-[#432D26] dark:text-[#D8C3B0]">
             Cargando datos desde SQLite...
           </div>
         ) : (
@@ -1350,16 +1353,16 @@ export function AdministracionView({
             {/* ================= SECCIÓN: INVENTARIO ================= */}
             {section === 'inventario' && (
               <section className="space-y-4">
-                <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="bg-white border border-[#CBEAD4] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-[0_4px_16px_-4px_rgba(15,41,30,0.12),0_1px_3px_rgba(15,41,30,0.05)] dark:bg-[#221714] dark:border-[#432D26] dark:shadow-none">
                   <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[260px]">
                     <div className="relative flex-1 min-w-[200px] max-w-xs">
-                      <Search className="w-4 h-4 text-[#8E6D61] dark:text-[#A78D80] absolute left-3 top-1/2 -translate-y-1/2" />
+                      <Search className="w-4 h-4 text-[#3F6250] absolute left-3 top-1/2 -translate-y-1/2 dark:text-[#D8C3B0]" />
                       <input
                         type="text"
                         value={busquedaInv}
                         onChange={(e) => setBusquedaInv(e.target.value)}
                         placeholder="Buscar producto, SKU o cód. barras..."
-                        className="w-full text-xs pl-9 pr-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
+                        className="w-full text-xs pl-9 pr-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] focus:outline-none focus:border-[#0E5A40] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
                       />
                     </div>
 
@@ -1368,7 +1371,7 @@ export function AdministracionView({
                       onChange={(e) =>
                         setOrigenFiltroInv(e.target.value as 'todos' | OrigenProductoInventario)
                       }
-                      className="text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                      className="text-xs px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6]"
                     >
                       <option value="todos">Todos los orígenes</option>
                       <option value="produccion_propia">Elaboración propia</option>
@@ -1378,7 +1381,7 @@ export function AdministracionView({
                     <select
                       value={catFiltroInv}
                       onChange={(e) => setCatFiltroInv(e.target.value as 'todas' | CategoriaInventario)}
-                      className="text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                      className="text-xs px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6]"
                     >
                       <option value="todas">Todas las categorías</option>
                       {(Object.keys(CATEGORIA_INV_LABELS) as CategoriaInventario[]).map((cat) => (
@@ -1392,10 +1395,10 @@ export function AdministracionView({
                       type="button"
                       onClick={() => setSoloStockBajo((v) => !v)}
                       className={`min-h-[36px] px-3 py-1.5 text-xs font-semibold rounded-xl border transition-colors whitespace-nowrap ${
-                        soloStockBajo
-                          ? 'bg-[#E5BE73]/25 dark:bg-[#E5BE73]/15 border-[#CE5A11] dark:border-[#E5BE73] text-[#CE5A11] dark:text-[#E5BE73]'
-                          : 'bg-[#FCF8F2] dark:bg-[#2E1F1B] border-[#E5D8C8] dark:border-[#432D26] text-[#6B453A] dark:text-[#D8C3B0]'
-                      }`}
+ soloStockBajo
+ ? 'bg-[#FEF9E7] border-[#7FD19C] text-[#0E5A40] dark:bg-[#E5BE73]/15 dark:border-[#E5BE73]/45 dark:text-[#E5BE73]'
+ : 'bg-[#ECF9F0] border-[#CBEAD4] text-[#3F6250] dark:bg-[#2E1F1B] dark:border-[#432D26] dark:text-[#D8C3B0]'
+ }`}
                     >
                       Stock bajo ({kpis.bajosStock})
                     </button>
@@ -1404,10 +1407,10 @@ export function AdministracionView({
                       type="button"
                       onClick={() => setVerKardex((v) => !v)}
                       className={`min-h-[36px] px-3 py-1.5 text-xs font-semibold rounded-xl border transition-colors whitespace-nowrap ${
-                        verKardex
-                          ? 'bg-[#6B453A] border-[#6B453A] text-white dark:bg-[#E5BE73] dark:border-[#E5BE73] dark:text-[#2A1A15]'
-                          : 'bg-[#FCF8F2] dark:bg-[#2E1F1B] border-[#E5D8C8] dark:border-[#432D26] text-[#6B453A] dark:text-[#D8C3B0]'
-                      }`}
+ verKardex
+ ? 'bg-[#0E5A40] border-[#0E5A40] text-white dark:bg-[#E5BE73] dark:text-[#2A1A15] dark:border-[#E5BE73]'
+ : 'bg-[#ECF9F0] border-[#CBEAD4] text-[#3F6250] dark:bg-[#2E1F1B] dark:border-[#432D26] dark:text-[#D8C3B0]'
+ }`}
                     >
                       {verKardex ? 'Ver Existencias' : `Kardex (${erp?.movimientos.length ?? 0})`}
                     </button>
@@ -1416,7 +1419,7 @@ export function AdministracionView({
                   <button
                     type="button"
                     onClick={abrirNuevoProducto}
-                    className="min-h-[40px] px-4 py-2 bg-[#6B453A] text-white hover:bg-[#CE5A11] dark:bg-[#E5BE73] dark:text-[#2A1A15] dark:hover:bg-[#d6ad5f] text-xs font-semibold rounded-xl transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
+                    className="min-h-[40px] px-4 py-2 bg-[#0E5A40] text-white hover:bg-[#0A422F] text-xs font-semibold rounded-xl transition-colors inline-flex items-center gap-1.5 whitespace-nowrap dark:bg-[#E5BE73] dark:text-[#2A1A15] dark:hover:bg-[#F8F1E6]"
                   >
                     <Plus className="w-4 h-4" />
                     <span>Nuevo Producto</span>
@@ -1424,16 +1427,16 @@ export function AdministracionView({
                 </div>
 
                 {verKardex ? (
-                  <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl overflow-hidden">
-                    <div className="px-5 py-3.5 border-b border-[#E5D8C8] dark:border-[#432D26] flex items-center justify-between">
-                      <h2 className="text-sm font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+                  <div className="bg-white border border-[#CBEAD4] rounded-xl overflow-hidden dark:bg-[#221714] dark:border-[#432D26]">
+                    <div className="px-5 py-3.5 border-b border-[#CBEAD4] flex items-center justify-between dark:border-[#432D26]">
+                      <h2 className="text-sm font-bold text-[#0F291E] dark:text-[#F8F1E6]">
                         Historial de Movimientos de Inventario (Kardex)
                       </h2>
                     </div>
                     <div className="overflow-x-auto">
                       <table className="w-full text-left border-collapse">
                         <thead>
-                          <tr className="border-b border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#160F0D] text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0]">
+                          <tr className="border-b border-[#CBEAD4] bg-[#0E5A40] text-white uppercase tracking-wider text-[11px] font-bold dark:border-[#432D26] dark:bg-[#160F0D] dark:text-[#D8C3B0]">
                             <th className="py-2.5 px-4">Fecha / Hora</th>
                             <th className="py-2.5 px-4">Producto</th>
                             <th className="py-2.5 px-4">Movimiento</th>
@@ -1442,10 +1445,10 @@ export function AdministracionView({
                             <th className="py-2.5 px-4">Responsable</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#E5D8C8]/60 dark:divide-[#432D26]/60 text-xs">
+                        <tbody className="divide-y divide-[#D7EFE0] text-xs dark:divide-[#432D26]/70">
                           {(erp?.movimientos ?? []).length === 0 ? (
                             <tr>
-                              <td colSpan={6} className="py-8 text-center text-[#8E6D61] dark:text-[#A78D80]">
+                              <td colSpan={6} className="py-8 text-center text-[#3F6250] dark:text-[#D8C3B0]">
                                 Sin movimientos registrados todavía.
                               </td>
                             </tr>
@@ -1456,28 +1459,28 @@ export function AdministracionView({
                                 mov.tipo === 'entrada_produccion' ||
                                 mov.tipo === 'ajuste_entrada';
                               return (
-                                <tr key={mov.id} className="hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B]/60">
-                                  <td className="py-2.5 px-4 font-mono-tabular text-[#6B453A] dark:text-[#D8C3B0] whitespace-nowrap">
+                                <tr key={mov.id} className="hover:bg-[#ECF9F0] dark:hover:bg-[#2E1F1B]">
+                                  <td className="py-2.5 px-4 font-mono-tabular text-[#3F6250] whitespace-nowrap dark:text-[#D8C3B0]">
                                     {formatFechaHoraCorta(mov.creadoEn)}
                                   </td>
-                                  <td className="py-2.5 px-4 font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">
+                                  <td className="py-2.5 px-4 font-semibold text-[#0F291E] dark:text-[#F8F1E6]">
                                     {mov.itemNombre}
                                   </td>
-                                  <td className="py-2.5 px-4 text-[#6B453A] dark:text-[#D8C3B0]">
+                                  <td className="py-2.5 px-4 text-[#3F6250] dark:text-[#D8C3B0]">
                                     {TIPO_MOV_LABELS[mov.tipo] ?? mov.tipo}
                                   </td>
                                   <td
                                     className={`py-2.5 px-4 text-right font-mono-tabular font-bold whitespace-nowrap ${
-                                      esEntrada
-                                        ? 'text-emerald-700 dark:text-emerald-400'
-                                        : 'text-[#CE1408] dark:text-[#FCA5A5]'
-                                    }`}
+ esEntrada
+ ? 'text-[#0E5A40] dark:text-[#E5BE73]'
+ : 'text-[#B91C1C] dark:text-[#FCA5A5]'
+ }`}
                                   >
                                     {esEntrada ? '+' : '-'}
                                     {mov.cantidad} {mov.unidad}
                                   </td>
-                                  <td className="py-2.5 px-4 text-[#6B453A] dark:text-[#D8C3B0]">{mov.referencia}</td>
-                                  <td className="py-2.5 px-4 text-[#6B453A] dark:text-[#D8C3B0]">{mov.creadoPor}</td>
+                                  <td className="py-2.5 px-4 text-[#3F6250] dark:text-[#D8C3B0]">{mov.referencia}</td>
+                                  <td className="py-2.5 px-4 text-[#3F6250] dark:text-[#D8C3B0]">{mov.creadoPor}</td>
                                 </tr>
                               );
                             })
@@ -1487,11 +1490,11 @@ export function AdministracionView({
                     </div>
                   </div>
                 ) : (
-                  <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl overflow-hidden">
+                  <div className="bg-white border border-[#CBEAD4] rounded-xl overflow-hidden dark:bg-[#221714] dark:border-[#432D26]">
                     <div className="overflow-x-auto">
                       <table className="w-full text-left border-collapse">
                         <thead>
-                          <tr className="border-b border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#160F0D] text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0]">
+                          <tr className="border-b border-[#CBEAD4] bg-[#0E5A40] text-white uppercase tracking-wider text-[11px] font-bold dark:border-[#432D26] dark:bg-[#160F0D] dark:text-[#D8C3B0]">
                             <th className="py-2.5 px-4">SKU / Barras</th>
                             <th className="py-2.5 px-4">Producto / Origen y Ubicación</th>
                             <th className="py-2.5 px-4">Categoría</th>
@@ -1502,15 +1505,15 @@ export function AdministracionView({
                             <th className="py-2.5 px-4 text-right">Acciones</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#E5D8C8]/60 dark:divide-[#432D26]/60 text-xs">
+                        <tbody className="divide-y divide-[#D7EFE0] text-xs dark:divide-[#432D26]/70">
                           {inventarioFiltrado.length === 0 ? (
                             <tr>
-                              <td colSpan={8} className="py-10 text-center text-[#8E6D61] dark:text-[#A78D80] space-y-2">
+                              <td colSpan={8} className="py-10 text-center text-[#3F6250] space-y-2 dark:text-[#D8C3B0]">
                                 <p>No hay productos que coincidan con el filtro.</p>
                                 <button
                                   type="button"
                                   onClick={abrirNuevoProducto}
-                                  className="px-4 py-2 bg-[#CE5A11] text-white rounded-xl font-semibold hover:bg-[#B24B0C]"
+                                  className="px-4 py-2 bg-[#0E5A40] text-white rounded-xl font-semibold hover:bg-[#0A422F] dark:bg-[#CE5A11] dark:hover:bg-[#B24B0C]"
                                 >
                                   Registrar primer producto
                                 </button>
@@ -1523,25 +1526,25 @@ export function AdministracionView({
                                 ? state.menu.find((m) => m.id === item.menuItemId)
                                 : undefined;
                               return (
-                                <tr key={item.id} className="hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B]/60">
-                                  <td className="py-3 px-4 font-mono-tabular text-[#6B453A] dark:text-[#D8C3B0] whitespace-nowrap">
-                                    <span className="block font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">
+                                <tr key={item.id} className="hover:bg-[#ECF9F0] dark:hover:bg-[#2E1F1B]">
+                                  <td className="py-3 px-4 font-mono-tabular text-[#3F6250] whitespace-nowrap dark:text-[#D8C3B0]">
+                                    <span className="block font-semibold text-[#0F291E] dark:text-[#F8F1E6]">
                                       {item.codigo}
                                     </span>
                                     {item.codigoBarras && (
-                                      <span className="block text-[10px] text-[#8E6D61] dark:text-[#A78D80]">
+                                      <span className="block text-[10px] text-[#3F6250] dark:text-[#D8C3B0]">
                                         {item.codigoBarras}
                                       </span>
                                     )}
                                   </td>
                                   <td className="py-3 px-4">
-                                    <p className="font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">{item.nombre}</p>
-                                    <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
+                                    <p className="font-semibold text-[#0F291E] dark:text-[#F8F1E6]">{item.nombre}</p>
+                                    <p className="text-[11px] text-[#3F6250] dark:text-[#D8C3B0]">
                                       <span
                                         className={
                                           item.origen === 'produccion_propia'
-                                            ? 'font-medium text-[#CE5A11] dark:text-[#E5BE73]'
-                                            : 'font-medium text-emerald-700 dark:text-emerald-400'
+                                            ? 'font-medium text-[#0E5A40] dark:text-[#E5BE73]'
+                                            : 'font-medium text-[#0E5A40] dark:text-[#E5BE73]'
                                         }
                                       >
                                         {ORIGEN_LABELS[item.origen]}
@@ -1552,47 +1555,47 @@ export function AdministracionView({
                                       )}
                                     </p>
                                   </td>
-                                  <td className="py-3 px-4 text-[#6B453A] dark:text-[#D8C3B0]">
+                                  <td className="py-3 px-4 text-[#3F6250] dark:text-[#D8C3B0]">
                                     {CATEGORIA_INV_LABELS[item.categoria] ?? item.categoria}
                                   </td>
                                   <td className="py-3 px-4 text-right font-mono-tabular whitespace-nowrap">
-                                    <span className="font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+                                    <span className="font-bold text-[#0F291E] dark:text-[#F8F1E6]">
                                       {item.stockActual} {UNIDAD_LABELS[item.unidad] ?? item.unidad}
                                     </span>
-                                    <span className="block text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
+                                    <span className="block text-[11px] text-[#3F6250] dark:text-[#D8C3B0]">
                                       Mín: {item.stockMinimo} {UNIDAD_LABELS[item.unidad] ?? item.unidad}
                                     </span>
                                   </td>
                                   <td className="py-3 px-4 text-right font-mono-tabular whitespace-nowrap">
-                                    <span className="font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">
+                                    <span className="font-semibold text-[#0F291E] dark:text-[#F8F1E6]">
                                       {formatUsd(item.costoUnitarioUsd)}
                                     </span>
-                                    <span className="block text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
+                                    <span className="block text-[11px] text-[#3F6250] dark:text-[#D8C3B0]">
                                       {formatBs(usdToBs(item.costoUnitarioUsd, tasaBcv))}
                                     </span>
                                   </td>
                                   <td className="py-3 px-4 text-right font-mono-tabular whitespace-nowrap">
                                     {item.precioVentaUsd > 0 ? (
                                       <>
-                                        <span className="font-bold text-emerald-700 dark:text-emerald-400">
+                                        <span className="font-bold text-[#0E5A40] dark:text-[#E5BE73]">
                                           {formatUsd(item.precioVentaUsd)}
                                         </span>
-                                        <span className="block text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
+                                        <span className="block text-[11px] text-[#3F6250] dark:text-[#D8C3B0]">
                                           {formatBs(usdToBs(item.precioVentaUsd, tasaBcv))}
                                         </span>
                                       </>
                                     ) : (
-                                      <span className="text-[11px] text-[#8E6D61] dark:text-[#A78D80]">Sin PVP</span>
+                                      <span className="text-[11px] text-[#3F6250] dark:text-[#D8C3B0]">Sin PVP</span>
                                     )}
                                   </td>
                                   <td className="py-3 px-4 whitespace-nowrap">
                                     {bajo ? (
-                                      <span className="inline-flex items-center gap-1 text-[#CE5A11] dark:text-[#E5BE73] font-semibold">
+                                      <span className="inline-flex items-center gap-1 text-[#0E5A40] font-semibold dark:text-[#E5BE73]">
                                         <AlertTriangle className="w-3.5 h-3.5" />
                                         <span>Stock bajo</span>
                                       </span>
                                     ) : (
-                                      <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-medium">
+                                      <span className="inline-flex items-center gap-1 text-[#0E5A40] font-medium dark:text-[#E5BE73]">
                                         <CheckCircle2 className="w-3.5 h-3.5" />
                                         <span>Disponible</span>
                                       </span>
@@ -1612,7 +1615,7 @@ export function AdministracionView({
                                           setAjusteCant('');
                                           setAjusteRef('');
                                         }}
-                                        className="px-2.5 py-1.5 rounded-lg border border-[#E5D8C8] dark:border-[#432D26] bg-white dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] font-semibold hover:border-[#CE5A11] dark:hover:border-[#E5BE73] inline-flex items-center gap-1"
+                                        className="px-2.5 py-1.5 rounded-xl border border-[#CBEAD4] bg-white text-[#0F291E] font-semibold hover:border-[#0E5A40]/60 inline-flex items-center gap-1 dark:border-[#432D26] dark:bg-[#221714] dark:text-[#F8F1E6] dark:hover:border-[#E5BE73]"
                                       >
                                         <ArrowDownUp className="w-3 h-3" />
                                         <span>Mover</span>
@@ -1620,7 +1623,7 @@ export function AdministracionView({
                                       <button
                                         type="button"
                                         onClick={() => abrirEditarProducto(item)}
-                                        className="px-2.5 py-1.5 rounded-lg border border-[#E5D8C8] dark:border-[#432D26] bg-white dark:bg-[#2E1F1B] text-[#6B453A] dark:text-[#D8C3B0] hover:text-[#2A1A15] dark:hover:text-[#F8F1E6] font-semibold"
+                                        className="px-2.5 py-1.5 rounded-xl border border-[#CBEAD4] bg-white text-[#3F6250] hover:text-[#0F291E] font-semibold dark:border-[#432D26] dark:bg-[#221714] dark:text-[#D8C3B0] dark:hover:text-[#F8F1E6]"
                                       >
                                         Editar
                                       </button>
@@ -1628,7 +1631,7 @@ export function AdministracionView({
                                         <button
                                           type="button"
                                           onClick={() => void handleEliminarProducto(item)}
-                                          className="p-1.5 rounded-lg border border-[#E5D8C8] dark:border-[#432D26] text-[#CE1408] dark:text-[#FCA5A5] hover:bg-[#CE1408]/10"
+                                          className="p-1.5 rounded-xl border border-[#CBEAD4] text-[#B91C1C] hover:bg-[#FEE2E2] dark:border-[#432D26] dark:text-[#FCA5A5] dark:hover:bg-[#CE1408]/25"
                                           aria-label={`Eliminar ${item.nombre}`}
                                         >
                                           <Trash2 className="w-3.5 h-3.5" />
@@ -1654,27 +1657,27 @@ export function AdministracionView({
                 {alertasVencimientoCxp.items.length > 0 && (
                   <div
                     role="alert"
-                    className={`rounded-2xl border p-4 flex flex-wrap items-start justify-between gap-3 ${
-                      alertasVencimientoCxp.vencidas > 0 || alertasVencimientoCxp.hoy > 0
-                        ? 'bg-[#CE1408]/8 dark:bg-[#CE1408]/15 border-[#CE1408]/35 dark:border-[#CE1408]/45'
-                        : 'bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700/60'
-                    }`}
+                    className={`rounded-xl border p-4 flex flex-wrap items-start justify-between gap-3 ${
+ alertasVencimientoCxp.vencidas > 0 || alertasVencimientoCxp.hoy > 0
+ ? 'bg-[#EF4444]/10 border-[#FECACA] dark:bg-[#CE1408]/15 dark:border-[#CE1408]/45'
+ : 'bg-[#FEF9E7] border-[#CBEAD4] dark:bg-[#E5BE73]/15 dark:border-[#432D26]'
+ }`}
                   >
                     <div className="flex items-start gap-3 min-w-0 flex-1">
                       <AlertTriangle
                         className={`w-5 h-5 shrink-0 mt-0.5 ${
-                          alertasVencimientoCxp.vencidas > 0 || alertasVencimientoCxp.hoy > 0
-                            ? 'text-[#CE1408] dark:text-[#FCA5A5]'
-                            : 'text-amber-700 dark:text-amber-400'
-                        }`}
+ alertasVencimientoCxp.vencidas > 0 || alertasVencimientoCxp.hoy > 0
+ ? 'text-[#B91C1C] dark:text-[#FCA5A5]'
+ : 'text-[#0F291E] dark:text-[#F8F1E6]'
+ }`}
                       />
                       <div className="space-y-1 min-w-0">
                         <p
                           className={`text-xs font-bold ${
-                            alertasVencimientoCxp.vencidas > 0 || alertasVencimientoCxp.hoy > 0
-                              ? 'text-[#CE1408] dark:text-[#FCA5A5]'
-                              : 'text-amber-900 dark:text-amber-200'
-                          }`}
+ alertasVencimientoCxp.vencidas > 0 || alertasVencimientoCxp.hoy > 0
+ ? 'text-[#B91C1C] dark:text-[#FCA5A5]'
+ : 'text-[#0F291E] dark:text-[#F8F1E6]'
+ }`}
                         >
                           Aviso de vencimiento de crédito con proveedores:{' '}
                           {alertasVencimientoCxp.vencidas > 0
@@ -1695,10 +1698,10 @@ export function AdministracionView({
                             : ''}{' '}
                           — Saldo: {formatUsd(alertasVencimientoCxp.totalUsd)}
                         </p>
-                        <ul className="text-[11px] text-[#6B453A] dark:text-[#D8C3B0] space-y-0.5">
+                        <ul className="text-[11px] text-[#3F6250] space-y-0.5 dark:text-[#D8C3B0]">
                           {alertasVencimientoCxp.items.slice(0, 3).map(({ cuenta, diasRestantes }) => (
                             <li key={cuenta.id} className="font-mono-tabular truncate">
-                              <strong className="font-sans text-[#2A1A15] dark:text-[#F8F1E6]">
+                              <strong className="font-sans text-[#0F291E] dark:text-[#F8F1E6]">
                                 {cuenta.proveedorNombre}
                               </strong>{' '}
                               ({cuenta.numeroDocumento || cuenta.codigo}) —{' '}
@@ -1716,24 +1719,24 @@ export function AdministracionView({
                     <button
                       type="button"
                       onClick={() => onNavigate('/cuentas')}
-                      className="px-3 py-1.5 rounded-xl bg-[#CE5A11] text-white text-xs font-semibold hover:bg-[#B24B0C] whitespace-nowrap cursor-pointer"
+                      className="px-3 py-1.5 rounded-xl bg-[#0E5A40] text-white text-xs font-semibold hover:bg-[#0A422F] whitespace-nowrap cursor-pointer dark:bg-[#CE5A11] dark:hover:bg-[#B24B0C]"
                     >
                       Ver Cuentas por Pagar
                     </button>
                   </div>
                 )}
 
-                <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-4 space-y-3.5">
+                <div className="bg-white border border-[#CBEAD4] rounded-xl p-4 space-y-3.5 shadow-[0_4px_16px_-4px_rgba(15,41,30,0.12),0_1px_3px_rgba(15,41,30,0.05)] dark:bg-[#221714] dark:border-[#432D26] dark:shadow-none">
                   {/* Fila 1: Búsqueda, Proveedor, Condición y Toggle de Comparativa */}
                   <div className="flex flex-wrap items-center gap-2.5">
                     <div className="relative flex-1 min-w-[190px] max-w-xs">
-                      <Search className="w-4 h-4 text-[#8E6D61] dark:text-[#A78D80] absolute left-3 top-1/2 -translate-y-1/2" />
+                      <Search className="w-4 h-4 text-[#3F6250] absolute left-3 top-1/2 -translate-y-1/2 dark:text-[#D8C3B0]" />
                       <input
                         type="text"
                         value={busquedaCompras}
                         onChange={(e) => setBusquedaCompras(e.target.value)}
                         placeholder="Buscar factura, código o proveedor..."
-                        className="w-full min-h-[36px] text-xs pl-9 pr-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
+                        className="w-full min-h-[36px] text-xs pl-9 pr-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] focus:outline-none focus:border-[#0E5A40] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
                       />
                     </div>
 
@@ -1748,7 +1751,7 @@ export function AdministracionView({
                       onChange={(e) =>
                         setFiltroCondicion(e.target.value as 'todas' | CondicionPagoCompra)
                       }
-                      className="min-h-[36px] text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                      className="min-h-[36px] text-xs px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6]"
                     >
                       <option value="todas">Todas las condiciones</option>
                       <option value="contado">Contado</option>
@@ -1761,27 +1764,27 @@ export function AdministracionView({
                       role="switch"
                       aria-checked={compararActivo}
                       className={`ml-auto min-h-[36px] px-3.5 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap transition-colors cursor-pointer ${
-                        compararActivo
-                          ? 'bg-[#CE5A11] text-white border-[#CE5A11] hover:bg-[#B24B0C]'
-                          : 'bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] border-[#E5D8C8] dark:border-[#432D26] hover:border-[#CE5A11] dark:hover:border-[#E5BE73]'
-                      }`}
+ compararActivo
+ ? 'bg-[#0E5A40] text-white border-[#7FD19C] hover:bg-[#0A422F] dark:bg-[#CE5A11] dark:border-[#E5BE73]/45 dark:hover:bg-[#B24B0C]'
+ : 'bg-[#ECF9F0] text-[#0F291E] border-[#CBEAD4] hover:border-[#0E5A40]/60 dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:border-[#432D26] dark:hover:border-[#E5BE73]'
+ }`}
                     >
                       <CalendarRange className="w-3.5 h-3.5" />
                       <span>Comparar periodos</span>
                       <span
                         className={`w-2 h-2 rounded-full ${
-                          compararActivo ? 'bg-white' : 'bg-[#8E6D61]/40 dark:bg-[#A78D80]/40'
-                        }`}
+ compararActivo ? 'bg-white' : 'bg-[#7DA38E]/60 dark:bg-[#A78D80]/40'
+ }`}
                         aria-hidden="true"
                       />
                     </button>
                   </div>
 
                   {/* Fila 2: Rango de fechas del Periodo A (zona horaria local) */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#E5D8C8]/70 dark:border-[#432D26]/70">
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#CBEAD4] dark:border-[#432D26]">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-[#CE5A11] dark:text-[#E5BE73]">
-                        <span className="w-2 h-2 rounded-xs bg-[#CE5A11]" />
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-[#0E5A40] dark:text-[#E5BE73]">
+                        <span className="w-2 h-2 rounded-xl bg-[#0E5A40] dark:bg-[#CE5A11]" />
                         Periodo A
                       </span>
                       <input
@@ -1789,15 +1792,15 @@ export function AdministracionView({
                         value={rangoA.inicio}
                         onChange={(e) => setRangoA((prev) => ({ ...prev, inicio: e.target.value }))}
                         aria-label="Fecha de inicio Periodo A"
-                        className="min-h-[34px] text-xs font-mono-tabular px-2.5 py-1.5 rounded-lg border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
+                        className="min-h-[34px] text-xs font-mono-tabular px-2.5 py-1.5 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] focus:outline-none focus:border-[#0E5A40] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
                       />
-                      <span className="text-xs text-[#8E6D61] dark:text-[#A78D80]">a</span>
+                      <span className="text-xs text-[#3F6250] dark:text-[#D8C3B0]">a</span>
                       <input
                         type="date"
                         value={rangoA.fin}
                         onChange={(e) => setRangoA((prev) => ({ ...prev, fin: e.target.value }))}
                         aria-label="Fecha de fin Periodo A"
-                        className="min-h-[34px] text-xs font-mono-tabular px-2.5 py-1.5 rounded-lg border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
+                        className="min-h-[34px] text-xs font-mono-tabular px-2.5 py-1.5 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] focus:outline-none focus:border-[#0E5A40] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
                       />
                     </div>
 
@@ -1805,14 +1808,14 @@ export function AdministracionView({
                       <button
                         type="button"
                         onClick={() => setRangoA(getRangoMesActual(hoyISO))}
-                        className="px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#6B453A] dark:text-[#D8C3B0] hover:border-[#CE5A11] hover:text-[#2A1A15] dark:hover:text-[#F8F1E6] cursor-pointer"
+                        className="px-2.5 py-1 text-[11px] font-semibold rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#3F6250] hover:border-[#0E5A40]/60 hover:text-[#0F291E] cursor-pointer dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#D8C3B0] dark:hover:border-[#E5BE73] dark:hover:text-[#F8F1E6]"
                       >
                         Mes actual
                       </button>
                       <button
                         type="button"
                         onClick={() => setRangoA(getRangoUltimos30Dias(hoyISO))}
-                        className="px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#6B453A] dark:text-[#D8C3B0] hover:border-[#CE5A11] hover:text-[#2A1A15] dark:hover:text-[#F8F1E6] cursor-pointer"
+                        className="px-2.5 py-1 text-[11px] font-semibold rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#3F6250] hover:border-[#0E5A40]/60 hover:text-[#0F291E] cursor-pointer dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#D8C3B0] dark:hover:border-[#E5BE73] dark:hover:text-[#F8F1E6]"
                       >
                         Últimos 30 días
                       </button>
@@ -1822,7 +1825,7 @@ export function AdministracionView({
                           setRangoA({ inicio: '', fin: '' });
                           setCompararActivo(false);
                         }}
-                        className="px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#6B453A] dark:text-[#D8C3B0] hover:border-[#CE5A11] hover:text-[#2A1A15] dark:hover:text-[#F8F1E6] cursor-pointer"
+                        className="px-2.5 py-1 text-[11px] font-semibold rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#3F6250] hover:border-[#0E5A40]/60 hover:text-[#0F291E] cursor-pointer dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#D8C3B0] dark:hover:border-[#E5BE73] dark:hover:text-[#F8F1E6]"
                       >
                         Todo
                       </button>
@@ -1831,10 +1834,10 @@ export function AdministracionView({
 
                   {/* Fila 3 (opcional): Controles de Periodo B cuando la comparativa está activa */}
                   {compararActivo && (
-                    <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-dashed border-[#E5D8C8] dark:border-[#432D26]">
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-dashed border-[#CBEAD4] dark:border-[#432D26]">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-[#6B453A] dark:text-[#E5BE73]">
-                          <span className="w-2 h-2 rounded-xs bg-[#6B453A] dark:bg-[#E5BE73]" />
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-[#3F6250] dark:text-[#D8C3B0]">
+                          <span className="w-2 h-2 rounded-xl bg-[#3F6250] dark:bg-[#A78D80]" />
                           Periodo B
                         </span>
                         <input
@@ -1848,9 +1851,9 @@ export function AdministracionView({
                             });
                           }}
                           aria-label="Fecha de inicio Periodo B"
-                          className="min-h-[34px] text-xs font-mono-tabular px-2.5 py-1.5 rounded-lg border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
+                          className="min-h-[34px] text-xs font-mono-tabular px-2.5 py-1.5 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] focus:outline-none focus:border-[#0E5A40] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
                         />
-                        <span className="text-xs text-[#8E6D61] dark:text-[#A78D80]">a</span>
+                        <span className="text-xs text-[#3F6250] dark:text-[#D8C3B0]">a</span>
                         <input
                           type="date"
                           value={rangoB.fin}
@@ -1862,7 +1865,7 @@ export function AdministracionView({
                             });
                           }}
                           aria-label="Fecha de fin Periodo B"
-                          className="min-h-[34px] text-xs font-mono-tabular px-2.5 py-1.5 rounded-lg border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
+                          className="min-h-[34px] text-xs font-mono-tabular px-2.5 py-1.5 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] focus:outline-none focus:border-[#0E5A40] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
                         />
                       </div>
 
@@ -1879,11 +1882,11 @@ export function AdministracionView({
                             key={opt.id}
                             type="button"
                             onClick={() => handleSelectPresetB(opt.id)}
-                            className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
-                              presetPeriodoB === opt.id
-                                ? 'bg-[#6B453A] text-white border-[#6B453A] dark:bg-[#E5BE73] dark:text-[#2A1A15] dark:border-[#E5BE73]'
-                                : 'bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#6B453A] dark:text-[#D8C3B0] border-[#E5D8C8] dark:border-[#432D26] hover:border-[#CE5A11]'
-                            }`}
+                            className={`px-2.5 py-1 text-[11px] font-semibold rounded-xl border transition-colors whitespace-nowrap cursor-pointer ${
+ presetPeriodoB === opt.id
+ ? 'bg-[#0E5A40] text-white border-[#0E5A40] dark:bg-[#E5BE73] dark:text-[#2A1A15] dark:border-[#E5BE73]'
+ : 'bg-[#ECF9F0] text-[#3F6250] border-[#CBEAD4] hover:border-[#0E5A40]/60 dark:bg-[#2E1F1B] dark:text-[#D8C3B0] dark:border-[#432D26] dark:hover:border-[#E5BE73]'
+ }`}
                           >
                             {opt.label}
                           </button>
@@ -1907,13 +1910,13 @@ export function AdministracionView({
                 )}
 
                 {/* Listado exclusivo de facturas del Periodo A */}
-                <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl overflow-hidden">
-                  <div className="px-4 py-3 border-b border-[#E5D8C8] dark:border-[#432D26] flex flex-wrap items-center justify-between gap-2">
+                <div className="bg-white border border-[#CBEAD4] rounded-xl overflow-hidden dark:bg-[#221714] dark:border-[#432D26]">
+                  <div className="px-4 py-3 border-b border-[#CBEAD4] flex flex-wrap items-center justify-between gap-2 dark:border-[#432D26]">
                     <div>
-                      <h2 className="text-sm font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+                      <h2 className="text-sm font-bold text-[#0F291E] dark:text-[#F8F1E6]">
                         Facturas del Periodo A
                       </h2>
-                      <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
+                      <p className="text-[11px] text-[#3F6250] dark:text-[#D8C3B0]">
                         {formatRangoCorto(rangoANormalizado)}
                         {filtroProveedorId !== 'todos' && proveedorSeleccionadoObj
                           ? ` · ${proveedorSeleccionadoObj.nombre}`
@@ -1923,7 +1926,7 @@ export function AdministracionView({
                           : ''}
                       </p>
                     </div>
-                    <span className="font-mono-tabular text-xs font-semibold text-[#6B453A] dark:text-[#D8C3B0]">
+                    <span className="font-mono-tabular text-xs font-semibold text-[#3F6250] dark:text-[#D8C3B0]">
                       {comprasFiltradas.length} registro{comprasFiltradas.length === 1 ? '' : 's'}
                     </span>
                   </div>
@@ -1931,7 +1934,7 @@ export function AdministracionView({
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                       <thead>
-                        <tr className="border-b border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#160F0D] text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0]">
+                        <tr className="border-b border-[#CBEAD4] bg-[#0E5A40] text-white uppercase tracking-wider text-[11px] font-bold dark:border-[#432D26] dark:bg-[#160F0D] dark:text-[#D8C3B0]">
                           <th className="py-2.5 px-4">Código / Fecha</th>
                           <th className="py-2.5 px-4">Proveedor</th>
                           <th className="py-2.5 px-4">Factura</th>
@@ -1941,15 +1944,15 @@ export function AdministracionView({
                           <th className="py-2.5 px-4 text-right">Detalle</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#E5D8C8]/60 dark:divide-[#432D26]/60 text-xs">
+                      <tbody className="divide-y divide-[#D7EFE0] text-xs dark:divide-[#432D26]/70">
                         {comprasFiltradas.length === 0 ? (
                           <tr>
-                            <td colSpan={7} className="py-10 text-center text-[#8E6D61] dark:text-[#A78D80] space-y-2">
+                            <td colSpan={7} className="py-10 text-center text-[#3F6250] space-y-2 dark:text-[#D8C3B0]">
                               <p>No hay compras registradas en este periodo con el filtro actual.</p>
                               <button
                                 type="button"
                                 onClick={abrirNuevaCompra}
-                                className="px-4 py-2 bg-[#CE5A11] text-white rounded-xl font-semibold hover:bg-[#B24B0C]"
+                                className="px-4 py-2 bg-[#0E5A40] text-white rounded-xl font-semibold hover:bg-[#0A422F] dark:bg-[#CE5A11] dark:hover:bg-[#B24B0C]"
                               >
                                 Registrar primera compra
                               </button>
@@ -1963,51 +1966,51 @@ export function AdministracionView({
                             return (
                               <Fragment key={c.id}>
                                 <tr
-                                  className={`hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B]/60 ${
-                                    anulada ? 'opacity-60' : ''
-                                  }`}
+                                  className={`hover:bg-[#ECF9F0] dark:hover:bg-[#2E1F1B] ${
+ anulada ? 'opacity-60' : ''
+ }`}
                                 >
                                   <td className="py-3 px-4 font-mono-tabular whitespace-nowrap">
-                                    <span className="font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+                                    <span className="font-bold text-[#0F291E] dark:text-[#F8F1E6]">
                                       {c.codigo}
                                     </span>
                                     {anulada && (
-                                      <span className="ml-2 inline-block text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#CE1408]/10 text-[#CE1408] dark:bg-[#CE1408]/25 dark:text-[#FCA5A5]">
+                                      <span className="ml-2 inline-block text-[10px] font-bold px-1.5 py-0.5 rounded-xl bg-[#FEF2F2] text-[#B91C1C] dark:bg-[#CE1408]/15 dark:text-[#FCA5A5]">
                                         Anulada
                                       </span>
                                     )}
-                                    <span className="block text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
+                                    <span className="block text-[11px] text-[#3F6250] dark:text-[#D8C3B0]">
                                       {fechaLocal}
                                     </span>
                                   </td>
                                   <td className="py-3 px-4">
-                                    <p className="font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">
+                                    <p className="font-semibold text-[#0F291E] dark:text-[#F8F1E6]">
                                       {c.proveedorNombre}
                                     </p>
-                                    <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
+                                    <p className="text-[11px] text-[#3F6250] dark:text-[#D8C3B0]">
                                       {c.items.length} ítem{c.items.length === 1 ? '' : 's'} · por{' '}
                                       {c.creadoPor}
                                     </p>
                                   </td>
-                                  <td className="py-3 px-4 font-mono-tabular text-[#6B453A] dark:text-[#D8C3B0]">
+                                  <td className="py-3 px-4 font-mono-tabular text-[#3F6250] dark:text-[#D8C3B0]">
                                     <span className="block">{c.numeroFactura}</span>
                                     {c.numeroControl && (
-                                      <span className="block text-[10px] text-[#8E6D61] dark:text-[#A78D80]">
+                                      <span className="block text-[10px] text-[#3F6250] dark:text-[#D8C3B0]">
                                         Ctrl. {c.numeroControl}
                                       </span>
                                     )}
                                   </td>
                                   <td className="py-3 px-4 whitespace-nowrap">
                                     {anulada ? (
-                                      <span className="text-[#CE1408] dark:text-[#FCA5A5] font-semibold">
+                                      <span className="text-[#B91C1C] font-semibold dark:text-[#FCA5A5]">
                                         Excluida del total
                                       </span>
                                     ) : c.condicionPago === 'credito' ? (
-                                      <span className="text-[#CE5A11] dark:text-[#E5BE73] font-semibold">
+                                      <span className="text-[#0E5A40] font-semibold dark:text-[#E5BE73]">
                                         Crédito · vence {c.fechaVencimientoISO}
                                       </span>
                                     ) : (
-                                      <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
+                                      <span className="text-[#0E5A40] font-semibold dark:text-[#E5BE73]">
                                         Contado ·{' '}
                                         {c.metodoPagoContado
                                           ? METODO_ERP_LABELS[c.metodoPagoContado]
@@ -2016,16 +2019,16 @@ export function AdministracionView({
                                     )}
                                   </td>
                                   <td
-                                    className={`py-3 px-4 text-right font-mono-tabular font-bold text-[#2A1A15] dark:text-[#F8F1E6] whitespace-nowrap ${
-                                      anulada ? 'line-through' : ''
-                                    }`}
+                                    className={`py-3 px-4 text-right font-mono-tabular font-bold text-[#0F291E] dark:text-[#F8F1E6] whitespace-nowrap ${
+ anulada ? 'line-through' : ''
+ }`}
                                   >
                                     {formatUsd(c.totalUsd)}
                                   </td>
                                   <td
-                                    className={`py-3 px-4 text-right font-mono-tabular text-[#6B453A] dark:text-[#D8C3B0] whitespace-nowrap ${
-                                      anulada ? 'line-through' : ''
-                                    }`}
+                                    className={`py-3 px-4 text-right font-mono-tabular text-[#3F6250] dark:text-[#D8C3B0] whitespace-nowrap ${
+ anulada ? 'line-through' : ''
+ }`}
                                   >
                                     {formatBs(c.totalBs)}
                                   </td>
@@ -2035,7 +2038,7 @@ export function AdministracionView({
                                       onClick={() =>
                                         setCompraDetalleId(abierto ? null : c.id)
                                       }
-                                      className="px-2.5 py-1.5 rounded-lg border border-[#E5D8C8] dark:border-[#432D26] bg-white dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] font-semibold hover:border-[#CE5A11] dark:hover:border-[#E5BE73] inline-flex items-center gap-1"
+                                      className="px-2.5 py-1.5 rounded-xl border border-[#CBEAD4] bg-white text-[#0F291E] font-semibold hover:border-[#0E5A40]/60 inline-flex items-center gap-1 dark:border-[#432D26] dark:bg-[#221714] dark:text-[#F8F1E6] dark:hover:border-[#E5BE73]"
                                     >
                                       <Eye className="w-3.5 h-3.5" />
                                       <span>{abierto ? 'Ocultar' : 'Ver ítems'}</span>
@@ -2043,10 +2046,10 @@ export function AdministracionView({
                                   </td>
                                 </tr>
                                 {abierto && (
-                                  <tr className="bg-[#FCF8F2] dark:bg-[#160F0D]">
+                                  <tr className="bg-[#ECF9F0] dark:bg-[#2E1F1B]">
                                     <td colSpan={7} className="px-6 py-3">
                                       <div className="space-y-1.5 text-xs">
-                                        <p className="font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">
+                                        <p className="font-semibold text-[#0F291E] dark:text-[#F8F1E6]">
                                           Productos ingresados al inventario (Tasa BCV aplicada:{' '}
                                           {formatTasaBcv(c.tasaBcv)}):
                                         </p>
@@ -2059,13 +2062,13 @@ export function AdministracionView({
                                             return (
                                               <li
                                                 key={`${c.id}-it-${idx}`}
-                                                className="flex flex-wrap justify-between gap-2 font-mono-tabular text-[#6B453A] dark:text-[#D8C3B0]"
+                                                className="flex flex-wrap justify-between gap-2 font-mono-tabular text-[#3F6250] dark:text-[#D8C3B0]"
                                               >
                                                 <span>
                                                   {cantPres} {pres}
                                                   {pres !== 'unidad' ? ` (×${unidPorPres} = ${it.cantidad} ${it.unidad})` : ` ${it.unidad}`}
                                                   {' · '}
-                                                  <span className="font-sans font-medium text-[#2A1A15] dark:text-[#F8F1E6]">
+                                                  <span className="font-sans font-medium text-[#0F291E] dark:text-[#F8F1E6]">
                                                     {it.nombre}
                                                   </span>{' '}
                                                   · Pres: {formatUsd(costoPres)} · Und: {formatUsd(it.costoUnitarioUsd)}
@@ -2073,29 +2076,29 @@ export function AdministracionView({
                                                     ? ` · PVP: ${formatUsd(it.precioVentaUsd)} (${(it.porcentajeGanancia ?? 0).toFixed(1)}%)`
                                                     : ''}
                                                   <span
-                                                    className={`ml-2 text-[10px] font-sans font-semibold px-1.5 py-0.5 rounded ${
-                                                      it.gravadoIva === false
-                                                        ? 'bg-[#E5D8C8]/60 dark:bg-[#432D26] text-[#6B453A] dark:text-[#D8C3B0]'
-                                                        : 'bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300'
-                                                    }`}
+                                                    className={`ml-2 text-[10px] font-sans font-semibold px-1.5 py-0.5 rounded-xl ${
+ it.gravadoIva === false
+ ? 'bg-[#D7EFE0] text-[#3F6250] dark:bg-[#2E1F1B] dark:text-[#D8C3B0]'
+ : 'bg-[#FEF9E7] text-[#0F291E] dark:bg-[#E5BE73]/15 dark:text-[#F8F1E6]'
+ }`}
                                                   >
                                                     {it.gravadoIva === false ? 'Exento' : 'Gravado 16%'}
                                                   </span>
                                                 </span>
-                                                <span className="font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">
+                                                <span className="font-semibold text-[#0F291E] dark:text-[#F8F1E6]">
                                                   {formatUsd(it.subtotalUsd)}
                                                 </span>
                                               </li>
                                             );
                                           })}
                                         </ul>
-                                        <div className="flex flex-wrap gap-4 pt-1 border-t border-[#E5D8C8]/60 dark:border-[#432D26]/60 text-[11px] text-[#6B453A] dark:text-[#D8C3B0] font-mono-tabular">
+                                        <div className="flex flex-wrap gap-4 pt-1 border-t border-[#CBEAD4] text-[11px] text-[#3F6250] font-mono-tabular dark:border-[#432D26] dark:text-[#D8C3B0]">
                                           <span>Gravado: {formatUsd(c.subtotalGravadoUsd ?? (c.aplicaIva ? c.subtotalUsd : 0))}</span>
                                           <span>Exento: {formatUsd(c.subtotalExentoUsd ?? (c.aplicaIva ? 0 : c.subtotalUsd))}</span>
                                           <span>IVA 16%: {formatUsd(c.ivaUsd)}</span>
                                         </div>
                                         {c.notas && (
-                                          <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
+                                          <p className="text-[11px] text-[#3F6250] dark:text-[#D8C3B0]">
                                             Nota: {c.notas}
                                           </p>
                                         )}
@@ -2117,8 +2120,8 @@ export function AdministracionView({
             {/* ================= SECCIÓN CUENTAS: CXP ================= */}
             {section === 'cuentas' && cuentasTab === 'cxp' && (
               <section className="space-y-4">
-                <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-                  <div className="inline-flex items-center gap-1 p-1 bg-[#FCF8F2] dark:bg-[#160F0D] border border-[#E5D8C8] dark:border-[#432D26] rounded-xl">
+                <div className="bg-white border border-[#CBEAD4] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-[0_4px_16px_-4px_rgba(15,41,30,0.12),0_1px_3px_rgba(15,41,30,0.05)] dark:bg-[#221714] dark:border-[#432D26] dark:shadow-none">
+                  <div className="inline-flex items-center gap-1 p-1 bg-[#ECF9F0] border border-[#CBEAD4] rounded-xl dark:bg-[#2E1F1B] dark:border-[#432D26]">
                     {(
                       [
                         { id: 'abiertas', label: 'Pendientes / Parciales' },
@@ -2130,11 +2133,11 @@ export function AdministracionView({
                         key={f.id}
                         type="button"
                         onClick={() => setFiltroCxp(f.id)}
-                        className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
-                          filtroCxp === f.id
-                            ? 'bg-white dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] shadow-xs'
-                            : 'text-[#6B453A] dark:text-[#D8C3B0]'
-                        }`}
+                        className={`px-3 py-1.5 text-xs font-semibold rounded-xl transition-colors ${
+ filtroCxp === f.id
+ ? 'bg-white text-[#0F291E] shadow-[0_2px_8px_-2px_rgba(24,24,27,0.07)] dark:bg-[#221714] dark:text-[#F8F1E6] dark:shadow-none'
+ : 'text-[#3F6250] dark:text-[#D8C3B0]'
+ }`}
                       >
                         {f.label}
                       </button>
@@ -2144,18 +2147,18 @@ export function AdministracionView({
                   <button
                     type="button"
                     onClick={() => setModalCxpAbierto(true)}
-                    className="min-h-[40px] px-4 py-2 bg-[#6B453A] text-white hover:bg-[#CE5A11] dark:bg-[#E5BE73] dark:text-[#2A1A15] dark:hover:bg-[#d6ad5f] text-xs font-semibold rounded-xl transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
+                    className="min-h-[40px] px-4 py-2 bg-[#0E5A40] text-white hover:bg-[#0A422F] text-xs font-semibold rounded-xl transition-colors inline-flex items-center gap-1.5 whitespace-nowrap dark:bg-[#E5BE73] dark:text-[#2A1A15] dark:hover:bg-[#F8F1E6]"
                   >
                     <Plus className="w-4 h-4" />
                     <span>Nueva Cuenta por Pagar</span>
                   </button>
                 </div>
 
-                <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl overflow-hidden">
+                <div className="bg-white border border-[#CBEAD4] rounded-xl overflow-hidden dark:bg-[#221714] dark:border-[#432D26]">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                       <thead>
-                        <tr className="border-b border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#160F0D] text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0]">
+                        <tr className="border-b border-[#CBEAD4] bg-[#0E5A40] text-white uppercase tracking-wider text-[11px] font-bold dark:border-[#432D26] dark:bg-[#160F0D] dark:text-[#D8C3B0]">
                           <th className="py-2.5 px-4">Código / Doc.</th>
                           <th className="py-2.5 px-4">Proveedor / Concepto</th>
                           <th className="py-2.5 px-4">Vencimiento</th>
@@ -2165,10 +2168,10 @@ export function AdministracionView({
                           <th className="py-2.5 px-4 text-right">Acciones</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#E5D8C8]/60 dark:divide-[#432D26]/60 text-xs">
+                      <tbody className="divide-y divide-[#D7EFE0] text-xs dark:divide-[#432D26]/70">
                         {cxpFiltradas.length === 0 ? (
                           <tr>
-                            <td colSpan={7} className="py-10 text-center text-[#8E6D61] dark:text-[#A78D80]">
+                            <td colSpan={7} className="py-10 text-center text-[#3F6250] dark:text-[#D8C3B0]">
                               No hay cuentas por pagar en esta vista.
                             </td>
                           </tr>
@@ -2176,52 +2179,52 @@ export function AdministracionView({
                           cxpFiltradas.map((c) => {
                             const vencida = c.estado !== 'pagada' && c.fechaVencimientoISO < hoyISO;
                             return (
-                              <tr key={c.id} className="hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B]/60">
+                              <tr key={c.id} className="hover:bg-[#ECF9F0] dark:hover:bg-[#2E1F1B]">
                                 <td className="py-3 px-4 font-mono-tabular whitespace-nowrap">
-                                  <span className="font-bold text-[#2A1A15] dark:text-[#F8F1E6]">{c.codigo}</span>
-                                  <span className="block text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
+                                  <span className="font-bold text-[#0F291E] dark:text-[#F8F1E6]">{c.codigo}</span>
+                                  <span className="block text-[11px] text-[#3F6250] dark:text-[#D8C3B0]">
                                     {c.numeroDocumento}
                                   </span>
                                 </td>
                                 <td className="py-3 px-4">
-                                  <p className="font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">{c.proveedorNombre}</p>
-                                  <p className="text-[11px] text-[#6B453A] dark:text-[#D8C3B0]">{c.concepto}</p>
+                                  <p className="font-semibold text-[#0F291E] dark:text-[#F8F1E6]">{c.proveedorNombre}</p>
+                                  <p className="text-[11px] text-[#3F6250] dark:text-[#D8C3B0]">{c.concepto}</p>
                                 </td>
                                 <td className="py-3 px-4 font-mono-tabular whitespace-nowrap">
-                                  <span className={vencida ? 'text-[#CE1408] dark:text-[#FCA5A5] font-bold' : 'text-[#6B453A] dark:text-[#D8C3B0]'}>
+                                  <span className={vencida ? 'text-[#B91C1C] font-bold dark:text-[#FCA5A5]' : 'text-[#3F6250] dark:text-[#D8C3B0]'}>
                                     {c.fechaVencimientoISO}
                                   </span>
                                   {vencida && (
-                                    <span className="block text-[11px] text-[#CE1408] dark:text-[#FCA5A5] font-semibold">
+                                    <span className="block text-[11px] text-[#B91C1C] font-semibold dark:text-[#FCA5A5]">
                                       Vencida
                                     </span>
                                   )}
                                 </td>
                                 <td className="py-3 px-4 text-right font-mono-tabular whitespace-nowrap">
-                                  <span className="text-[#2A1A15] dark:text-[#F8F1E6] font-semibold">
+                                  <span className="text-[#0F291E] font-semibold dark:text-[#F8F1E6]">
                                     {formatUsd(c.montoTotalUsd)}
                                   </span>
-                                  <span className="block text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
+                                  <span className="block text-[11px] text-[#3F6250] dark:text-[#D8C3B0]">
                                     Abonado: {formatUsd(c.montoPagadoUsd)}
                                   </span>
                                 </td>
                                 <td className="py-3 px-4 text-right font-mono-tabular whitespace-nowrap">
-                                  <span className="font-bold text-[#CE1408] dark:text-[#FCA5A5]">
+                                  <span className="font-bold text-[#B91C1C] dark:text-[#FCA5A5]">
                                     {formatUsd(c.saldoPendienteUsd)}
                                   </span>
-                                  <span className="block text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
+                                  <span className="block text-[11px] text-[#3F6250] dark:text-[#D8C3B0]">
                                     {formatBs(usdToBs(c.saldoPendienteUsd, tasaBcv))}
                                   </span>
                                 </td>
                                 <td className="py-3 px-4 whitespace-nowrap">
                                   <span
                                     className={`inline-flex items-center gap-1 font-semibold ${
-                                      c.estado === 'pagada'
-                                        ? 'text-emerald-700 dark:text-emerald-400'
-                                        : c.estado === 'parcial'
-                                          ? 'text-[#CE5A11] dark:text-[#E5BE73]'
-                                          : 'text-[#CE1408] dark:text-[#FCA5A5]'
-                                    }`}
+ c.estado === 'pagada'
+ ? 'text-[#0E5A40] dark:text-[#E5BE73]'
+ : c.estado === 'parcial'
+ ? 'text-[#0E5A40] dark:text-[#E5BE73]'
+ : 'text-[#B91C1C] dark:text-[#FCA5A5]'
+ }`}
                                   >
                                     {c.estado === 'pagada' ? (
                                       <CheckCircle2 className="w-3.5 h-3.5" />
@@ -2235,11 +2238,11 @@ export function AdministracionView({
                                   <button
                                     type="button"
                                     onClick={() => abrirModalAbono({ kind: 'cxp', cuenta: c })}
-                                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1 ${
-                                      c.estado === 'pagada'
-                                        ? 'border border-[#E5D8C8] dark:border-[#432D26] bg-white dark:bg-[#2E1F1B] text-[#6B453A] dark:text-[#D8C3B0]'
-                                        : 'bg-[#6B453A] text-white hover:bg-[#CE5A11] dark:bg-[#E5BE73] dark:text-[#2A1A15] dark:hover:bg-[#d6ad5f]'
-                                    }`}
+                                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors inline-flex items-center gap-1 ${
+ c.estado === 'pagada'
+ ? 'border border-[#CBEAD4] bg-white text-[#3F6250] dark:border-[#432D26] dark:bg-[#221714] dark:text-[#D8C3B0]'
+ : 'bg-[#0E5A40] text-white hover:bg-[#0A422F] dark:bg-[#E5BE73] dark:text-[#2A1A15] dark:hover:bg-[#F8F1E6]'
+ }`}
                                   >
                                     <Wallet className="w-3.5 h-3.5" />
                                     <span>
@@ -2261,8 +2264,8 @@ export function AdministracionView({
             {/* ================= SECCIÓN CUENTAS: CXC ================= */}
             {section === 'cuentas' && cuentasTab === 'cxc' && (
               <section className="space-y-4">
-                <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-                  <div className="inline-flex items-center gap-1 p-1 bg-[#FCF8F2] dark:bg-[#160F0D] border border-[#E5D8C8] dark:border-[#432D26] rounded-xl">
+                <div className="bg-white border border-[#CBEAD4] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-[0_4px_16px_-4px_rgba(15,41,30,0.12),0_1px_3px_rgba(15,41,30,0.05)] dark:bg-[#221714] dark:border-[#432D26] dark:shadow-none">
+                  <div className="inline-flex items-center gap-1 p-1 bg-[#ECF9F0] border border-[#CBEAD4] rounded-xl dark:bg-[#2E1F1B] dark:border-[#432D26]">
                     {(
                       [
                         { id: 'abiertas', label: 'Pendientes / Parciales' },
@@ -2274,11 +2277,11 @@ export function AdministracionView({
                         key={f.id}
                         type="button"
                         onClick={() => setFiltroCxc(f.id)}
-                        className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
-                          filtroCxc === f.id
-                            ? 'bg-white dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] shadow-xs'
-                            : 'text-[#6B453A] dark:text-[#D8C3B0]'
-                        }`}
+                        className={`px-3 py-1.5 text-xs font-semibold rounded-xl transition-colors ${
+ filtroCxc === f.id
+ ? 'bg-white text-[#0F291E] shadow-[0_2px_8px_-2px_rgba(24,24,27,0.07)] dark:bg-[#221714] dark:text-[#F8F1E6] dark:shadow-none'
+ : 'text-[#3F6250] dark:text-[#D8C3B0]'
+ }`}
                       >
                         {f.label}
                       </button>
@@ -2288,18 +2291,18 @@ export function AdministracionView({
                   <button
                     type="button"
                     onClick={() => setModalCxcAbierto(true)}
-                    className="min-h-[40px] px-4 py-2 bg-[#CE5A11] text-white text-xs font-semibold rounded-xl hover:bg-[#B24B0C] transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
+                    className="min-h-[40px] px-4 py-2 bg-[#0E5A40] text-white text-xs font-semibold rounded-xl hover:bg-[#0A422F] transition-colors inline-flex items-center gap-1.5 whitespace-nowrap dark:bg-[#CE5A11] dark:hover:bg-[#B24B0C]"
                   >
                     <Plus className="w-4 h-4" />
                     <span>Nueva Cuenta por Cobrar</span>
                   </button>
                 </div>
 
-                <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl overflow-hidden">
+                <div className="bg-white border border-[#CBEAD4] rounded-xl overflow-hidden dark:bg-[#221714] dark:border-[#432D26]">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                       <thead>
-                        <tr className="border-b border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#160F0D] text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0]">
+                        <tr className="border-b border-[#CBEAD4] bg-[#0E5A40] text-white uppercase tracking-wider text-[11px] font-bold dark:border-[#432D26] dark:bg-[#160F0D] dark:text-[#D8C3B0]">
                           <th className="py-2.5 px-4">Código</th>
                           <th className="py-2.5 px-4">Cliente / Concepto</th>
                           <th className="py-2.5 px-4">Vencimiento</th>
@@ -2309,10 +2312,10 @@ export function AdministracionView({
                           <th className="py-2.5 px-4 text-right">Acciones</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#E5D8C8]/60 dark:divide-[#432D26]/60 text-xs">
+                      <tbody className="divide-y divide-[#D7EFE0] text-xs dark:divide-[#432D26]/70">
                         {cxcFiltradas.length === 0 ? (
                           <tr>
-                            <td colSpan={7} className="py-10 text-center text-[#8E6D61] dark:text-[#A78D80]">
+                            <td colSpan={7} className="py-10 text-center text-[#3F6250] dark:text-[#D8C3B0]">
                               No hay cuentas por cobrar en esta vista.
                             </td>
                           </tr>
@@ -2320,55 +2323,55 @@ export function AdministracionView({
                           cxcFiltradas.map((c) => {
                             const vencida = c.estado !== 'pagada' && c.fechaVencimientoISO < hoyISO;
                             return (
-                              <tr key={c.id} className="hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B]/60">
+                              <tr key={c.id} className="hover:bg-[#ECF9F0] dark:hover:bg-[#2E1F1B]">
                                 <td className="py-3 px-4 font-mono-tabular whitespace-nowrap">
-                                  <span className="font-bold text-[#2A1A15] dark:text-[#F8F1E6]">{c.codigo}</span>
-                                  <span className="block text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
+                                  <span className="font-bold text-[#0F291E] dark:text-[#F8F1E6]">{c.codigo}</span>
+                                  <span className="block text-[11px] text-[#3F6250] dark:text-[#D8C3B0]">
                                     {c.clienteDocumento || 'Cliente'}
                                   </span>
                                 </td>
                                 <td className="py-3 px-4">
-                                  <p className="font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">{c.clienteNombre}</p>
-                                  <p className="text-[11px] text-[#6B453A] dark:text-[#D8C3B0]">
+                                  <p className="font-semibold text-[#0F291E] dark:text-[#F8F1E6]">{c.clienteNombre}</p>
+                                  <p className="text-[11px] text-[#3F6250] dark:text-[#D8C3B0]">
                                     {c.concepto}
                                     {c.clienteTelefono ? ` · ${c.clienteTelefono}` : ''}
                                   </p>
                                 </td>
                                 <td className="py-3 px-4 font-mono-tabular whitespace-nowrap">
-                                  <span className={vencida ? 'text-[#CE1408] dark:text-[#FCA5A5] font-bold' : 'text-[#6B453A] dark:text-[#D8C3B0]'}>
+                                  <span className={vencida ? 'text-[#B91C1C] font-bold dark:text-[#FCA5A5]' : 'text-[#3F6250] dark:text-[#D8C3B0]'}>
                                     {c.fechaVencimientoISO}
                                   </span>
                                   {vencida && (
-                                    <span className="block text-[11px] text-[#CE1408] dark:text-[#FCA5A5] font-semibold">
+                                    <span className="block text-[11px] text-[#B91C1C] font-semibold dark:text-[#FCA5A5]">
                                       Vencida
                                     </span>
                                   )}
                                 </td>
                                 <td className="py-3 px-4 text-right font-mono-tabular whitespace-nowrap">
-                                  <span className="text-[#2A1A15] dark:text-[#F8F1E6] font-semibold">
+                                  <span className="text-[#0F291E] font-semibold dark:text-[#F8F1E6]">
                                     {formatUsd(c.montoTotalUsd)}
                                   </span>
-                                  <span className="block text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
+                                  <span className="block text-[11px] text-[#3F6250] dark:text-[#D8C3B0]">
                                     Cobrado: {formatUsd(c.montoCobradoUsd)}
                                   </span>
                                 </td>
                                 <td className="py-3 px-4 text-right font-mono-tabular whitespace-nowrap">
-                                  <span className="font-bold text-emerald-700 dark:text-emerald-400">
+                                  <span className="font-bold text-[#0E5A40] dark:text-[#E5BE73]">
                                     {formatUsd(c.saldoPendienteUsd)}
                                   </span>
-                                  <span className="block text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
+                                  <span className="block text-[11px] text-[#3F6250] dark:text-[#D8C3B0]">
                                     {formatBs(usdToBs(c.saldoPendienteUsd, tasaBcv))}
                                   </span>
                                 </td>
                                 <td className="py-3 px-4 whitespace-nowrap">
                                   <span
                                     className={`inline-flex items-center gap-1 font-semibold ${
-                                      c.estado === 'pagada'
-                                        ? 'text-emerald-700 dark:text-emerald-400'
-                                        : c.estado === 'parcial'
-                                          ? 'text-[#CE5A11] dark:text-[#E5BE73]'
-                                          : 'text-[#6B453A] dark:text-[#D8C3B0]'
-                                    }`}
+ c.estado === 'pagada'
+ ? 'text-[#0E5A40] dark:text-[#E5BE73]'
+ : c.estado === 'parcial'
+ ? 'text-[#0E5A40] dark:text-[#E5BE73]'
+ : 'text-[#3F6250] dark:text-[#D8C3B0]'
+ }`}
                                   >
                                     {c.estado === 'pagada' ? (
                                       <CheckCircle2 className="w-3.5 h-3.5" />
@@ -2386,11 +2389,11 @@ export function AdministracionView({
                                   <button
                                     type="button"
                                     onClick={() => abrirModalAbono({ kind: 'cxc', cuenta: c })}
-                                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1 ${
-                                      c.estado === 'pagada'
-                                        ? 'border border-[#E5D8C8] dark:border-[#432D26] bg-white dark:bg-[#2E1F1B] text-[#6B453A] dark:text-[#D8C3B0]'
-                                        : 'bg-emerald-700 text-white hover:bg-emerald-800'
-                                    }`}
+                                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors inline-flex items-center gap-1 ${
+ c.estado === 'pagada'
+ ? 'border border-[#CBEAD4] bg-white text-[#3F6250] dark:border-[#432D26] dark:bg-[#221714] dark:text-[#D8C3B0]'
+ : 'bg-[#0E5A40] text-white hover:bg-[#0A422F] dark:bg-[#CE5A11] dark:hover:bg-[#B24B0C]'
+ }`}
                                   >
                                     <ReceiptText className="w-3.5 h-3.5" />
                                     <span>
@@ -2414,12 +2417,12 @@ export function AdministracionView({
 
       {/* ================= MODAL: NUEVO / EDITAR PRODUCTO ================= */}
       {modalProductoAbierto && (
-        <div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col overflow-hidden">
-            <div className="px-6 py-4 border-b border-[#E5D8C8] dark:border-[#432D26] flex items-center justify-between">
+        <div className="fixed inset-0 z-[60] bg-[#0F291E]/45 backdrop-blur-[3px] flex items-center justify-center p-4 dark:bg-black/70">
+          <div className="bg-white border border-[#CBEAD4] rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col overflow-hidden dark:bg-[#221714] dark:backdrop-blur-none dark:border-[#432D26]">
+            <div className="px-6 py-4 border-b border-[#CBEAD4] flex items-center justify-between dark:border-[#432D26]">
               <div className="flex items-center gap-2">
-                <Package className="w-5 h-5 text-[#CE5A11] dark:text-[#E5BE73]" />
-                <h2 className="text-base font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+                <Package className="w-5 h-5 text-[#0E5A40] dark:text-[#E5BE73]" />
+                <h2 className="text-base font-bold text-[#0F291E] dark:text-[#F8F1E6]">
                   {editProductoId ? 'Editar Producto' : 'Nuevo Producto en Inventario'}
                 </h2>
               </div>
@@ -2429,14 +2432,14 @@ export function AdministracionView({
                   setModalProductoAbierto(false);
                   setProductoDestinoLineIdx(null);
                 }}
-                className="w-9 h-9 flex items-center justify-center rounded-xl text-[#6B453A] dark:text-[#D8C3B0] hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B] cursor-pointer"
+                className="w-9 h-9 flex items-center justify-center rounded-xl text-[#3F6250] hover:bg-[#ECF9F0] cursor-pointer dark:text-[#D8C3B0] dark:hover:bg-[#2E1F1B]"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleGuardarProducto} className="p-6 overflow-y-auto space-y-4">
               <div>
-                <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                   Origen del producto
                 </label>
                 <div className="grid grid-cols-2 gap-2">
@@ -2472,13 +2475,13 @@ export function AdministracionView({
                           }
                         }}
                         className={`text-left p-2.5 rounded-xl border transition-colors ${
-                          active
-                            ? 'border-[#CE5A11] dark:border-[#E5BE73] bg-[#E5BE73]/20 dark:bg-[#E5BE73]/15'
-                            : 'border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B]'
-                        }`}
+ active
+ ? 'border-[#7FD19C] bg-[#FEF9E7] dark:border-[#E5BE73]/45 dark:bg-[#E5BE73]/15'
+ : 'border-[#CBEAD4] bg-[#ECF9F0] dark:border-[#432D26] dark:bg-[#2E1F1B]'
+ }`}
                       >
-                        <p className="text-xs font-bold text-[#2A1A15] dark:text-[#F8F1E6]">{op.title}</p>
-                        <p className="text-[10px] text-[#8E6D61] dark:text-[#A78D80] leading-tight mt-0.5">
+                        <p className="text-xs font-bold text-[#0F291E] dark:text-[#F8F1E6]">{op.title}</p>
+                        <p className="text-[10px] text-[#3F6250] leading-tight mt-0.5 dark:text-[#D8C3B0]">
                           {op.sub}
                         </p>
                       </button>
@@ -2489,18 +2492,18 @@ export function AdministracionView({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                     SKU (automático)
                   </label>
                   <input
                     type="text"
                     readOnly
                     value={editProductoId ? prodSkuActual : 'Automático al guardar'}
-                    className="w-full font-mono-tabular text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2]/60 dark:bg-[#1B120F] text-[#8E6D61] dark:text-[#A78D80]"
+                    className="w-full font-mono-tabular text-xs px-3 py-2 rounded-xl border border-[#CBEAD4] bg-white text-[#3F6250] dark:border-[#432D26] dark:bg-[#221714] dark:text-[#D8C3B0]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                     Código de barras (opcional)
                   </label>
                   <input
@@ -2509,13 +2512,13 @@ export function AdministracionView({
                     onChange={(e) => setProdCodigoBarras(e.target.value)}
                     placeholder="Ej: 7591234567890"
                     maxLength={64}
-                    className="w-full font-mono-tabular text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                    className="w-full font-mono-tabular text-xs px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                   Nombre del producto terminado / artículo
                 </label>
                 <input
@@ -2524,19 +2527,19 @@ export function AdministracionView({
                   value={prodNombre}
                   onChange={(e) => setProdNombre(e.target.value)}
                   placeholder="Ej: Empanada de Carne, Pastel de Pollo, Refresco Lata, Chocolate..."
-                  className="w-full text-sm px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                  className="w-full text-sm px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6]"
                 />
               </div>
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                     Categoría
                   </label>
                   <select
                     value={prodCat}
                     onChange={(e) => setProdCat(e.target.value as CategoriaInventario)}
-                    className="w-full text-xs px-2.5 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                    className="w-full text-xs px-2.5 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6]"
                   >
                     {(Object.keys(CATEGORIA_INV_LABELS) as CategoriaInventario[]).map((c) => (
                       <option key={c} value={c}>
@@ -2546,13 +2549,13 @@ export function AdministracionView({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                     Unidad
                   </label>
                   <select
                     value={prodUnidad}
                     onChange={(e) => setProdUnidad(e.target.value as UnidadInventario)}
-                    className="w-full text-xs px-2.5 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                    className="w-full text-xs px-2.5 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6]"
                   >
                     {(Object.keys(UNIDAD_LABELS) as UnidadInventario[]).map((u) => (
                       <option key={u} value={u}>
@@ -2562,13 +2565,13 @@ export function AdministracionView({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                     Ubicación
                   </label>
                   <select
                     value={prodUbicacion}
                     onChange={(e) => setProdUbicacion(e.target.value as UbicacionInventario)}
-                    className="w-full text-xs px-2.5 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                    className="w-full text-xs px-2.5 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6]"
                   >
                     {UBICACIONES.map((u) => (
                       <option key={u} value={u}>
@@ -2582,7 +2585,7 @@ export function AdministracionView({
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {!editProductoId && (
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                    <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                       Stock Inicial
                     </label>
                     <input
@@ -2591,12 +2594,12 @@ export function AdministracionView({
                       min="0"
                       value={prodStockActual}
                       onChange={(e) => setProdStockActual(e.target.value)}
-                      className="w-full font-mono-tabular text-sm px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                      className="w-full font-mono-tabular text-sm px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6]"
                     />
                   </div>
                 )}
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                     Stock Mínimo
                   </label>
                   <input
@@ -2605,11 +2608,11 @@ export function AdministracionView({
                     min="0"
                     value={prodStockMin}
                     onChange={(e) => setProdStockMin(e.target.value)}
-                    className="w-full font-mono-tabular text-sm px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                    className="w-full font-mono-tabular text-sm px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                     Costo Unit. ($)
                   </label>
                   <input
@@ -2620,11 +2623,11 @@ export function AdministracionView({
                     value={prodCostoUsd}
                     onChange={(e) => setProdCostoUsd(e.target.value)}
                     placeholder="0.00"
-                    className="w-full font-mono-tabular text-sm px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                    className="w-full font-mono-tabular text-sm px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6]"
                   />
                 </div>
                 <div className={editProductoId ? 'sm:col-span-2' : ''}>
-                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                     P. Venta ($)
                   </label>
                   <input
@@ -2634,20 +2637,20 @@ export function AdministracionView({
                     value={prodPrecioVentaUsd}
                     onChange={(e) => setProdPrecioVentaUsd(e.target.value)}
                     placeholder="0.00"
-                    className="w-full font-mono-tabular text-sm px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                    className="w-full font-mono-tabular text-sm px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6]"
                   />
                 </div>
               </div>
 
               {(Number(prodCostoUsd) > 0 || Number(prodPrecioVentaUsd) > 0) && (
-                <p className="text-xs font-mono-tabular text-[#6B453A] dark:text-[#D8C3B0]">
+                <p className="text-xs font-mono-tabular text-[#3F6250] dark:text-[#D8C3B0]">
                   Costo BCV: {formatBs(usdToBs(Number(prodCostoUsd) || 0, tasaBcv))} · PVP BCV:{' '}
                   {formatBs(usdToBs(Number(prodPrecioVentaUsd) || 0, tasaBcv))}
                 </p>
               )}
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                   Vincular a producto de la Carta (descuenta stock al aprobar pedido en Caja)
                 </label>
                 <select
@@ -2660,7 +2663,7 @@ export function AdministracionView({
                       setProdPrecioVentaUsd(String(plato.precioUsd));
                     }
                   }}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6]"
                 >
                   <option value="">Sin vínculo directo en la Carta</option>
                   {state.menu.map((m) => (
@@ -2672,7 +2675,7 @@ export function AdministracionView({
               </div>
 
               {productoDestinoLineIdx !== null && !editProductoId && (
-                <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80] bg-[#FCF8F2] dark:bg-[#1B120F] border border-[#E5D8C8] dark:border-[#432D26] rounded-xl px-3 py-2">
+                <p className="text-[11px] text-[#3F6250] bg-[#ECF9F0] border border-[#CBEAD4] rounded-xl px-3 py-2 dark:text-[#D8C3B0] dark:bg-[#2E1F1B] dark:border-[#432D26]">
                   Deja <strong>Stock Inicial en 0</strong> si las unidades entrarán con la compra que estás registrando, así evitas duplicar la existencia.
                 </p>
               )}
@@ -2684,14 +2687,14 @@ export function AdministracionView({
                     setModalProductoAbierto(false);
                     setProductoDestinoLineIdx(null);
                   }}
-                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-[#E5D8C8] dark:border-[#432D26] text-[#6B453A] dark:text-[#D8C3B0] cursor-pointer"
+                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-[#CBEAD4] text-[#3F6250] cursor-pointer dark:border-[#432D26] dark:text-[#D8C3B0]"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={enviando}
-                  className="px-5 py-2 bg-[#CE5A11] text-white text-xs font-semibold rounded-xl hover:bg-[#B24B0C] disabled:opacity-50 cursor-pointer"
+                  className="px-5 py-2 bg-[#0E5A40] text-white text-xs font-semibold rounded-xl hover:bg-[#0A422F] disabled:opacity-50 cursor-pointer dark:bg-[#CE5A11] dark:hover:bg-[#B24B0C]"
                 >
                   {enviando ? 'Guardando...' : 'Guardar Producto'}
                 </button>
@@ -2703,29 +2706,29 @@ export function AdministracionView({
 
       {/* ================= MODAL: MOVIMIENTO / LOTE DE PRODUCCIÓN ================= */}
       {ajusteItem && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl max-w-md w-full overflow-hidden">
-            <div className="px-6 py-4 border-b border-[#E5D8C8] dark:border-[#432D26] flex items-center justify-between">
+        <div className="fixed inset-0 z-50 bg-[#0F291E]/45 backdrop-blur-[3px] flex items-center justify-center p-4 dark:bg-black/70">
+          <div className="bg-white border border-[#CBEAD4] rounded-2xl max-w-md w-full overflow-hidden dark:bg-[#221714] dark:backdrop-blur-none dark:border-[#432D26]">
+            <div className="px-6 py-4 border-b border-[#CBEAD4] flex items-center justify-between dark:border-[#432D26]">
               <div>
-                <h2 className="text-base font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+                <h2 className="text-base font-bold text-[#0F291E] dark:text-[#F8F1E6]">
                   Movimiento de Stock: {ajusteItem.nombre}
                 </h2>
-                <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
+                <p className="text-[11px] text-[#3F6250] dark:text-[#D8C3B0]">
                   {ORIGEN_LABELS[ajusteItem.origen]} · {ajusteItem.ubicacion}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setAjusteItem(null)}
-                className="w-9 h-9 flex items-center justify-center rounded-xl text-[#6B453A] dark:text-[#D8C3B0] hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B]"
+                className="w-9 h-9 flex items-center justify-center rounded-xl text-[#3F6250] hover:bg-[#ECF9F0] dark:text-[#D8C3B0] dark:hover:bg-[#2E1F1B]"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleAjustarStock} className="p-6 space-y-4">
-              <p className="text-xs text-[#6B453A] dark:text-[#D8C3B0] font-mono-tabular">
+              <p className="text-xs text-[#3F6250] font-mono-tabular dark:text-[#D8C3B0]">
                 Existencia actual:{' '}
-                <strong className="text-[#2A1A15] dark:text-[#F8F1E6]">
+                <strong className="text-[#0F291E] dark:text-[#F8F1E6]">
                   {ajusteItem.stockActual} {UNIDAD_LABELS[ajusteItem.unidad] ?? ajusteItem.unidad}
                 </strong>
               </p>
@@ -2744,10 +2747,10 @@ export function AdministracionView({
                     type="button"
                     onClick={() => setAjusteTipo(t.id)}
                     className={`py-2 px-2.5 text-xs font-semibold rounded-xl border ${
-                      ajusteTipo === t.id
-                        ? 'bg-[#6B453A] text-white border-[#6B453A] dark:bg-[#E5BE73] dark:text-[#2A1A15] dark:border-[#E5BE73]'
-                        : 'bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#6B453A] dark:text-[#D8C3B0] border-[#E5D8C8] dark:border-[#432D26]'
-                    }`}
+ ajusteTipo === t.id
+ ? 'bg-[#0E5A40] text-white border-[#0E5A40] dark:bg-[#E5BE73] dark:text-[#2A1A15] dark:border-[#E5BE73]'
+ : 'bg-[#ECF9F0] text-[#3F6250] border-[#CBEAD4] dark:bg-[#2E1F1B] dark:text-[#D8C3B0] dark:border-[#432D26]'
+ }`}
                   >
                     {t.label}
                   </button>
@@ -2755,7 +2758,7 @@ export function AdministracionView({
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                   Cantidad ({UNIDAD_LABELS[ajusteItem.unidad] ?? ajusteItem.unidad})
                 </label>
                 <input
@@ -2765,12 +2768,12 @@ export function AdministracionView({
                   required
                   value={ajusteCant}
                   onChange={(e) => setAjusteCant(e.target.value)}
-                  className="w-full font-mono-tabular text-sm px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                  className="w-full font-mono-tabular text-sm px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6]"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                   Motivo / Referencia
                 </label>
                 <input
@@ -2779,7 +2782,7 @@ export function AdministracionView({
                   value={ajusteRef}
                   onChange={(e) => setAjusteRef(e.target.value)}
                   placeholder="Ej: Bandeja recién horneada, conteo de vitrina, producto vencido..."
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6]"
                 />
               </div>
 
@@ -2787,14 +2790,14 @@ export function AdministracionView({
                 <button
                   type="button"
                   onClick={() => setAjusteItem(null)}
-                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-[#E5D8C8] dark:border-[#432D26] text-[#6B453A] dark:text-[#D8C3B0]"
+                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-[#CBEAD4] text-[#3F6250] dark:border-[#432D26] dark:text-[#D8C3B0]"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={enviando}
-                  className="px-5 py-2 bg-[#CE5A11] text-white text-xs font-semibold rounded-xl hover:bg-[#B24B0C]"
+                  className="px-5 py-2 bg-[#0E5A40] text-white text-xs font-semibold rounded-xl hover:bg-[#0A422F] dark:bg-[#CE5A11] dark:hover:bg-[#B24B0C]"
                 >
                   Aplicar Movimiento
                 </button>
@@ -2806,21 +2809,21 @@ export function AdministracionView({
 
       {/* ================= MODAL: NUEVO PROVEEDOR ================= */}
       {modalProveedorAbierto && (
-        <div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl max-w-md w-full overflow-hidden">
-            <div className="px-6 py-4 border-b border-[#E5D8C8] dark:border-[#432D26] flex items-center justify-between">
-              <h2 className="text-base font-bold text-[#2A1A15] dark:text-[#F8F1E6]">Registrar Proveedor</h2>
+        <div className="fixed inset-0 z-[60] bg-[#0F291E]/45 backdrop-blur-[3px] flex items-center justify-center p-4 dark:bg-black/70">
+          <div className="bg-white border border-[#CBEAD4] rounded-2xl max-w-md w-full overflow-hidden dark:bg-[#221714] dark:backdrop-blur-none dark:border-[#432D26]">
+            <div className="px-6 py-4 border-b border-[#CBEAD4] flex items-center justify-between dark:border-[#432D26]">
+              <h2 className="text-base font-bold text-[#0F291E] dark:text-[#F8F1E6]">Registrar Proveedor</h2>
               <button
                 type="button"
                 onClick={() => setModalProveedorAbierto(false)}
-                className="w-9 h-9 flex items-center justify-center rounded-xl text-[#6B453A] dark:text-[#D8C3B0] hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B] cursor-pointer"
+                className="w-9 h-9 flex items-center justify-center rounded-xl text-[#3F6250] hover:bg-[#ECF9F0] cursor-pointer dark:text-[#D8C3B0] dark:hover:bg-[#2E1F1B]"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleGuardarProveedor} className="p-6 space-y-3.5">
               <div>
-                <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                   Razón social o nombre
                 </label>
                 <input
@@ -2829,12 +2832,12 @@ export function AdministracionView({
                   value={provNombre}
                   onChange={(e) => setProvNombre(e.target.value)}
                   placeholder="Ej: Inversiones El Valle C.A."
-                  className="w-full text-sm px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                  className="w-full text-sm px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6]"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                     RIF / C.I.
                   </label>
                   <input
@@ -2842,11 +2845,11 @@ export function AdministracionView({
                     value={provRif}
                     onChange={(e) => setProvRif(e.target.value)}
                     placeholder="J-12345678-9"
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                     Teléfono
                   </label>
                   <input
@@ -2854,36 +2857,36 @@ export function AdministracionView({
                     value={provTelefono}
                     onChange={(e) => setProvTelefono(e.target.value)}
                     placeholder="0414-000-0000"
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6]"
                   />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                     Persona de contacto
                   </label>
                   <input
                     type="text"
                     value={provContacto}
                     onChange={(e) => setProvContacto(e.target.value)}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                     Rubro principal
                   </label>
                   <input
                     type="text"
                     value={provCat}
                     onChange={(e) => setProvCat(e.target.value)}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6]"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                   Días de crédito
                 </label>
                 <input
@@ -2894,9 +2897,9 @@ export function AdministracionView({
                   value={provDiasCredito}
                   onChange={(e) => setProvDiasCredito(e.target.value)}
                   placeholder="0"
-                  className="w-full font-mono-tabular text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                  className="w-full font-mono-tabular text-xs px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6]"
                 />
-                <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80] mt-1">
+                <p className="text-[11px] text-[#3F6250] mt-1 dark:text-[#D8C3B0]">
                   {Number(provDiasCredito) > 0
                     ? `Las compras a este proveedor sugerirán crédito a ${Math.floor(Number(provDiasCredito))} día(s) y emitirán aviso de vencimiento.`
                     : 'Usa 0 para proveedores de contado. Si es mayor a 0, el sistema emitirá avisos de vencimiento.'}
@@ -2906,14 +2909,14 @@ export function AdministracionView({
                 <button
                   type="button"
                   onClick={() => setModalProveedorAbierto(false)}
-                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-[#E5D8C8] dark:border-[#432D26] text-[#6B453A] dark:text-[#D8C3B0]"
+                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-[#CBEAD4] text-[#3F6250] dark:border-[#432D26] dark:text-[#D8C3B0]"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={enviando}
-                  className="px-5 py-2 bg-[#CE5A11] text-white text-xs font-semibold rounded-xl hover:bg-[#B24B0C]"
+                  className="px-5 py-2 bg-[#0E5A40] text-white text-xs font-semibold rounded-xl hover:bg-[#0A422F] dark:bg-[#CE5A11] dark:hover:bg-[#B24B0C]"
                 >
                   Guardar Proveedor
                 </button>
@@ -2925,21 +2928,21 @@ export function AdministracionView({
 
       {/* ================= MODAL: REGISTRAR COMPRA ================= */}
       {modalCompraAbierto && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl max-w-6xl w-full max-h-[92vh] flex flex-col overflow-hidden">
-            <div className="px-6 py-4 border-b border-[#E5D8C8] dark:border-[#432D26] flex items-center justify-between">
+        <div className="fixed inset-0 z-50 bg-[#0F291E]/45 backdrop-blur-[3px] flex items-center justify-center p-3 sm:p-4 dark:bg-black/70">
+          <div className="bg-white border border-[#CBEAD4] rounded-2xl max-w-6xl w-full max-h-[92vh] flex flex-col overflow-hidden dark:bg-[#221714] dark:backdrop-blur-none dark:border-[#432D26]">
+            <div className="px-6 py-4 border-b border-[#CBEAD4] flex items-center justify-between dark:border-[#432D26]">
               <div>
-                <h2 className="text-base font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+                <h2 className="text-base font-bold text-[#0F291E] dark:text-[#F8F1E6]">
                   Registrar Compra a Proveedor
                 </h2>
-                <p className="text-xs text-[#6B453A] dark:text-[#D8C3B0]">
+                <p className="text-xs text-[#3F6250] dark:text-[#D8C3B0]">
                   Suma existencias al inventario según presentación, actualiza costos/PVP y genera CXP si es a crédito
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setModalCompraAbierto(false)}
-                className="w-9 h-9 flex items-center justify-center rounded-xl text-[#6B453A] dark:text-[#D8C3B0] hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B] cursor-pointer"
+                className="w-9 h-9 flex items-center justify-center rounded-xl text-[#3F6250] hover:bg-[#ECF9F0] cursor-pointer dark:text-[#D8C3B0] dark:hover:bg-[#2E1F1B]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2949,13 +2952,13 @@ export function AdministracionView({
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                 <div className="sm:col-span-2">
                   <div className="flex items-center justify-between gap-2 mb-1">
-                    <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0]">
+                    <label className="block text-[11px] font-semibold text-[#3F6250] dark:text-[#D8C3B0]">
                       Proveedor
                     </label>
                     <button
                       type="button"
                       onClick={() => setModalProveedorAbierto(true)}
-                      className="text-[11px] font-semibold text-[#CE5A11] dark:text-[#E5BE73] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                      className="text-[11px] font-semibold text-[#0E5A40] hover:underline inline-flex items-center gap-1 cursor-pointer dark:text-[#E5BE73]"
                     >
                       <UserPlus className="w-3.5 h-3.5" />
                       <span>Nuevo proveedor</span>
@@ -2965,7 +2968,7 @@ export function AdministracionView({
                     required
                     value={cmpProveedorId}
                     onChange={(e) => handleSeleccionarProveedorCompra(e.target.value)}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6]"
                   >
                     <option value="">Selecciona proveedor...</option>
                     {(erp?.proveedores ?? []).map((p) => (
@@ -2977,7 +2980,7 @@ export function AdministracionView({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                     N° Factura / Nota
                   </label>
                   <input
@@ -2985,11 +2988,11 @@ export function AdministracionView({
                     value={cmpFactura}
                     onChange={(e) => setCmpFactura(e.target.value)}
                     placeholder="Ej: 004512"
-                    className="w-full font-mono-tabular text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                    className="w-full font-mono-tabular text-xs px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                     Número de Control
                   </label>
                   <input
@@ -2997,25 +3000,25 @@ export function AdministracionView({
                     value={cmpNumeroControl}
                     onChange={(e) => setCmpNumeroControl(e.target.value)}
                     placeholder="Ej: 00-00123456"
-                    className="w-full font-mono-tabular text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                    className="w-full font-mono-tabular text-xs px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                     Fecha
                   </label>
                   <input
                     type="date"
                     value={cmpFecha}
                     onChange={(e) => handleCambiarFechaCompra(e.target.value)}
-                    className="w-full font-mono-tabular text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                    className="w-full font-mono-tabular text-xs px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                     Condición de Pago
                   </label>
                   <select
@@ -3028,7 +3031,7 @@ export function AdministracionView({
                         setCmpVencimiento(addDaysLocal(cmpFecha || hoyISO, dias > 0 ? dias : 7));
                       }
                     }}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6]"
                   >
                     <option value="contado">Contado</option>
                     <option value="credito">Crédito (genera CXP)</option>
@@ -3036,13 +3039,13 @@ export function AdministracionView({
                 </div>
                 {cmpCondicion === 'contado' ? (
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                    <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                       Método de Pago
                     </label>
                     <select
                       value={cmpMetodoContado}
                       onChange={(e) => setCmpMetodoContado(e.target.value as MetodoPagoErp)}
-                      className="w-full text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                      className="w-full text-xs px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6]"
                     >
                       {(Object.keys(METODO_ERP_LABELS) as MetodoPagoErp[]).map((m) => (
                         <option key={m} value={m}>
@@ -3053,22 +3056,22 @@ export function AdministracionView({
                   </div>
                 ) : (
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                    <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                       Vence el
                     </label>
                     <input
                       type="date"
                       value={cmpVencimiento}
                       onChange={(e) => setCmpVencimiento(e.target.value)}
-                      className="w-full font-mono-tabular text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                      className="w-full font-mono-tabular text-xs px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6]"
                     />
                   </div>
                 )}
               </div>
 
               {(cmpProveedorActual?.diasCredito ?? 0) > 0 && (
-                <div className="rounded-xl border border-amber-300/80 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/30 px-3.5 py-2.5 flex items-center gap-2.5 text-xs text-amber-900 dark:text-amber-200">
-                  <Clock className="w-4 h-4 shrink-0 text-amber-700 dark:text-amber-400" />
+                <div className="rounded-xl border border-[#CBEAD4] bg-[#FEF9E7] px-3.5 py-2.5 flex items-center gap-2.5 text-xs text-[#0F291E] dark:border-[#432D26] dark:bg-[#E5BE73]/15 dark:text-[#F8F1E6]">
+                  <Clock className="w-4 h-4 shrink-0 text-[#0F291E] dark:text-[#F8F1E6]" />
                   <span>
                     Aviso de crédito: <strong>{cmpProveedorActual?.nombre}</strong> otorga{' '}
                     <strong>{cmpProveedorActual?.diasCredito} día(s)</strong> de crédito.
@@ -3080,9 +3083,9 @@ export function AdministracionView({
               )}
 
               {/* Líneas de compra */}
-              <div className="space-y-3 pt-2 border-t border-[#E5D8C8] dark:border-[#432D26]">
+              <div className="space-y-3 pt-2 border-t border-[#CBEAD4] dark:border-[#432D26]">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+                  <span className="text-xs font-bold text-[#0F291E] dark:text-[#F8F1E6]">
                     Productos comprados
                   </span>
                   <button
@@ -3090,7 +3093,7 @@ export function AdministracionView({
                     onClick={() =>
                       setCmpLines((prev) => [...prev, buildLineaInicial()])
                     }
-                    className="text-xs font-semibold text-[#CE5A11] dark:text-[#E5BE73] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                    className="text-xs font-semibold text-[#0E5A40] hover:underline inline-flex items-center gap-1 cursor-pointer dark:text-[#E5BE73]"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Agregar línea</span>
@@ -3112,12 +3115,12 @@ export function AdministracionView({
                     return (
                       <div
                         key={idx}
-                        className="rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2]/70 dark:bg-[#1B120F] p-3 space-y-2.5"
+                        className="rounded-xl border border-[#CBEAD4] bg-white p-3 space-y-2.5 dark:border-[#432D26] dark:bg-[#221714]"
                       >
                         {/* Encabezado de línea: SKU / Cód. Barras + Descripción compacta + Eliminar */}
                         <div className="flex flex-wrap items-end gap-2">
                           <div className="w-full sm:w-44">
-                            <label className="block text-[10px] font-semibold uppercase tracking-wide text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                            <label className="block text-[10px] font-semibold uppercase tracking-wide text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                               SKU / Cód. Barras ({idx + 1})
                             </label>
                             <input
@@ -3190,12 +3193,12 @@ export function AdministracionView({
                                 });
                               }}
                               placeholder="Ej: PRD-007 / EAN"
-                              className="w-full font-mono-tabular text-xs px-2.5 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-white dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
+                              className="w-full font-mono-tabular text-xs px-2.5 py-2 rounded-xl border border-[#CBEAD4] bg-white text-[#0F291E] focus:outline-none focus:border-[#0E5A40] dark:border-[#432D26] dark:bg-[#221714] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
                             />
                           </div>
 
                           <div className="w-full sm:w-auto sm:flex-1 sm:max-w-sm">
-                            <label className="block text-[10px] font-semibold uppercase tracking-wide text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                            <label className="block text-[10px] font-semibold uppercase tracking-wide text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                               Producto / Descripción
                             </label>
                             <select
@@ -3229,7 +3232,7 @@ export function AdministracionView({
                                   };
                                 });
                               }}
-                              className="w-full text-xs px-2.5 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-white dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
+                              className="w-full text-xs px-2.5 py-2 rounded-xl border border-[#CBEAD4] bg-white text-[#0F291E] focus:outline-none focus:border-[#0E5A40] dark:border-[#432D26] dark:bg-[#221714] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
                             >
                               <option value="">Selecciona o digita código...</option>
                               {inventarioParaCompras.map((it) => (
@@ -3247,7 +3250,7 @@ export function AdministracionView({
                               : undefined;
                             if (line.codigoBusqueda.trim() && matchedItem) {
                               return (
-                                <span className="h-[34px] inline-flex items-center gap-1 px-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 text-[11px] font-semibold whitespace-nowrap">
+                                <span className="h-[34px] inline-flex items-center gap-1 px-2.5 rounded-xl bg-[#E3F6EA] text-[#0E5A40] border border-[#CBEAD4] text-[11px] font-semibold whitespace-nowrap dark:bg-[#E5BE73]/15 dark:text-[#E5BE73] dark:border-[#432D26]">
                                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                                   <span>{matchedItem.codigo} · {UNIDAD_LABELS[matchedItem.unidad]}</span>
                                 </span>
@@ -3258,7 +3261,7 @@ export function AdministracionView({
                                 <button
                                   type="button"
                                   onClick={() => abrirNuevoProductoDesdeCompra(idx)}
-                                  className="h-[34px] inline-flex items-center gap-1 px-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700/70 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-[11px] font-semibold whitespace-nowrap cursor-pointer"
+                                  className="h-[34px] inline-flex items-center gap-1 px-2.5 rounded-xl bg-[#FEF9E7] text-[#0F291E] border border-[#CBEAD4] hover:bg-[#FEF3C7] text-[11px] font-semibold whitespace-nowrap cursor-pointer dark:bg-[#E5BE73]/15 dark:text-[#F8F1E6] dark:border-[#432D26] dark:hover:bg-[#E5BE73]/25"
                                 >
                                   <Plus className="w-3.5 h-3.5 shrink-0" />
                                   <span>Crear producto</span>
@@ -3267,7 +3270,7 @@ export function AdministracionView({
                             }
                             if (selectedItem) {
                               return (
-                                <span className="h-[34px] inline-flex items-center px-2 text-[11px] font-mono-tabular text-[#8E6D61] dark:text-[#A78D80] whitespace-nowrap">
+                                <span className="h-[34px] inline-flex items-center px-2 text-[11px] font-mono-tabular text-[#3F6250] whitespace-nowrap dark:text-[#D8C3B0]">
                                   {selectedItem.codigo} · {UNIDAD_LABELS[selectedItem.unidad]}
                                 </span>
                               );
@@ -3276,7 +3279,7 @@ export function AdministracionView({
                               <button
                                 type="button"
                                 onClick={() => abrirNuevoProductoDesdeCompra(idx)}
-                                className="h-[34px] inline-flex items-center gap-1 px-2.5 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-white dark:bg-[#2E1F1B] text-[#CE5A11] dark:text-[#E5BE73] hover:border-[#CE5A11] dark:hover:border-[#E5BE73] text-[11px] font-semibold whitespace-nowrap cursor-pointer"
+                                className="h-[34px] inline-flex items-center gap-1 px-2.5 rounded-xl border border-[#CBEAD4] bg-white text-[#0E5A40] hover:border-[#0E5A40]/60 text-[11px] font-semibold whitespace-nowrap cursor-pointer dark:border-[#432D26] dark:bg-[#221714] dark:text-[#E5BE73] dark:hover:border-[#E5BE73]"
                               >
                                 <Plus className="w-3.5 h-3.5 shrink-0" />
                                 <span>Nuevo producto</span>
@@ -3290,7 +3293,7 @@ export function AdministracionView({
                             onClick={() =>
                               setCmpLines((prev) => prev.filter((_, i) => i !== idx))
                             }
-                            className="ml-auto h-[34px] w-[34px] shrink-0 flex items-center justify-center rounded-xl border border-[#E5D8C8] dark:border-[#432D26] text-[#CE1408] dark:text-[#FCA5A5] hover:bg-[#CE1408]/10 disabled:opacity-30 cursor-pointer"
+                            className="ml-auto h-[34px] w-[34px] shrink-0 flex items-center justify-center rounded-xl border border-[#CBEAD4] text-[#B91C1C] hover:bg-[#FEE2E2] disabled:opacity-30 cursor-pointer dark:border-[#432D26] dark:text-[#FCA5A5] dark:hover:bg-[#CE1408]/25"
                             aria-label="Quitar línea"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -3301,7 +3304,7 @@ export function AdministracionView({
                         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-12 gap-2 items-start">
                           {/* Presentación */}
                           <div className="lg:col-span-2">
-                            <label className="block text-[10px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                            <label className="block text-[10px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                               Presentación
                             </label>
                             <select
@@ -3323,7 +3326,7 @@ export function AdministracionView({
                                   };
                                 });
                               }}
-                              className="w-full text-xs px-2 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-white dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                              className="w-full text-xs px-2 py-2 rounded-xl border border-[#CBEAD4] bg-white text-[#0F291E] dark:border-[#432D26] dark:bg-[#221714] dark:text-[#F8F1E6]"
                             >
                               {PRESENTACION_OPTIONS.map((opt) => (
                                 <option key={opt.value} value={opt.value}>
@@ -3335,7 +3338,7 @@ export function AdministracionView({
 
                           {/* Cantidad + Unidades por {presentación} */}
                           <div className="lg:col-span-1">
-                            <label className="block text-[10px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                            <label className="block text-[10px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                               Cant.
                             </label>
                             <input
@@ -3351,12 +3354,12 @@ export function AdministracionView({
                                 }))
                               }
                               placeholder="1"
-                              className="w-full font-mono-tabular text-xs px-2 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-white dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                              className="w-full font-mono-tabular text-xs px-2 py-2 rounded-xl border border-[#CBEAD4] bg-white text-[#0F291E] dark:border-[#432D26] dark:bg-[#221714] dark:text-[#F8F1E6]"
                             />
                           </div>
 
                           <div className="lg:col-span-2">
-                            <label className="block text-[10px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1 truncate">
+                            <label className="block text-[10px] font-semibold text-[#3F6250] mb-1 truncate dark:text-[#D8C3B0]">
                               Unidades por {presLabel}
                             </label>
                             <input
@@ -3396,13 +3399,13 @@ export function AdministracionView({
                                   return nextLine;
                                 });
                               }}
-                              className="w-full font-mono-tabular text-xs px-2 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-white dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] disabled:opacity-60"
+                              className="w-full font-mono-tabular text-xs px-2 py-2 rounded-xl border border-[#CBEAD4] bg-white text-[#0F291E] disabled:opacity-60 dark:border-[#432D26] dark:bg-[#221714] dark:text-[#F8F1E6]"
                             />
                           </div>
 
                           {/* Costo por presentación */}
                           <div className="lg:col-span-2">
-                            <label className="block text-[10px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1 truncate">
+                            <label className="block text-[10px] font-semibold text-[#3F6250] mb-1 truncate dark:text-[#D8C3B0]">
                               Costo por {presLabel} ($)
                             </label>
                             <input
@@ -3445,13 +3448,13 @@ export function AdministracionView({
                                   return nextLine;
                                 });
                               }}
-                              className="w-full font-mono-tabular text-xs px-2 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-white dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                              className="w-full font-mono-tabular text-xs px-2 py-2 rounded-xl border border-[#CBEAD4] bg-white text-[#0F291E] dark:border-[#432D26] dark:bg-[#221714] dark:text-[#F8F1E6]"
                             />
                           </div>
 
                           {/* Costo por unidad */}
                           <div className="lg:col-span-1">
-                            <label className="block text-[10px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1 truncate">
+                            <label className="block text-[10px] font-semibold text-[#3F6250] mb-1 truncate dark:text-[#D8C3B0]">
                               Costo und. ($)
                             </label>
                             <input
@@ -3492,14 +3495,14 @@ export function AdministracionView({
                                   return nextLine;
                                 });
                               }}
-                              className="w-full font-mono-tabular text-xs px-2 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-white dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                              className="w-full font-mono-tabular text-xs px-2 py-2 rounded-xl border border-[#CBEAD4] bg-white text-[#0F291E] dark:border-[#432D26] dark:bg-[#221714] dark:text-[#F8F1E6]"
                             />
                           </div>
 
                           {/* Precio de venta y debajo % ganancia (bidireccional) */}
                           <div className="lg:col-span-2 space-y-1.5">
                             <div>
-                              <label className="block text-[10px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1 truncate">
+                              <label className="block text-[10px] font-semibold text-[#3F6250] mb-1 truncate dark:text-[#D8C3B0]">
                                 Precio de venta ($)
                               </label>
                               <input
@@ -3525,11 +3528,11 @@ export function AdministracionView({
                                     };
                                   });
                                 }}
-                                className="w-full font-mono-tabular text-xs px-2 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-white dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                                className="w-full font-mono-tabular text-xs px-2 py-2 rounded-xl border border-[#CBEAD4] bg-white text-[#0F291E] dark:border-[#432D26] dark:bg-[#221714] dark:text-[#F8F1E6]"
                               />
                             </div>
                             <div className="flex items-center gap-1.5">
-                              <span className="text-[10px] font-semibold text-[#8E6D61] dark:text-[#A78D80] whitespace-nowrap">
+                              <span className="text-[10px] font-semibold text-[#3F6250] whitespace-nowrap dark:text-[#D8C3B0]">
                                 % Aplicado
                               </span>
                               <input
@@ -3554,17 +3557,17 @@ export function AdministracionView({
                                     };
                                   });
                                 }}
-                                className="w-full font-mono-tabular text-[11px] px-2 py-1 rounded-lg border border-[#E5D8C8] dark:border-[#432D26] bg-white dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6]"
+                                className="w-full font-mono-tabular text-[11px] px-2 py-1 rounded-xl border border-[#CBEAD4] bg-white text-[#0F291E] dark:border-[#432D26] dark:bg-[#221714] dark:text-[#F8F1E6]"
                               />
                             </div>
                           </div>
 
                           {/* Casilla Gravado con IVA / Exento (gravado por defecto) */}
                           <div className="lg:col-span-1 flex flex-col items-start lg:items-center pt-1">
-                            <span className="block text-[10px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1.5">
+                            <span className="block text-[10px] font-semibold text-[#3F6250] mb-1.5 dark:text-[#D8C3B0]">
                               IVA 16%
                             </span>
-                            <label className="inline-flex items-center gap-1.5 cursor-pointer text-[11px] text-[#2A1A15] dark:text-[#F8F1E6]">
+                            <label className="inline-flex items-center gap-1.5 cursor-pointer text-[11px] text-[#0F291E] dark:text-[#F8F1E6]">
                               <input
                                 type="checkbox"
                                 checked={line.gravadoIva}
@@ -3574,27 +3577,27 @@ export function AdministracionView({
                                     gravadoIva: e.target.checked,
                                   }))
                                 }
-                                className="w-4 h-4 rounded border-[#E5D8C8] dark:border-[#432D26] accent-[#CE5A11]"
+                                className="w-4 h-4 rounded border-[#CBEAD4] accent-[#0E5A40] dark:border-[#432D26]"
                               />
                               <span className="lg:hidden">
                                 {line.gravadoIva ? 'Gravado' : 'Exento'}
                               </span>
                             </label>
-                            <span className="hidden lg:block text-[10px] mt-1 font-medium text-[#8E6D61] dark:text-[#A78D80]">
+                            <span className="hidden lg:block text-[10px] mt-1 font-medium text-[#3F6250] dark:text-[#D8C3B0]">
                               {line.gravadoIva ? 'Gravado' : 'Exento'}
                             </span>
                           </div>
 
                           {/* Subtotal al final */}
                           <div className="lg:col-span-1 text-left lg:text-right pt-0.5">
-                            <span className="block text-[10px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                            <span className="block text-[10px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                               Subtotal
                             </span>
-                            <p className="font-mono-tabular text-xs font-bold text-[#2A1A15] dark:text-[#F8F1E6] py-1.5">
+                            <p className="font-mono-tabular text-xs font-bold text-[#0F291E] py-1.5 dark:text-[#F8F1E6]">
                               {formatUsd(subtotalLinea)}
                             </p>
                             {totalUnidades > 0 && (
-                              <span className="block text-[10px] font-mono-tabular text-[#8E6D61] dark:text-[#A78D80]">
+                              <span className="block text-[10px] font-mono-tabular text-[#3F6250] dark:text-[#D8C3B0]">
                                 +{totalUnidades} und.
                               </span>
                             )}
@@ -3607,54 +3610,54 @@ export function AdministracionView({
               </div>
 
               {/* Resumen de totales por gravado / exento / IVA */}
-              <div className="flex flex-wrap items-end justify-between gap-4 pt-3 border-t border-[#E5D8C8] dark:border-[#432D26]">
+              <div className="flex flex-wrap items-end justify-between gap-4 pt-3 border-t border-[#CBEAD4] dark:border-[#432D26]">
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono-tabular">
                   <div>
-                    <span className="block font-sans text-[10px] font-semibold uppercase tracking-wide text-[#8E6D61] dark:text-[#A78D80]">
+                    <span className="block font-sans text-[10px] font-semibold uppercase tracking-wide text-[#3F6250] dark:text-[#D8C3B0]">
                       Base Gravada
                     </span>
-                    <span className="font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+                    <span className="font-bold text-[#0F291E] dark:text-[#F8F1E6]">
                       {formatUsd(cmpTotales.gravado)}
                     </span>
                   </div>
                   <div>
-                    <span className="block font-sans text-[10px] font-semibold uppercase tracking-wide text-[#8E6D61] dark:text-[#A78D80]">
+                    <span className="block font-sans text-[10px] font-semibold uppercase tracking-wide text-[#3F6250] dark:text-[#D8C3B0]">
                       Exento
                     </span>
-                    <span className="font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+                    <span className="font-bold text-[#0F291E] dark:text-[#F8F1E6]">
                       {formatUsd(cmpTotales.exento)}
                     </span>
                   </div>
                   <div>
-                    <span className="block font-sans text-[10px] font-semibold uppercase tracking-wide text-[#8E6D61] dark:text-[#A78D80]">
+                    <span className="block font-sans text-[10px] font-semibold uppercase tracking-wide text-[#3F6250] dark:text-[#D8C3B0]">
                       Subtotal
                     </span>
-                    <span className="font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+                    <span className="font-bold text-[#0F291E] dark:text-[#F8F1E6]">
                       {formatUsd(cmpTotales.subtotal)}
                     </span>
                   </div>
                   <div>
-                    <span className="block font-sans text-[10px] font-semibold uppercase tracking-wide text-[#8E6D61] dark:text-[#A78D80]">
+                    <span className="block font-sans text-[10px] font-semibold uppercase tracking-wide text-[#3F6250] dark:text-[#D8C3B0]">
                       IVA 16%
                     </span>
-                    <span className="font-bold text-[#CE5A11] dark:text-[#E5BE73]">
+                    <span className="font-bold text-[#0E5A40] dark:text-[#E5BE73]">
                       {formatUsd(cmpTotales.iva)}
                     </span>
                   </div>
                 </div>
 
                 <div className="text-right font-mono-tabular">
-                  <p className="text-base font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+                  <p className="text-base font-bold text-[#0F291E] dark:text-[#F8F1E6]">
                     Total: {formatUsd(cmpTotalUsd)}
                   </p>
-                  <p className="text-xs text-[#6B453A] dark:text-[#D8C3B0]">
+                  <p className="text-xs text-[#3F6250] dark:text-[#D8C3B0]">
                     {formatBs(usdToBs(cmpTotalUsd, tasaBcv))}
                   </p>
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                   Notas (opcional)
                 </label>
                 <input
@@ -3662,7 +3665,7 @@ export function AdministracionView({
                   value={cmpNotas}
                   onChange={(e) => setCmpNotas(e.target.value)}
                   placeholder="Observaciones de entrega o condiciones"
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] focus:outline-none focus:border-[#0E5A40] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
                 />
               </div>
 
@@ -3670,14 +3673,14 @@ export function AdministracionView({
                 <button
                   type="button"
                   onClick={() => setModalCompraAbierto(false)}
-                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-[#E5D8C8] dark:border-[#432D26] text-[#6B453A] dark:text-[#D8C3B0] hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B] cursor-pointer"
+                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-[#CBEAD4] text-[#3F6250] hover:bg-[#ECF9F0] cursor-pointer dark:border-[#432D26] dark:text-[#D8C3B0] dark:hover:bg-[#2E1F1B]"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={enviando || cmpTotalUsd <= 0}
-                  className="px-5 py-2 bg-[#CE5A11] text-white text-xs font-semibold rounded-xl hover:bg-[#B24B0C] disabled:opacity-50 cursor-pointer"
+                  className="px-5 py-2 bg-[#0E5A40] text-white text-xs font-semibold rounded-xl hover:bg-[#0A422F] disabled:opacity-50 cursor-pointer dark:bg-[#CE5A11] dark:hover:bg-[#B24B0C]"
                 >
                   {enviando ? 'Registrando...' : 'Guardar Compra'}
                 </button>
@@ -3689,23 +3692,23 @@ export function AdministracionView({
 
       {/* ================= MODAL: NUEVA CXP MANUAL ================= */}
       {modalCxpAbierto && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl max-w-lg w-full overflow-hidden">
-            <div className="px-6 py-4 border-b border-[#E5D8C8] dark:border-[#432D26] flex items-center justify-between">
-              <h2 className="text-base font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+        <div className="fixed inset-0 z-50 bg-[#0F291E]/45 backdrop-blur-[3px] flex items-center justify-center p-4 dark:bg-black/70">
+          <div className="bg-white border border-[#CBEAD4] rounded-2xl max-w-lg w-full overflow-hidden dark:bg-[#221714] dark:backdrop-blur-none dark:border-[#432D26]">
+            <div className="px-6 py-4 border-b border-[#CBEAD4] flex items-center justify-between dark:border-[#432D26]">
+              <h2 className="text-base font-bold text-[#0F291E] dark:text-[#F8F1E6]">
                 Registrar Cuenta por Pagar (CXP)
               </h2>
               <button
                 type="button"
                 onClick={() => setModalCxpAbierto(false)}
-                className="w-9 h-9 flex items-center justify-center rounded-xl text-[#6B453A] dark:text-[#D8C3B0] hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B] cursor-pointer"
+                className="w-9 h-9 flex items-center justify-center rounded-xl text-[#3F6250] hover:bg-[#ECF9F0] cursor-pointer dark:text-[#D8C3B0] dark:hover:bg-[#2E1F1B]"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleGuardarCxp} className="p-6 space-y-3.5">
               <div>
-                <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                   Proveedor guardado (opcional)
                 </label>
                 <select
@@ -3716,7 +3719,7 @@ export function AdministracionView({
                     const p = erp?.proveedores.find((pr) => pr.id === id);
                     if (p) setCxpProvNombre(p.nombre);
                   }}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] focus:outline-none focus:border-[#0E5A40] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
                 >
                   <option value="">Acreedor / Servicio directo (ej. Alquiler, Luz, Gas)</option>
                   {(erp?.proveedores ?? []).map((p) => (
@@ -3727,7 +3730,7 @@ export function AdministracionView({
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                   Nombre del acreedor / proveedor
                 </label>
                 <input
@@ -3736,11 +3739,11 @@ export function AdministracionView({
                   value={cxpProvNombre}
                   onChange={(e) => setCxpProvNombre(e.target.value)}
                   placeholder="Ej: Arrendadora Centro, Corpoelec, Distribuidora..."
-                  className="w-full text-sm px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
+                  className="w-full text-sm px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] focus:outline-none focus:border-[#0E5A40] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                   Concepto
                 </label>
                 <input
@@ -3749,12 +3752,12 @@ export function AdministracionView({
                   value={cxpConcepto}
                   onChange={(e) => setCxpConcepto(e.target.value)}
                   placeholder="Ej: Alquiler mensual local, Servicio de gas..."
-                  className="w-full text-sm px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
+                  className="w-full text-sm px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] focus:outline-none focus:border-[#0E5A40] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
                 />
               </div>
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                     N° Documento
                   </label>
                   <input
@@ -3762,34 +3765,34 @@ export function AdministracionView({
                     value={cxpDoc}
                     onChange={(e) => setCxpDoc(e.target.value)}
                     placeholder="Recibo / Fac."
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] focus:outline-none focus:border-[#0E5A40] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                     Emisión
                   </label>
                   <input
                     type="date"
                     value={cxpEmision}
                     onChange={(e) => setCxpEmision(e.target.value)}
-                    className="w-full font-mono-tabular text-xs px-2.5 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
+                    className="w-full font-mono-tabular text-xs px-2.5 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] focus:outline-none focus:border-[#0E5A40] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                     Vencimiento
                   </label>
                   <input
                     type="date"
                     value={cxpVenc}
                     onChange={(e) => setCxpVenc(e.target.value)}
-                    className="w-full font-mono-tabular text-xs px-2.5 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
+                    className="w-full font-mono-tabular text-xs px-2.5 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] focus:outline-none focus:border-[#0E5A40] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                   Monto Total (USD)
                 </label>
                 <input
@@ -3800,10 +3803,10 @@ export function AdministracionView({
                   value={cxpMontoUsd}
                   onChange={(e) => setCxpMontoUsd(e.target.value)}
                   placeholder="0.00"
-                  className="w-full font-mono-tabular text-sm px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
+                  className="w-full font-mono-tabular text-sm px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] focus:outline-none focus:border-[#0E5A40] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
                 />
                 {Number(cxpMontoUsd) > 0 && (
-                  <p className="text-[11px] font-mono-tabular text-[#6B453A] dark:text-[#D8C3B0] mt-1">
+                  <p className="text-[11px] font-mono-tabular text-[#3F6250] mt-1 dark:text-[#D8C3B0]">
                     Equivalente BCV: {formatBs(usdToBs(Number(cxpMontoUsd), tasaBcv))}
                   </p>
                 )}
@@ -3812,14 +3815,14 @@ export function AdministracionView({
                 <button
                   type="button"
                   onClick={() => setModalCxpAbierto(false)}
-                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-[#E5D8C8] dark:border-[#432D26] text-[#6B453A] dark:text-[#D8C3B0] hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B] cursor-pointer"
+                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-[#CBEAD4] text-[#3F6250] hover:bg-[#ECF9F0] cursor-pointer dark:border-[#432D26] dark:text-[#D8C3B0] dark:hover:bg-[#2E1F1B]"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={enviando}
-                  className="px-5 py-2 bg-[#6B453A] text-white text-xs font-semibold rounded-xl hover:bg-[#CE5A11] dark:bg-[#E5BE73] dark:text-[#2A1A15] dark:hover:bg-[#d6ad5f] cursor-pointer"
+                  className="px-5 py-2 bg-[#0E5A40] text-white text-xs font-semibold rounded-xl hover:bg-[#0A422F] cursor-pointer dark:bg-[#E5BE73] dark:text-[#2A1A15] dark:hover:bg-[#F8F1E6]"
                 >
                   Guardar CXP
                 </button>
@@ -3831,16 +3834,16 @@ export function AdministracionView({
 
       {/* ================= MODAL: NUEVA CXC ================= */}
       {modalCxcAbierto && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl max-w-lg w-full overflow-hidden">
-            <div className="px-6 py-4 border-b border-[#E5D8C8] dark:border-[#432D26] flex items-center justify-between">
-              <h2 className="text-base font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+        <div className="fixed inset-0 z-50 bg-[#0F291E]/45 backdrop-blur-[3px] flex items-center justify-center p-4 dark:bg-black/70">
+          <div className="bg-white border border-[#CBEAD4] rounded-2xl max-w-lg w-full overflow-hidden dark:bg-[#221714] dark:backdrop-blur-none dark:border-[#432D26]">
+            <div className="px-6 py-4 border-b border-[#CBEAD4] flex items-center justify-between dark:border-[#432D26]">
+              <h2 className="text-base font-bold text-[#0F291E] dark:text-[#F8F1E6]">
                 Registrar Cuenta por Cobrar (CXC)
               </h2>
               <button
                 type="button"
                 onClick={() => setModalCxcAbierto(false)}
-                className="w-9 h-9 flex items-center justify-center rounded-xl text-[#6B453A] dark:text-[#D8C3B0] hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B] cursor-pointer"
+                className="w-9 h-9 flex items-center justify-center rounded-xl text-[#3F6250] hover:bg-[#ECF9F0] cursor-pointer dark:text-[#D8C3B0] dark:hover:bg-[#2E1F1B]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -3848,7 +3851,7 @@ export function AdministracionView({
             <form onSubmit={handleGuardarCxc} className="p-6 space-y-3.5">
               {pedidosParaVincularCxc.length > 0 && (
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                     Vincular pedido de Caja (opcional)
                   </label>
                   <select
@@ -3863,7 +3866,7 @@ export function AdministracionView({
                         setCxcMontoUsd(usd.toFixed(2));
                       }
                     }}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] focus:outline-none focus:border-[#0E5A40] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
                   >
                     <option value="">Cuenta corporativa / crédito directo</option>
                     {pedidosParaVincularCxc.map((p) => (
@@ -3876,7 +3879,7 @@ export function AdministracionView({
               )}
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                   Nombre del cliente / empresa
                 </label>
                 <input
@@ -3885,13 +3888,13 @@ export function AdministracionView({
                   value={cxcCliente}
                   onChange={(e) => setCxcCliente(e.target.value)}
                   placeholder="Ej: Consultora Andina C.A. o Juan Rodríguez"
-                  className="w-full text-sm px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
+                  className="w-full text-sm px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] focus:outline-none focus:border-[#0E5A40] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                     C.I. / RIF
                   </label>
                   <input
@@ -3899,11 +3902,11 @@ export function AdministracionView({
                     value={cxcDoc}
                     onChange={(e) => setCxcDoc(e.target.value)}
                     placeholder="V-12345678 / J-..."
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] focus:outline-none focus:border-[#0E5A40] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                     Teléfono
                   </label>
                   <input
@@ -3911,13 +3914,13 @@ export function AdministracionView({
                     value={cxcTel}
                     onChange={(e) => setCxcTel(e.target.value)}
                     placeholder="0414-000-0000"
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] focus:outline-none focus:border-[#0E5A40] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                   Concepto por cobrar
                 </label>
                 <input
@@ -3926,13 +3929,13 @@ export function AdministracionView({
                   value={cxcConcepto}
                   onChange={(e) => setCxcConcepto(e.target.value)}
                   placeholder="Ej: Catering / Almuerzos a crédito semanal"
-                  className="w-full text-sm px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
+                  className="w-full text-sm px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] focus:outline-none focus:border-[#0E5A40] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
                 />
               </div>
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                     Monto (USD)
                   </label>
                   <input
@@ -3943,35 +3946,35 @@ export function AdministracionView({
                     value={cxcMontoUsd}
                     onChange={(e) => setCxcMontoUsd(e.target.value)}
                     placeholder="0.00"
-                    className="w-full font-mono-tabular text-sm px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
+                    className="w-full font-mono-tabular text-sm px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] focus:outline-none focus:border-[#0E5A40] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                     Emisión
                   </label>
                   <input
                     type="date"
                     value={cxcEmision}
                     onChange={(e) => setCxcEmision(e.target.value)}
-                    className="w-full font-mono-tabular text-xs px-2 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
+                    className="w-full font-mono-tabular text-xs px-2 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] focus:outline-none focus:border-[#0E5A40] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                     Vencimiento
                   </label>
                   <input
                     type="date"
                     value={cxcVenc}
                     onChange={(e) => setCxcVenc(e.target.value)}
-                    className="w-full font-mono-tabular text-xs px-2 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
+                    className="w-full font-mono-tabular text-xs px-2 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] focus:outline-none focus:border-[#0E5A40] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
                   />
                 </div>
               </div>
 
               {Number(cxcMontoUsd) > 0 && (
-                <p className="text-[11px] font-mono-tabular text-[#6B453A] dark:text-[#D8C3B0]">
+                <p className="text-[11px] font-mono-tabular text-[#3F6250] dark:text-[#D8C3B0]">
                   Equivalente BCV: {formatBs(usdToBs(Number(cxcMontoUsd), tasaBcv))}
                 </p>
               )}
@@ -3980,14 +3983,14 @@ export function AdministracionView({
                 <button
                   type="button"
                   onClick={() => setModalCxcAbierto(false)}
-                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-[#E5D8C8] dark:border-[#432D26] text-[#6B453A] dark:text-[#D8C3B0] hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B] cursor-pointer"
+                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-[#CBEAD4] text-[#3F6250] hover:bg-[#ECF9F0] cursor-pointer dark:border-[#432D26] dark:text-[#D8C3B0] dark:hover:bg-[#2E1F1B]"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={enviando}
-                  className="px-5 py-2 bg-[#CE5A11] text-white text-xs font-semibold rounded-xl hover:bg-[#B24B0C] disabled:opacity-50 cursor-pointer"
+                  className="px-5 py-2 bg-[#0E5A40] text-white text-xs font-semibold rounded-xl hover:bg-[#0A422F] disabled:opacity-50 cursor-pointer dark:bg-[#CE5A11] dark:hover:bg-[#B24B0C]"
                 >
                   Guardar CXC
                 </button>
@@ -3999,16 +4002,16 @@ export function AdministracionView({
 
       {/* ================= MODAL: ABONO / HISTORIAL CXP O CXC ================= */}
       {abonoTarget && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#221714] border border-[#E5D8C8] dark:border-[#432D26] rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden">
-            <div className="px-6 py-4 border-b border-[#E5D8C8] dark:border-[#432D26] flex items-center justify-between">
+        <div className="fixed inset-0 z-50 bg-[#0F291E]/45 backdrop-blur-[3px] flex items-center justify-center p-4 dark:bg-black/70">
+          <div className="bg-white border border-[#CBEAD4] rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden dark:bg-[#221714] dark:backdrop-blur-none dark:border-[#432D26]">
+            <div className="px-6 py-4 border-b border-[#CBEAD4] flex items-center justify-between dark:border-[#432D26]">
               <div>
-                <h2 className="text-base font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+                <h2 className="text-base font-bold text-[#0F291E] dark:text-[#F8F1E6]">
                   {abonoTarget.kind === 'cxp'
                     ? `Pago / Abono ${abonoTarget.cuenta.codigo}`
                     : `Cobro / Abono ${abonoTarget.cuenta.codigo}`}
                 </h2>
-                <p className="text-xs text-[#6B453A] dark:text-[#D8C3B0]">
+                <p className="text-xs text-[#3F6250] dark:text-[#D8C3B0]">
                   {abonoTarget.kind === 'cxp'
                     ? abonoTarget.cuenta.proveedorNombre
                     : abonoTarget.cuenta.clienteNombre}{' '}
@@ -4018,25 +4021,25 @@ export function AdministracionView({
               <button
                 type="button"
                 onClick={() => setAbonoTarget(null)}
-                className="w-9 h-9 flex items-center justify-center rounded-xl text-[#6B453A] dark:text-[#D8C3B0] hover:bg-[#FCF8F2] dark:hover:bg-[#2E1F1B] cursor-pointer"
+                className="w-9 h-9 flex items-center justify-center rounded-xl text-[#3F6250] hover:bg-[#ECF9F0] cursor-pointer dark:text-[#D8C3B0] dark:hover:bg-[#2E1F1B]"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="p-6 overflow-y-auto space-y-5">
-              <div className="grid grid-cols-3 gap-3 bg-[#FCF8F2] dark:bg-[#2E1F1B] border border-[#E5D8C8] dark:border-[#432D26] rounded-xl p-3 font-mono-tabular">
+              <div className="grid grid-cols-3 gap-3 bg-[#ECF9F0] border border-[#CBEAD4] rounded-xl p-3 font-mono-tabular dark:bg-[#2E1F1B] dark:border-[#432D26]">
                 <div>
-                  <p className="text-[11px] text-[#6B453A] dark:text-[#D8C3B0]">Total</p>
-                  <p className="text-sm font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+                  <p className="text-[11px] text-[#3F6250] dark:text-[#D8C3B0]">Total</p>
+                  <p className="text-sm font-bold text-[#0F291E] dark:text-[#F8F1E6]">
                     {formatUsd(abonoTarget.cuenta.montoTotalUsd)}
                   </p>
                 </div>
                 <div>
-                  <p className="text-[11px] text-[#6B453A] dark:text-[#D8C3B0]">
+                  <p className="text-[11px] text-[#3F6250] dark:text-[#D8C3B0]">
                     {abonoTarget.kind === 'cxp' ? 'Pagado' : 'Cobrado'}
                   </p>
-                  <p className="text-sm font-bold text-emerald-700 dark:text-emerald-400">
+                  <p className="text-sm font-bold text-[#0E5A40] dark:text-[#E5BE73]">
                     {formatUsd(
                       abonoTarget.kind === 'cxp'
                         ? abonoTarget.cuenta.montoPagadoUsd
@@ -4045,8 +4048,8 @@ export function AdministracionView({
                   </p>
                 </div>
                 <div>
-                  <p className="text-[11px] text-[#6B453A] dark:text-[#D8C3B0]">Saldo</p>
-                  <p className="text-sm font-bold text-[#CE5A11] dark:text-[#E5BE73]">
+                  <p className="text-[11px] text-[#3F6250] dark:text-[#D8C3B0]">Saldo</p>
+                  <p className="text-sm font-bold text-[#0E5A40] dark:text-[#E5BE73]">
                     {formatUsd(abonoTarget.cuenta.saldoPendienteUsd)}
                   </p>
                 </div>
@@ -4056,7 +4059,7 @@ export function AdministracionView({
                 <form onSubmit={handleGuardarAbono} className="space-y-3">
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                      <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                         Monto (USD)
                       </label>
                       <input
@@ -4067,17 +4070,17 @@ export function AdministracionView({
                         required
                         value={abonoMonto}
                         onChange={(e) => setAbonoMonto(e.target.value)}
-                        className="w-full font-mono-tabular text-sm px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
+                        className="w-full font-mono-tabular text-sm px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] focus:outline-none focus:border-[#0E5A40] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                      <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                         Método
                       </label>
                       <select
                         value={abonoMetodo}
                         onChange={(e) => setAbonoMetodo(e.target.value as MetodoPagoErp)}
-                        className="w-full text-xs px-3 py-2.5 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
+                        className="w-full text-xs px-3 py-2.5 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] focus:outline-none focus:border-[#0E5A40] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
                       >
                         {(Object.keys(METODO_ERP_LABELS) as MetodoPagoErp[]).map((m) => (
                           <option key={m} value={m}>
@@ -4089,14 +4092,14 @@ export function AdministracionView({
                   </div>
 
                   {Number(abonoMonto) > 0 && (
-                    <p className="text-xs font-mono-tabular text-[#6B453A] dark:text-[#D8C3B0]">
+                    <p className="text-xs font-mono-tabular text-[#3F6250] dark:text-[#D8C3B0]">
                       Equivalente BCV: {formatBs(usdToBs(Number(abonoMonto), tasaBcv))}
                     </p>
                   )}
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                      <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                         Referencia (opcional)
                       </label>
                       <input
@@ -4104,11 +4107,11 @@ export function AdministracionView({
                         value={abonoRef}
                         onChange={(e) => setAbonoRef(e.target.value)}
                         placeholder="Ej: 492018"
-                        className="w-full font-mono-tabular text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
+                        className="w-full font-mono-tabular text-xs px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] focus:outline-none focus:border-[#0E5A40] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                      <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                         Nota (opcional)
                       </label>
                       <input
@@ -4116,7 +4119,7 @@ export function AdministracionView({
                         value={abonoNota}
                         onChange={(e) => setAbonoNota(e.target.value)}
                         placeholder="Observación"
-                        className="w-full text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#2E1F1B] text-[#2A1A15] dark:text-[#F8F1E6] focus:outline-none focus:border-[#CE5A11] dark:focus:border-[#E5BE73]"
+                        className="w-full text-xs px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] focus:outline-none focus:border-[#0E5A40] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
                       />
                     </div>
                   </div>
@@ -4124,7 +4127,7 @@ export function AdministracionView({
                   <button
                     type="submit"
                     disabled={enviando}
-                    className="w-full min-h-[42px] bg-[#6B453A] text-white text-xs font-semibold rounded-xl hover:bg-[#CE5A11] dark:bg-[#E5BE73] dark:text-[#2A1A15] dark:hover:bg-[#d6ad5f] disabled:opacity-50 cursor-pointer"
+                    className="w-full min-h-[42px] bg-[#0E5A40] text-white text-xs font-semibold rounded-xl hover:bg-[#0A422F] disabled:opacity-50 cursor-pointer dark:bg-[#E5BE73] dark:text-[#2A1A15] dark:hover:bg-[#F8F1E6]"
                   >
                     {enviando
                       ? 'Registrando...'
@@ -4136,12 +4139,12 @@ export function AdministracionView({
               )}
 
               {/* Historial de abonos */}
-              <div className="space-y-2 pt-2 border-t border-[#E5D8C8] dark:border-[#432D26]">
-                <h3 className="text-xs font-bold text-[#6B453A] dark:text-[#D8C3B0]">
+              <div className="space-y-2 pt-2 border-t border-[#CBEAD4] dark:border-[#432D26]">
+                <h3 className="text-xs font-bold text-[#3F6250] dark:text-[#D8C3B0]">
                   Historial ({abonoTarget.cuenta.abonos.length})
                 </h3>
                 {abonoTarget.cuenta.abonos.length === 0 ? (
-                  <p className="text-xs text-[#8E6D61] dark:text-[#A78D80]">
+                  <p className="text-xs text-[#3F6250] dark:text-[#D8C3B0]">
                     Sin abonos registrados todavía.
                   </p>
                 ) : (
@@ -4149,23 +4152,23 @@ export function AdministracionView({
                     {abonoTarget.cuenta.abonos.map((ab) => (
                       <div
                         key={ab.id}
-                        className="flex items-center justify-between gap-3 text-xs py-2 border-b border-[#E5D8C8]/60 dark:border-[#432D26]/60 last:border-0"
+                        className="flex items-center justify-between gap-3 text-xs py-2 border-b border-[#CBEAD4] last:border-0 dark:border-[#432D26]"
                       >
                         <div>
-                          <p className="font-semibold text-[#2A1A15] dark:text-[#F8F1E6]">
+                          <p className="font-semibold text-[#0F291E] dark:text-[#F8F1E6]">
                             {METODO_ERP_LABELS[ab.metodo]}
                             {ab.referencia ? ` · Ref. ${ab.referencia}` : ''}
                           </p>
-                          <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
+                          <p className="text-[11px] text-[#3F6250] dark:text-[#D8C3B0]">
                             {ab.fechaISO} · {ab.creadoPor}
                             {ab.nota ? ` · ${ab.nota}` : ''}
                           </p>
                         </div>
                         <div className="text-right font-mono-tabular">
-                          <p className="font-bold text-emerald-700 dark:text-emerald-400">
+                          <p className="font-bold text-[#0E5A40] dark:text-[#E5BE73]">
                             {formatUsd(ab.montoUsd)}
                           </p>
-                          <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
+                          <p className="text-[11px] text-[#3F6250] dark:text-[#D8C3B0]">
                             {formatBs(ab.montoBs)}
                           </p>
                         </div>

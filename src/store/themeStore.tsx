@@ -37,7 +37,7 @@ function applyThemeToDom(theme: ThemeMode) {
   }
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) {
-    metaTheme.setAttribute('content', theme === 'dark' ? '#160F0D' : '#FCF8F2');
+    metaTheme.setAttribute('content', theme === 'dark' ? '#160F0D' : '#A1EDB6');
   }
 }
 
@@ -94,7 +94,7 @@ export function ThemeToggleButton({
       onClick={toggleTheme}
       title={label}
       aria-label={label}
-      className={`min-h-[38px] px-2.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 bg-white border-[#E5D8C8] text-[#6B453A] hover:border-[#CE5A11] hover:text-[#CE5A11] dark:bg-[#221714] dark:border-[#432D26] dark:text-[#E5BE73] dark:hover:border-[#E5BE73] dark:hover:text-[#F8F1E6] ${className}`}
+      className={`min-h-[38px] px-3 py-2 rounded-[10px] border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 bg-white border-[#B0DCBD] text-[#0F291E] hover:bg-[#E3F6EA] hover:border-[#0E5A40] hover:text-[#0E5A40] shadow-[0_2px_6px_-1px_rgba(15,41,30,0.08)] dark:bg-[#221714] dark:border-[#432D26] dark:text-[#E5BE73] dark:hover:border-[#E5BE73] dark:hover:text-[#F8F1E6] dark:hover:bg-[#2E1F1B] dark:shadow-none ${className}`}
     >
       {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
       {!compact && <span className="hidden sm:inline">{isDark ? 'Claro' : 'Oscuro'}</span>}

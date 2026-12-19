@@ -135,7 +135,7 @@ export function MenuEditorModal({
             resolve(rawDataUrl);
             return;
           }
-          ctx.fillStyle = '#FAF9F6';
+          ctx.fillStyle = '#ECF9F0';
           ctx.fillRect(0, 0, canvas.width, canvas.height);
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
           resolve(canvas.toDataURL('image/jpeg', 0.82));
@@ -274,21 +274,21 @@ export function MenuEditorModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white border border-[#E5D8C8] dark:bg-[#221714] dark:border-[#432D26] rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-xl">
-        <div className="px-6 py-4 border-b border-[#E5D8C8] dark:border-[#432D26] flex items-center justify-between gap-4">
+    <div className="fixed inset-0 z-50 bg-[#0F291E]/45 backdrop-blur-[3px] flex items-center justify-center p-4 dark:bg-black/70">
+      <div className="bg-white border border-[#CBEAD4] rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-[0_24px_56px_-16px_rgba(24,24,27,0.22),0_4px_12px_-2px_rgba(15,41,30,0.10)] dark:bg-[#221714] dark:backdrop-blur-none dark:border-[#432D26] dark:shadow-none">
+        <div className="px-6 py-4 border-b border-[#CBEAD4] flex items-center justify-between gap-4 dark:border-[#432D26]">
           <div>
-            <h2 className="text-lg font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+            <h2 className="text-lg font-bold text-[#0F291E] dark:text-[#F8F1E6]">
               Gestionar Productos de la Carta ({menu.length})
             </h2>
-            <p className="text-xs text-[#6B453A] dark:text-[#D8C3B0]">
+            <p className="text-xs text-[#3F6250] dark:text-[#D8C3B0]">
               Agrega platos nuevos, edita precios en USD, cambia su área o elimínalos de la carta
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-10 h-10 flex items-center justify-center rounded-xl text-[#6B453A] hover:bg-[#F4EDE3] dark:text-[#D8C3B0] dark:hover:bg-[#2E1F1B]"
+            className="w-10 h-10 flex items-center justify-center rounded-xl text-[#3F6250] hover:bg-[#ECF9F0] dark:text-[#D8C3B0] dark:hover:bg-[#2E1F1B]"
             aria-label="Cerrar editor de carta"
           >
             <X className="w-5 h-5" />
@@ -297,23 +297,23 @@ export function MenuEditorModal({
 
         <div className="grid grid-cols-1 md:grid-cols-12 flex-1 overflow-hidden">
           {/* Lista lateral de productos */}
-          <div className="md:col-span-5 border-b md:border-b-0 md:border-r border-[#E5D8C8] dark:border-[#432D26] bg-[#FCF8F2] dark:bg-[#160F0D] flex flex-col max-h-[260px] md:max-h-none overflow-hidden">
-            <div className="p-3 border-b border-[#E5D8C8] dark:border-[#432D26]">
+          <div className="md:col-span-5 border-b md:border-b-0 md:border-r border-[#CBEAD4] bg-[#ECF9F0] flex flex-col max-h-[260px] md:max-h-none overflow-hidden dark:border-[#432D26] dark:bg-[#2E1F1B]">
+            <div className="p-3 border-b border-[#CBEAD4] dark:border-[#432D26]">
               <button
                 type="button"
                 onClick={cargarFormularioNuevo}
                 className={`w-full min-h-[40px] px-3 py-2 text-xs font-semibold rounded-xl transition-colors inline-flex items-center justify-center gap-1.5 ${
-                  editandoId === null
-                    ? 'bg-[#CE5A11] text-white'
-                    : 'bg-white border border-[#E5D8C8] text-[#2A1A15] hover:border-[#CE5A11] dark:bg-[#221714] dark:border-[#432D26] dark:text-[#F8F1E6] dark:hover:border-[#E5BE73]'
-                }`}
+ editandoId === null
+ ? 'bg-[#0E5A40] text-white dark:bg-[#CE5A11]'
+ : 'bg-white border border-[#CBEAD4] text-[#0F291E] hover:border-[#0E5A40]/60 dark:bg-[#221714] dark:border-[#432D26] dark:text-[#F8F1E6] dark:hover:border-[#E5BE73]'
+ }`}
               >
                 <Plus className="w-4 h-4" />
                 <span>Nuevo producto</span>
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto divide-y divide-[#E5D8C8]/60 dark:divide-[#432D26]/60 p-2">
+            <div className="flex-1 overflow-y-auto divide-y divide-[#D7EFE0] p-2 dark:divide-[#432D26]/70">
               {menu.map((item) => {
                 const activo = editandoId === item.id;
                 return (
@@ -322,26 +322,26 @@ export function MenuEditorModal({
                     type="button"
                     onClick={() => cargarProducto(item)}
                     className={`w-full text-left px-3 py-2.5 rounded-xl transition-colors ${
-                      activo
-                        ? 'bg-[#E5BE73]/25 border border-[#CE5A11]/50 dark:bg-[#CE5A11]/20 dark:border-[#E5BE73]/60'
-                        : 'hover:bg-white dark:hover:bg-[#221714]'
-                    }`}
+ activo
+ ? 'bg-[#FEF9E7] border border-[#7FD19C] dark:bg-[#E5BE73]/15 dark:border-[#E5BE73]/45'
+ : 'hover:bg-white dark:hover:bg-[#2E1F1B]'
+ }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span
                         className={`text-xs font-semibold truncate ${
-                          item.agotado
-                            ? 'text-[#8E6D61] dark:text-[#A78D80] line-through'
-                            : 'text-[#2A1A15] dark:text-[#F8F1E6]'
-                        }`}
+ item.agotado
+ ? 'text-[#3F6250] line-through dark:text-[#D8C3B0]'
+ : 'text-[#0F291E] dark:text-[#F8F1E6]'
+ }`}
                       >
                         {item.nombre}
                       </span>
-                      <span className="font-mono-tabular text-xs font-bold text-[#2A1A15] dark:text-[#E5BE73] shrink-0">
+                      <span className="font-mono-tabular text-xs font-bold text-[#0F291E] shrink-0 dark:text-[#F8F1E6]">
                         {formatUsd(item.precioUsd)}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between text-[11px] text-[#8E6D61] dark:text-[#A78D80] mt-0.5">
+                    <div className="flex items-center justify-between text-[11px] text-[#3F6250] mt-0.5 dark:text-[#D8C3B0]">
                       <span>{CATEGORIAS_LABELS[item.categoria]}</span>
                       <span>{formatBs(usdToBs(item.precioUsd, tasaBcv))}</span>
                     </div>
@@ -354,7 +354,7 @@ export function MenuEditorModal({
           {/* Formulario de creación / edición */}
           <form onSubmit={handleGuardar} className="md:col-span-7 p-5 sm:p-6 overflow-y-auto space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-bold text-[#2A1A15] dark:text-[#F8F1E6]">
+              <h3 className="text-sm font-bold text-[#0F291E] dark:text-[#F8F1E6]">
                 {editandoId ? 'Editar producto' : 'Agregar nuevo producto'}
               </h3>
               {editandoId && (
@@ -362,11 +362,11 @@ export function MenuEditorModal({
                   type="button"
                   onClick={handleEliminar}
                   disabled={menu.length <= 1}
-                  className={`min-h-[34px] px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors inline-flex items-center gap-1.5 disabled:opacity-40 ${
-                    confirmarEliminar
-                      ? 'bg-[#CE1408] text-white border-[#CE1408]'
-                      : 'bg-white text-[#CE1408] border-[#CE1408]/35 hover:bg-[#CE1408]/10 dark:bg-[#2E1F1B] dark:text-[#FCA5A5] dark:border-[#CE1408]/50 dark:hover:bg-[#CE1408]/20'
-                  }`}
+                  className={`min-h-[34px] px-3 py-1.5 text-xs font-semibold rounded-xl border transition-colors inline-flex items-center gap-1.5 disabled:opacity-40 ${
+ confirmarEliminar
+ ? 'bg-[#DC2626] text-white border-[#FECACA] dark:bg-[#CE1408] dark:border-[#CE1408]/45'
+ : 'bg-white text-[#B91C1C] border-[#FECACA] hover:bg-[#FEE2E2] dark:bg-[#221714] dark:text-[#FCA5A5] dark:border-[#CE1408]/45 dark:hover:bg-[#CE1408]/25'
+ }`}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>{confirmarEliminar ? 'Confirmar eliminación' : 'Eliminar'}</span>
@@ -375,20 +375,20 @@ export function MenuEditorModal({
             </div>
 
             {errorMsg && (
-              <div className="bg-[#CE1408]/10 border border-[#CE1408]/35 rounded-xl px-3.5 py-2.5 text-xs text-[#CE1408] dark:bg-[#CE1408]/15 dark:text-[#FCA5A5] flex items-start gap-2">
+              <div className="bg-[#FEF2F2] border border-[#FECACA] rounded-xl px-3.5 py-2.5 text-xs text-[#B91C1C] flex items-start gap-2 dark:bg-[#CE1408]/15 dark:border-[#CE1408]/45 dark:text-[#FCA5A5]">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{errorMsg}</span>
               </div>
             )}
 
             {exitoMsg && (
-              <div className="bg-emerald-50 border border-emerald-200 dark:bg-emerald-950/50 dark:border-emerald-800/60 rounded-xl px-3.5 py-2.5 text-xs text-emerald-800 dark:text-emerald-300">
+              <div className="bg-[#E3F6EA] border border-[#CBEAD4] rounded-xl px-3.5 py-2.5 text-xs text-[#0E5A40] dark:bg-[#E5BE73]/15 dark:border-[#432D26] dark:text-[#E5BE73]">
                 {exitoMsg}
               </div>
             )}
 
             <div>
-              <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+              <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                 Nombre del producto *
               </label>
               <input
@@ -397,19 +397,19 @@ export function MenuEditorModal({
                 onChange={(e) => setNombre(e.target.value)}
                 placeholder="Ej: Cachapa con Queso de Mano"
                 maxLength={64}
-                className="w-full text-sm px-3 py-2.5 rounded-xl border border-[#E5D8C8] bg-[#FCF8F2] text-[#2A1A15] focus:outline-none focus:border-[#CE5A11] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
+                className="w-full text-sm px-3 py-2.5 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] focus:outline-none focus:border-[#0E5A40] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                   Categoría
                 </label>
                 <select
                   value={categoria}
                   onChange={(e) => setCategoria(e.target.value as CategoriaMenu)}
-                  className="w-full text-xs px-3 py-2.5 rounded-xl border border-[#E5D8C8] bg-[#FCF8F2] text-[#2A1A15] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6]"
+                  className="w-full text-xs px-3 py-2.5 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6]"
                 >
                   {CATEGORIAS_OPCIONES.map((cat) => (
                     <option key={cat} value={cat}>
@@ -420,7 +420,7 @@ export function MenuEditorModal({
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                   Área de despacho
                 </label>
                 <select
@@ -430,7 +430,7 @@ export function MenuEditorModal({
                     setAreaDespacho(nextArea);
                     if (nextArea === 'nevera' && !editandoId) setTiempoPrepStr('0');
                   }}
-                  className="w-full text-xs px-3 py-2.5 rounded-xl border border-[#E5D8C8] bg-[#FCF8F2] text-[#2A1A15] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6]"
+                  className="w-full text-xs px-3 py-2.5 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6]"
                 >
                   {AREAS_OPCIONES.map((area) => (
                     <option key={area} value={area}>
@@ -443,7 +443,7 @@ export function MenuEditorModal({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                   Precio en USD ($) *
                 </label>
                 <input
@@ -452,15 +452,15 @@ export function MenuEditorModal({
                   value={precioUsdStr}
                   onChange={(e) => setPrecioUsdStr(e.target.value)}
                   placeholder="Ej: 8.50"
-                  className="w-full font-mono-tabular text-sm px-3 py-2.5 rounded-xl border border-[#E5D8C8] bg-[#FCF8F2] text-[#2A1A15] focus:outline-none focus:border-[#CE5A11] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
+                  className="w-full font-mono-tabular text-sm px-3 py-2.5 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] focus:outline-none focus:border-[#0E5A40] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
                 />
-                <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80] mt-1 font-mono-tabular">
-                  Equivalente BCV: <strong className="text-[#2A1A15] dark:text-[#E5BE73]">{formatBs(precioBsPreview)}</strong>
+                <p className="text-[11px] text-[#3F6250] mt-1 font-mono-tabular dark:text-[#D8C3B0]">
+                  Equivalente BCV: <strong className="text-[#0F291E] dark:text-[#F8F1E6]">{formatBs(precioBsPreview)}</strong>
                 </p>
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+                <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                   Tiempo de preparación (min)
                 </label>
                 <input
@@ -469,16 +469,16 @@ export function MenuEditorModal({
                   max={180}
                   value={tiempoPrepStr}
                   onChange={(e) => setTiempoPrepStr(e.target.value)}
-                  className="w-full font-mono-tabular text-sm px-3 py-2.5 rounded-xl border border-[#E5D8C8] bg-[#FCF8F2] text-[#2A1A15] focus:outline-none focus:border-[#CE5A11] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
+                  className="w-full font-mono-tabular text-sm px-3 py-2.5 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] focus:outline-none focus:border-[#0E5A40] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
                 />
-                <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80] mt-1">
+                <p className="text-[11px] text-[#3F6250] mt-1 dark:text-[#D8C3B0]">
                   Usa 0 min para productos listos en nevera o mostrador.
                 </p>
               </div>
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0] mb-1">
+              <label className="block text-[11px] font-semibold text-[#3F6250] mb-1 dark:text-[#D8C3B0]">
                 Descripción para la carta
               </label>
               <textarea
@@ -487,24 +487,24 @@ export function MenuEditorModal({
                 onChange={(e) => setDescripcion(e.target.value)}
                 placeholder="Describe brevemente los ingredientes o presentación..."
                 maxLength={200}
-                className="w-full text-xs px-3 py-2 rounded-xl border border-[#E5D8C8] bg-[#FCF8F2] text-[#2A1A15] focus:outline-none focus:border-[#CE5A11] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
+                className="w-full text-xs px-3 py-2 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] focus:outline-none focus:border-[#0E5A40] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
               />
             </div>
 
             <div className="space-y-2">
-              <label className="block text-[11px] font-semibold text-[#6B453A] dark:text-[#D8C3B0]">
+              <label className="block text-[11px] font-semibold text-[#3F6250] dark:text-[#D8C3B0]">
                 Imagen del producto (opcional)
               </label>
 
-              <div className="flex flex-wrap items-center gap-3 p-3 rounded-xl border border-[#E5D8C8] bg-[#FCF8F2] dark:border-[#432D26] dark:bg-[#160F0D]">
+              <div className="flex flex-wrap items-center gap-3 p-3 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] dark:border-[#432D26] dark:bg-[#2E1F1B]">
                 {imagenUrl && !esRutaLocalSistema(imagenUrl) ? (
                   <img
                     src={imagenUrl}
                     alt="Vista previa"
-                    className="w-14 h-14 rounded-lg object-cover border border-[#E5D8C8] dark:border-[#432D26] shrink-0 bg-white dark:bg-[#221714]"
+                    className="w-14 h-14 rounded-xl object-cover border border-[#CBEAD4] shrink-0 bg-white dark:border-[#432D26] dark:bg-[#221714]"
                   />
                 ) : (
-                  <div className="w-14 h-14 rounded-lg border border-dashed border-[#E5D8C8] dark:border-[#432D26] bg-white dark:bg-[#221714] flex items-center justify-center text-[#8E6D61] dark:text-[#A78D80] shrink-0">
+                  <div className="w-14 h-14 rounded-xl border border-dashed border-[#CBEAD4] bg-white flex items-center justify-center text-[#3F6250] shrink-0 dark:border-[#432D26] dark:bg-[#221714] dark:text-[#D8C3B0]">
                     <ImagePlus className="w-5 h-5" />
                   </div>
                 )}
@@ -522,7 +522,7 @@ export function MenuEditorModal({
                       type="button"
                       disabled={procesandoImagen}
                       onClick={() => fileInputRef.current?.click()}
-                      className="min-h-[34px] px-3 py-1.5 text-xs font-semibold bg-[#6B453A] text-white rounded-lg hover:bg-[#53342B] dark:bg-[#2E1F1B] dark:border dark:border-[#432D26] dark:text-[#E5BE73] dark:hover:border-[#E5BE73] disabled:opacity-50 transition-colors inline-flex items-center gap-1.5"
+                      className="min-h-[34px] px-3 py-1.5 text-xs font-semibold bg-[#0E5A40] text-white rounded-xl hover:bg-[#0A422F] disabled:opacity-50 transition-colors inline-flex items-center gap-1.5 dark:bg-[#E5BE73] dark:text-[#2A1A15] dark:hover:bg-[#F8F1E6]"
                     >
                       <ImagePlus className="w-3.5 h-3.5" />
                       <span>{procesandoImagen ? 'Procesando...' : 'Subir imagen desde tu equipo'}</span>
@@ -532,13 +532,13 @@ export function MenuEditorModal({
                       <button
                         type="button"
                         onClick={() => setImagenUrl('')}
-                        className="min-h-[34px] px-2.5 py-1 text-[11px] font-semibold text-[#CE1408] bg-white border border-[#CE1408]/35 rounded-lg hover:bg-[#CE1408]/10 dark:bg-[#2E1F1B] dark:text-[#FCA5A5] dark:border-[#CE1408]/50"
+                        className="min-h-[34px] px-2.5 py-1 text-[11px] font-semibold text-[#B91C1C] bg-white border border-[#FECACA] rounded-xl hover:bg-[#FEE2E2] dark:text-[#FCA5A5] dark:bg-[#221714] dark:border-[#CE1408]/45 dark:hover:bg-[#CE1408]/25"
                       >
                         Quitar
                       </button>
                     )}
                   </div>
-                  <p className="text-[11px] text-[#8E6D61] dark:text-[#A78D80]">
+                  <p className="text-[11px] text-[#3F6250] dark:text-[#D8C3B0]">
                     Acepta .jfif, .jpg, .png o .webp desde PC o teléfono, o pega una URL web abajo:
                   </p>
                 </div>
@@ -553,37 +553,37 @@ export function MenuEditorModal({
                     ? 'Imagen cargada desde tu equipo (lista para guardar)'
                     : 'https://... (opcional; si queda vacío usa ilustración editorial)'
                 }
-                className="w-full text-xs px-3 py-2.5 rounded-xl border border-[#E5D8C8] bg-[#FCF8F2] text-[#2A1A15] focus:outline-none focus:border-[#CE5A11] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
+                className="w-full text-xs px-3 py-2.5 rounded-xl border border-[#CBEAD4] bg-[#ECF9F0] text-[#0F291E] focus:outline-none focus:border-[#0E5A40] dark:border-[#432D26] dark:bg-[#2E1F1B] dark:text-[#F8F1E6] dark:focus:border-[#E5BE73]"
               />
 
               {esRutaLocalSistema(imagenUrl) && (
-                <p className="text-[11px] text-[#CE1408] dark:text-[#FCA5A5] bg-[#CE1408]/10 border border-[#CE1408]/35 rounded-lg px-2.5 py-1.5">
+                <p className="text-[11px] text-[#B91C1C] bg-[#FEF2F2] border border-[#FECACA] rounded-xl px-2.5 py-1.5 dark:text-[#FCA5A5] dark:bg-[#CE1408]/15 dark:border-[#CE1408]/45">
                   Las rutas locales de Windows/Mac (como <span className="font-mono-tabular">C:\...</span>) no son accesibles desde el navegador ni desde los teléfonos. Pulsa <strong>Subir imagen desde tu equipo</strong> arriba para seleccionar ese archivo.
                 </p>
               )}
             </div>
 
-            <label className="flex items-center gap-2.5 text-xs font-medium text-[#2A1A15] dark:text-[#F8F1E6] cursor-pointer">
+            <label className="flex items-center gap-2.5 text-xs font-medium text-[#0F291E] cursor-pointer dark:text-[#F8F1E6]">
               <input
                 type="checkbox"
                 checked={agotado}
                 onChange={(e) => setAgotado(e.target.checked)}
-                className="rounded border-[#E5D8C8] dark:border-[#432D26] text-[#CE5A11] focus:ring-[#CE5A11]"
+                className="rounded-xl border-[#CBEAD4] text-[#0E5A40] focus:ring-[#0E5A40]/20 dark:border-[#432D26] dark:text-[#E5BE73] dark:focus:ring-[#E5BE73]/30"
               />
               <span>Marcar inicialmente como agotado</span>
             </label>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E5D8C8] dark:border-[#432D26]">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#CBEAD4] dark:border-[#432D26]">
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-[42px] px-4 py-2 text-xs font-semibold text-[#6B453A] hover:text-[#2A1A15] dark:text-[#D8C3B0] dark:hover:text-[#F8F1E6]"
+                className="min-h-[42px] px-4 py-2 text-xs font-semibold text-[#3F6250] hover:text-[#0F291E] dark:text-[#D8C3B0] dark:hover:text-[#F8F1E6]"
               >
                 Cerrar
               </button>
               <button
                 type="submit"
-                className="min-h-[42px] px-5 py-2 bg-[#CE5A11] text-white text-xs font-semibold rounded-xl hover:bg-[#B24B0C] transition-colors inline-flex items-center gap-1.5"
+                className="min-h-[42px] px-5 py-2 bg-[#0E5A40] text-white text-xs font-semibold rounded-xl hover:bg-[#0A422F] transition-colors inline-flex items-center gap-1.5 dark:bg-[#CE5A11] dark:hover:bg-[#B24B0C]"
               >
                 <Check className="w-4 h-4" />
                 <span>{editandoId ? 'Guardar cambios' : 'Agregar a la carta'}</span>
