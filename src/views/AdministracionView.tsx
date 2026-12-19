@@ -1,11 +1,10 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowDownUp,
   CalendarRange,
   CheckCircle2,
   Clock,
-  Eye,
   Package,
   Plus,
   ReceiptText,
@@ -211,6 +210,32 @@ export function AdministracionView({
     getRangoPeriodoAnterior(getRangoMesActual(getFechaHoyISO(0)))
   );
   const [compraDetalleId, setCompraDetalleId] = useState<string | null>(null);
+
+  const compraFacturaModal = useMemo(
+    () => (compraDetalleId ? erp?.compras.find((x) => x.id === compraDetalleId) ?? null : null),
+    [compraDetalleId, erp]
+  );
+
+  const proveedorFacturaModal = useMemo(
+    () =>
+      compraFacturaModal
+        ? erp?.proveedores.find(
+            (p) =>
+              p.id === compraFacturaModal.proveedorId ||
+              p.nombre.toLowerCase() === compraFacturaModal.proveedorNombre.toLowerCase()
+          ) ?? null
+        : null,
+    [compraFacturaModal, erp]
+  );
+
+  useEffect(() => {
+    if (!compraDetalleId) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setCompraDetalleId(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [compraDetalleId]);
 
   const [filtroCxp, setFiltroCxp] = useState<'abiertas' | 'pagadas' | 'todas'>('abiertas');
   const [filtroCxc, setFiltroCxc] = useState<'abiertas' | 'pagadas' | 'todas'>('abiertas');
@@ -1960,153 +1985,88 @@ export function AdministracionView({
                           </tr>
                         ) : (
                           comprasFiltradas.map((c) => {
-                            const abierto = compraDetalleId === c.id;
                             const anulada = isCompraAnulada(c);
                             const fechaLocal = getCompraFechaLocalISO(c);
                             return (
-                              <Fragment key={c.id}>
-                                <tr
-                                  className={`hover:bg-[#ECF9F0] dark:hover:bg-[#2E1F1B] ${
- anulada ? 'opacity-60' : ''
- }`}
+                              <tr
+                                key={c.id}
+                                className={`hover:bg-[#ECF9F0] dark:hover:bg-[#2E1F1B] ${
+                                  anulada ? 'opacity-60' : ''
+                                }`}
+                              >
+                                <td className="py-3 px-4 font-mono-tabular whitespace-nowrap">
+                                  <span className="font-bold text-[#0F291E] dark:text-[#F8F1E6]">
+                                    {c.codigo}
+                                  </span>
+                                  {anulada && (
+                                    <span className="ml-2 inline-block text-[10px] font-bold px-1.5 py-0.5 rounded-xl bg-[#FEF2F2] text-[#B91C1C] dark:bg-[#CE1408]/15 dark:text-[#FCA5A5]">
+                                      Anulada
+                                    </span>
+                                  )}
+                                  <span className="block text-[11px] text-[#3F6250] dark:text-[#D8C3B0]">
+                                    {fechaLocal}
+                                  </span>
+                                </td>
+                                <td className="py-3 px-4">
+                                  <p className="font-semibold text-[#0F291E] dark:text-[#F8F1E6]">
+                                    {c.proveedorNombre}
+                                  </p>
+                                  <p className="text-[11px] text-[#3F6250] dark:text-[#D8C3B0]">
+                                    {c.items.length} ítem{c.items.length === 1 ? '' : 's'} · por{' '}
+                                    {c.creadoPor}
+                                  </p>
+                                </td>
+                                <td className="py-3 px-4 font-mono-tabular text-[#3F6250] dark:text-[#D8C3B0]">
+                                  <span className="block">{c.numeroFactura}</span>
+                                  {c.numeroControl && (
+                                    <span className="block text-[10px] text-[#3F6250] dark:text-[#D8C3B0]">
+                                      Ctrl. {c.numeroControl}
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="py-3 px-4 whitespace-nowrap">
+                                  {anulada ? (
+                                    <span className="text-[#B91C1C] font-semibold dark:text-[#FCA5A5]">
+                                      Excluida del total
+                                    </span>
+                                  ) : c.condicionPago === 'credito' ? (
+                                    <span className="text-[#0E5A40] font-semibold dark:text-[#E5BE73]">
+                                      Crédito · vence {c.fechaVencimientoISO}
+                                    </span>
+                                  ) : (
+                                    <span className="text-[#0E5A40] font-semibold dark:text-[#E5BE73]">
+                                      Contado ·{' '}
+                                      {c.metodoPagoContado
+                                        ? METODO_ERP_LABELS[c.metodoPagoContado]
+                                        : 'Pagada'}
+                                    </span>
+                                  )}
+                                </td>
+                                <td
+                                  className={`py-3 px-4 text-right font-mono-tabular font-bold text-[#0F291E] dark:text-[#F8F1E6] whitespace-nowrap ${
+                                    anulada ? 'line-through' : ''
+                                  }`}
                                 >
-                                  <td className="py-3 px-4 font-mono-tabular whitespace-nowrap">
-                                    <span className="font-bold text-[#0F291E] dark:text-[#F8F1E6]">
-                                      {c.codigo}
-                                    </span>
-                                    {anulada && (
-                                      <span className="ml-2 inline-block text-[10px] font-bold px-1.5 py-0.5 rounded-xl bg-[#FEF2F2] text-[#B91C1C] dark:bg-[#CE1408]/15 dark:text-[#FCA5A5]">
-                                        Anulada
-                                      </span>
-                                    )}
-                                    <span className="block text-[11px] text-[#3F6250] dark:text-[#D8C3B0]">
-                                      {fechaLocal}
-                                    </span>
-                                  </td>
-                                  <td className="py-3 px-4">
-                                    <p className="font-semibold text-[#0F291E] dark:text-[#F8F1E6]">
-                                      {c.proveedorNombre}
-                                    </p>
-                                    <p className="text-[11px] text-[#3F6250] dark:text-[#D8C3B0]">
-                                      {c.items.length} ítem{c.items.length === 1 ? '' : 's'} · por{' '}
-                                      {c.creadoPor}
-                                    </p>
-                                  </td>
-                                  <td className="py-3 px-4 font-mono-tabular text-[#3F6250] dark:text-[#D8C3B0]">
-                                    <span className="block">{c.numeroFactura}</span>
-                                    {c.numeroControl && (
-                                      <span className="block text-[10px] text-[#3F6250] dark:text-[#D8C3B0]">
-                                        Ctrl. {c.numeroControl}
-                                      </span>
-                                    )}
-                                  </td>
-                                  <td className="py-3 px-4 whitespace-nowrap">
-                                    {anulada ? (
-                                      <span className="text-[#B91C1C] font-semibold dark:text-[#FCA5A5]">
-                                        Excluida del total
-                                      </span>
-                                    ) : c.condicionPago === 'credito' ? (
-                                      <span className="text-[#0E5A40] font-semibold dark:text-[#E5BE73]">
-                                        Crédito · vence {c.fechaVencimientoISO}
-                                      </span>
-                                    ) : (
-                                      <span className="text-[#0E5A40] font-semibold dark:text-[#E5BE73]">
-                                        Contado ·{' '}
-                                        {c.metodoPagoContado
-                                          ? METODO_ERP_LABELS[c.metodoPagoContado]
-                                          : 'Pagada'}
-                                      </span>
-                                    )}
-                                  </td>
-                                  <td
-                                    className={`py-3 px-4 text-right font-mono-tabular font-bold text-[#0F291E] dark:text-[#F8F1E6] whitespace-nowrap ${
- anulada ? 'line-through' : ''
- }`}
+                                  {formatUsd(c.totalUsd)}
+                                </td>
+                                <td
+                                  className={`py-3 px-4 text-right font-mono-tabular text-[#3F6250] dark:text-[#D8C3B0] whitespace-nowrap ${
+                                    anulada ? 'line-through' : ''
+                                  }`}
+                                >
+                                  {formatBs(c.totalBs)}
+                                </td>
+                                <td className="py-3 px-4 text-right whitespace-nowrap">
+                                  <button
+                                    type="button"
+                                    onClick={() => setCompraDetalleId(c.id)}
+                                    className="px-2.5 py-1.5 rounded-[10px] border border-[#CBEAD4] bg-white text-[#0F291E] font-semibold hover:bg-[#E3F6EA] hover:border-[#0E5A40]/60 hover:text-[#0E5A40] transition-colors inline-flex items-center gap-1.5 dark:border-[#432D26] dark:bg-[#221714] dark:text-[#F8F1E6] dark:hover:bg-[#2E1F1B] dark:hover:border-[#E5BE73] dark:hover:text-[#E5BE73]"
                                   >
-                                    {formatUsd(c.totalUsd)}
-                                  </td>
-                                  <td
-                                    className={`py-3 px-4 text-right font-mono-tabular text-[#3F6250] dark:text-[#D8C3B0] whitespace-nowrap ${
- anulada ? 'line-through' : ''
- }`}
-                                  >
-                                    {formatBs(c.totalBs)}
-                                  </td>
-                                  <td className="py-3 px-4 text-right whitespace-nowrap">
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setCompraDetalleId(abierto ? null : c.id)
-                                      }
-                                      className="px-2.5 py-1.5 rounded-xl border border-[#CBEAD4] bg-white text-[#0F291E] font-semibold hover:border-[#0E5A40]/60 inline-flex items-center gap-1 dark:border-[#432D26] dark:bg-[#221714] dark:text-[#F8F1E6] dark:hover:border-[#E5BE73]"
-                                    >
-                                      <Eye className="w-3.5 h-3.5" />
-                                      <span>{abierto ? 'Ocultar' : 'Ver ítems'}</span>
-                                    </button>
-                                  </td>
-                                </tr>
-                                {abierto && (
-                                  <tr className="bg-[#ECF9F0] dark:bg-[#2E1F1B]">
-                                    <td colSpan={7} className="px-6 py-3">
-                                      <div className="space-y-1.5 text-xs">
-                                        <p className="font-semibold text-[#0F291E] dark:text-[#F8F1E6]">
-                                          Productos ingresados al inventario (Tasa BCV aplicada:{' '}
-                                          {formatTasaBcv(c.tasaBcv)}):
-                                        </p>
-                                        <ul className="space-y-1.5">
-                                          {c.items.map((it, idx) => {
-                                            const pres = it.presentacion ?? 'unidad';
-                                            const cantPres = it.cantidadPresentaciones ?? it.cantidad;
-                                            const unidPorPres = it.unidadesPorPresentacion ?? 1;
-                                            const costoPres = it.costoPorPresentacionUsd ?? it.costoUnitarioUsd;
-                                            return (
-                                              <li
-                                                key={`${c.id}-it-${idx}`}
-                                                className="flex flex-wrap justify-between gap-2 font-mono-tabular text-[#3F6250] dark:text-[#D8C3B0]"
-                                              >
-                                                <span>
-                                                  {cantPres} {pres}
-                                                  {pres !== 'unidad' ? ` (×${unidPorPres} = ${it.cantidad} ${it.unidad})` : ` ${it.unidad}`}
-                                                  {' · '}
-                                                  <span className="font-sans font-medium text-[#0F291E] dark:text-[#F8F1E6]">
-                                                    {it.nombre}
-                                                  </span>{' '}
-                                                  · Pres: {formatUsd(costoPres)} · Und: {formatUsd(it.costoUnitarioUsd)}
-                                                  {it.precioVentaUsd && it.precioVentaUsd > 0
-                                                    ? ` · PVP: ${formatUsd(it.precioVentaUsd)} (${(it.porcentajeGanancia ?? 0).toFixed(1)}%)`
-                                                    : ''}
-                                                  <span
-                                                    className={`ml-2 text-[10px] font-sans font-semibold px-1.5 py-0.5 rounded-xl ${
- it.gravadoIva === false
- ? 'bg-[#D7EFE0] text-[#3F6250] dark:bg-[#2E1F1B] dark:text-[#D8C3B0]'
- : 'bg-[#FEF9E7] text-[#0F291E] dark:bg-[#E5BE73]/15 dark:text-[#F8F1E6]'
- }`}
-                                                  >
-                                                    {it.gravadoIva === false ? 'Exento' : 'Gravado 16%'}
-                                                  </span>
-                                                </span>
-                                                <span className="font-semibold text-[#0F291E] dark:text-[#F8F1E6]">
-                                                  {formatUsd(it.subtotalUsd)}
-                                                </span>
-                                              </li>
-                                            );
-                                          })}
-                                        </ul>
-                                        <div className="flex flex-wrap gap-4 pt-1 border-t border-[#CBEAD4] text-[11px] text-[#3F6250] font-mono-tabular dark:border-[#432D26] dark:text-[#D8C3B0]">
-                                          <span>Gravado: {formatUsd(c.subtotalGravadoUsd ?? (c.aplicaIva ? c.subtotalUsd : 0))}</span>
-                                          <span>Exento: {formatUsd(c.subtotalExentoUsd ?? (c.aplicaIva ? 0 : c.subtotalUsd))}</span>
-                                          <span>IVA 16%: {formatUsd(c.ivaUsd)}</span>
-                                        </div>
-                                        {c.notas && (
-                                          <p className="text-[11px] text-[#3F6250] dark:text-[#D8C3B0]">
-                                            Nota: {c.notas}
-                                          </p>
-                                        )}
-                                      </div>
-                                    </td>
-                                  </tr>
-                                )}
-                              </Fragment>
+                                    <ReceiptText className="w-3.5 h-3.5" />
+                                    <span>Ver factura</span>
+                                  </button>
+                                </td>
+                              </tr>
                             );
                           })
                         )}
@@ -4181,6 +4141,305 @@ export function AdministracionView({
           </div>
         </div>
       )}
+
+      {/* ================= MODAL FACTURA DE COMPRA ================= */}
+      {compraFacturaModal && (() => {
+        const c = compraFacturaModal;
+        const anulada = isCompraAnulada(c);
+        const fechaLocal = getCompraFechaLocalISO(c);
+        const tasa = c.tasaBcv || 1;
+        const baseGravadaUsd = c.subtotalGravadoUsd ?? (c.aplicaIva ? c.subtotalUsd : 0);
+        const subtotalExentoUsd = c.subtotalExentoUsd ?? (c.aplicaIva ? 0 : c.subtotalUsd);
+        return (
+          <div
+            className="fixed inset-0 z-50 bg-[#0F291E]/45 backdrop-blur-[3px] flex items-center justify-center p-3 sm:p-6 overflow-y-auto dark:bg-black/70"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="titulo-modal-factura-compra"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setCompraDetalleId(null);
+            }}
+          >
+            <div className="bg-white border border-[#CBEAD4] rounded-2xl max-w-4xl w-full my-auto overflow-hidden shadow-[0_20px_44px_-14px_rgba(15,41,30,0.22),0_4px_12px_-2px_rgba(15,41,30,0.08)] dark:bg-[#221714] dark:border-[#432D26] dark:shadow-2xl">
+              {/* Cabecera */}
+              <div className="px-5 sm:px-6 py-4 border-b border-[#CBEAD4] bg-[#ECF9F0] flex flex-wrap items-center justify-between gap-3 dark:border-[#432D26] dark:bg-[#160F0D]">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-[#0E5A40] text-white flex items-center justify-center shrink-0 dark:bg-[#CE5A11]">
+                    <ReceiptText className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2
+                        id="titulo-modal-factura-compra"
+                        className="font-display text-lg sm:text-xl font-bold text-[#0F291E] dark:text-[#F8F1E6]"
+                      >
+                        Factura de Compra
+                      </h2>
+                      <span className="font-mono-tabular text-xs font-bold px-2 py-0.5 rounded-lg bg-white border border-[#CBEAD4] text-[#0E5A40] dark:bg-[#2E1F1B] dark:border-[#432D26] dark:text-[#E5BE73]">
+                        {c.codigo}
+                      </span>
+                      {anulada ? (
+                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] dark:bg-[#CE1408]/15 dark:border-[#CE1408]/45 dark:text-[#FCA5A5]">
+                          Anulada
+                        </span>
+                      ) : c.condicionPago === 'credito' ? (
+                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-[#FEF9E7] border border-[#FCD34D] text-[#92400E] dark:bg-[#E5BE73]/15 dark:border-[#E5BE73]/40 dark:text-[#E5BE73]">
+                          Crédito
+                        </span>
+                      ) : (
+                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-[#DCFCE7] border border-[#86EFAC] text-[#047857] dark:bg-emerald-950/40 dark:border-emerald-700/60 dark:text-emerald-400">
+                          Contado
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-[#3F6250] font-mono-tabular mt-0.5 dark:text-[#D8C3B0]">
+                      Factura N.° {c.numeroFactura}
+                      {c.numeroControl ? ` · Control N.° ${c.numeroControl}` : ''}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setCompraDetalleId(null)}
+                  className="w-9 h-9 flex items-center justify-center rounded-[10px] border border-[#CBEAD4] bg-white text-[#3F6250] hover:bg-[#E3F6EA] hover:text-[#0F291E] dark:border-[#432D26] dark:bg-[#221714] dark:text-[#D8C3B0] dark:hover:bg-[#2E1F1B] dark:hover:text-[#F8F1E6]"
+                  aria-label="Cerrar factura"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Cuerpo */}
+              <div className="p-5 sm:p-6 space-y-5 max-h-[78vh] overflow-y-auto">
+                {/* Datos de proveedor y comprobante */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="bg-[#ECF9F0] border border-[#CBEAD4] rounded-xl p-4 space-y-1.5 dark:bg-[#2E1F1B] dark:border-[#432D26]">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#3F6250] dark:text-[#A78D80]">
+                      Proveedor
+                    </p>
+                    <p className="text-base font-bold text-[#0F291E] dark:text-[#F8F1E6]">
+                      {c.proveedorNombre}
+                    </p>
+                    <div className="text-xs text-[#3F6250] space-y-0.5 dark:text-[#D8C3B0]">
+                      {proveedorFacturaModal?.rif && (
+                        <p className="font-mono-tabular">RIF: {proveedorFacturaModal.rif}</p>
+                      )}
+                      {proveedorFacturaModal?.telefono && (
+                        <p className="font-mono-tabular">Tel.: {proveedorFacturaModal.telefono}</p>
+                      )}
+                      {proveedorFacturaModal?.contacto && (
+                        <p>Contacto: {proveedorFacturaModal.contacto}</p>
+                      )}
+                      {!proveedorFacturaModal?.rif &&
+                        !proveedorFacturaModal?.telefono &&
+                        !proveedorFacturaModal?.contacto && (
+                          <p>Proveedor registrado en el sistema</p>
+                        )}
+                    </div>
+                  </div>
+
+                  <div className="bg-[#ECF9F0] border border-[#CBEAD4] rounded-xl p-4 grid grid-cols-2 gap-x-4 gap-y-2 text-xs dark:bg-[#2E1F1B] dark:border-[#432D26]">
+                    <div>
+                      <span className="block text-[10px] font-bold uppercase tracking-wider text-[#3F6250] dark:text-[#A78D80]">
+                        Fecha emisión
+                      </span>
+                      <span className="font-mono-tabular font-semibold text-[#0F291E] dark:text-[#F8F1E6]">
+                        {fechaLocal}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] font-bold uppercase tracking-wider text-[#3F6250] dark:text-[#A78D80]">
+                        N.° de Control
+                      </span>
+                      <span className="font-mono-tabular font-semibold text-[#0F291E] dark:text-[#F8F1E6]">
+                        {c.numeroControl || '—'}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] font-bold uppercase tracking-wider text-[#3F6250] dark:text-[#A78D80]">
+                        Condición
+                      </span>
+                      <span className="font-semibold text-[#0F291E] dark:text-[#F8F1E6]">
+                        {c.condicionPago === 'credito'
+                          ? `Crédito${c.fechaVencimientoISO ? ` · vence ${c.fechaVencimientoISO}` : ''}`
+                          : `Contado${c.metodoPagoContado ? ` · ${METODO_ERP_LABELS[c.metodoPagoContado]}` : ''}`}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] font-bold uppercase tracking-wider text-[#3F6250] dark:text-[#A78D80]">
+                        Tasa BCV
+                      </span>
+                      <span className="font-mono-tabular font-semibold text-[#0F291E] dark:text-[#F8F1E6]">
+                        {formatTasaBcv(tasa)}
+                      </span>
+                    </div>
+                    <div className="col-span-2 pt-1 border-t border-[#CBEAD4] flex items-center justify-between dark:border-[#432D26]">
+                      <span className="text-[11px] text-[#3F6250] dark:text-[#A78D80]">
+                        Registrado por
+                      </span>
+                      <span className="font-semibold text-[#0F291E] dark:text-[#F8F1E6]">
+                        {c.creadoPor}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Tabla de productos */}
+                <div className="border border-[#CBEAD4] rounded-xl overflow-hidden dark:border-[#432D26]">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs min-w-[680px]">
+                      <thead>
+                        <tr className="bg-[#0E5A40] text-white text-[10px] font-bold uppercase tracking-wider dark:bg-[#160F0D] dark:text-[#D8C3B0] dark:border-b dark:border-[#432D26]">
+                          <th className="py-2.5 px-3 text-left">Producto / Descripción</th>
+                          <th className="py-2.5 px-3 text-left">Presentación</th>
+                          <th className="py-2.5 px-3 text-right">Cant. Base</th>
+                          <th className="py-2.5 px-3 text-right">Costo Pres.</th>
+                          <th className="py-2.5 px-3 text-right">Costo Und.</th>
+                          <th className="py-2.5 px-3 text-right">PVP / %</th>
+                          <th className="py-2.5 px-3 text-center">IVA</th>
+                          <th className="py-2.5 px-3 text-right">Subtotal</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#D7EFE0] bg-white dark:divide-[#432D26]/70 dark:bg-[#221714]">
+                        {c.items.map((it, idx) => {
+                          const pres = it.presentacion ?? 'unidad';
+                          const presLabel = PRESENTACION_LABEL_MAP[pres] ?? pres;
+                          const cantPres = it.cantidadPresentaciones ?? it.cantidad;
+                          const unidPorPres = it.unidadesPorPresentacion ?? 1;
+                          const costoPres = it.costoPorPresentacionUsd ?? it.costoUnitarioUsd;
+                          return (
+                            <tr key={`${c.id}-modal-it-${idx}`}>
+                              <td className="py-2.5 px-3 font-medium text-[#0F291E] dark:text-[#F8F1E6]">
+                                {it.nombre}
+                              </td>
+                              <td className="py-2.5 px-3 font-mono-tabular text-[#3F6250] whitespace-nowrap dark:text-[#D8C3B0]">
+                                {cantPres} {presLabel}
+                                {pres !== 'unidad' ? ` (×${unidPorPres})` : ''}
+                              </td>
+                              <td className="py-2.5 px-3 text-right font-mono-tabular text-[#3F6250] whitespace-nowrap dark:text-[#D8C3B0]">
+                                {it.cantidad} {it.unidad}
+                              </td>
+                              <td className="py-2.5 px-3 text-right font-mono-tabular text-[#3F6250] whitespace-nowrap dark:text-[#D8C3B0]">
+                                {formatUsd(costoPres)}
+                              </td>
+                              <td className="py-2.5 px-3 text-right font-mono-tabular text-[#3F6250] whitespace-nowrap dark:text-[#D8C3B0]">
+                                {formatUsd(it.costoUnitarioUsd)}
+                              </td>
+                              <td className="py-2.5 px-3 text-right font-mono-tabular text-[#3F6250] whitespace-nowrap dark:text-[#D8C3B0]">
+                                {it.precioVentaUsd && it.precioVentaUsd > 0 ? (
+                                  <>
+                                    <span className="text-[#0F291E] font-semibold dark:text-[#F8F1E6]">
+                                      {formatUsd(it.precioVentaUsd)}
+                                    </span>
+                                    <span className="block text-[10px]">
+                                      +{(it.porcentajeGanancia ?? 0).toFixed(1)}%
+                                    </span>
+                                  </>
+                                ) : (
+                                  '—'
+                                )}
+                              </td>
+                              <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                                <span
+                                  className={`text-[10px] font-semibold px-2 py-0.5 rounded-lg ${
+                                    it.gravadoIva === false
+                                      ? 'bg-[#D7EFE0] text-[#3F6250] dark:bg-[#2E1F1B] dark:text-[#D8C3B0]'
+                                      : 'bg-[#FEF9E7] text-[#92400E] dark:bg-[#E5BE73]/15 dark:text-[#E5BE73]'
+                                  }`}
+                                >
+                                  {it.gravadoIva === false ? 'Exento' : '16%'}
+                                </span>
+                              </td>
+                              <td
+                                className={`py-2.5 px-3 text-right font-mono-tabular font-bold text-[#0F291E] whitespace-nowrap dark:text-[#F8F1E6] ${
+                                  anulada ? 'line-through opacity-60' : ''
+                                }`}
+                              >
+                                {formatUsd(it.subtotalUsd)}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* Notas y resumen de totales */}
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+                  <div className="md:col-span-6">
+                    {c.notas ? (
+                      <div className="bg-[#ECF9F0] border border-[#CBEAD4] rounded-xl p-3.5 text-xs text-[#3F6250] dark:bg-[#2E1F1B] dark:border-[#432D26] dark:text-[#D8C3B0]">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#0F291E] mb-1 dark:text-[#F8F1E6]">
+                          Notas / Observaciones
+                        </p>
+                        <p className="whitespace-pre-wrap">{c.notas}</p>
+                      </div>
+                    ) : (
+                      <p className="text-xs text-[#3F6250] dark:text-[#A78D80]">
+                        Sin observaciones registradas en esta factura.
+                      </p>
+                    )}
+                    {anulada && (
+                      <p className="mt-2.5 text-xs font-semibold text-[#B91C1C] bg-[#FEF2F2] border border-[#FECACA] rounded-xl px-3 py-2 dark:bg-[#CE1408]/15 dark:border-[#CE1408]/45 dark:text-[#FCA5A5]">
+                        Esta factura se encuentra anulada y está excluida de los totales de compras.
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="md:col-span-6 bg-[#ECF9F0] border border-[#CBEAD4] rounded-xl p-4 space-y-2 text-xs font-mono-tabular dark:bg-[#2E1F1B] dark:border-[#432D26]">
+                    <div className="flex items-center justify-between text-[#3F6250] dark:text-[#D8C3B0]">
+                      <span className="font-sans">Base Gravada (16%)</span>
+                      <span>
+                        {formatUsd(baseGravadaUsd)} · {formatBs(usdToBs(baseGravadaUsd, tasa))}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-[#3F6250] dark:text-[#D8C3B0]">
+                      <span className="font-sans">Subtotal Exento</span>
+                      <span>
+                        {formatUsd(subtotalExentoUsd)} · {formatBs(usdToBs(subtotalExentoUsd, tasa))}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-[#3F6250] dark:text-[#D8C3B0]">
+                      <span className="font-sans">IVA (16%)</span>
+                      <span>
+                        {formatUsd(c.ivaUsd)} · {formatBs(usdToBs(c.ivaUsd, tasa))}
+                      </span>
+                    </div>
+                    <div className="pt-2.5 mt-1 border-t border-[#CBEAD4] flex items-end justify-between gap-3 dark:border-[#432D26]">
+                      <span className="font-sans text-sm font-bold text-[#0F291E] dark:text-[#F8F1E6]">
+                        Total Factura
+                      </span>
+                      <div className={`text-right ${anulada ? 'line-through opacity-60' : ''}`}>
+                        <p className="text-lg font-extrabold text-[#0E5A40] leading-tight dark:text-[#E5BE73]">
+                          {formatUsd(c.totalUsd)}
+                        </p>
+                        <p className="text-xs font-semibold text-[#3F6250] dark:text-[#D8C3B0]">
+                          {formatBs(c.totalBs)}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Pie de acciones */}
+              <div className="px-5 sm:px-6 py-3.5 border-t border-[#CBEAD4] bg-white flex items-center justify-between gap-3 dark:border-[#432D26] dark:bg-[#221714]">
+                <span className="text-[11px] text-[#3F6250] font-mono-tabular dark:text-[#A78D80]">
+                  {c.items.length} línea{c.items.length === 1 ? '' : 's'} · {c.codigo}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setCompraDetalleId(null)}
+                  className="v60-btn-primary px-4 py-2 text-xs font-semibold"
+                >
+                  Cerrar
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
