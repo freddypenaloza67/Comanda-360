@@ -15,6 +15,7 @@ import type { DatosPagoMovil, Mesa, MetodoPago, Pedido } from '../types/restaura
 import {
   renderFacturaToPng,
   type FacturaImagenResult,
+  type TicketFontStyle,
 } from '../utils/facturaImagen';
 import {
   formatBs,
@@ -39,6 +40,7 @@ interface FacturaVentaModalProps {
 }
 
 const STORAGE_KEY_WIDTH = 'comanda360_ticket_width_mm';
+const STORAGE_KEY_FONT = 'comanda360_ticket_font_style';
 const WIDTH_MIN = 55;
 const WIDTH_MAX = 80;
 const WIDTH_PRESETS = [55, 58, 72, 80] as const;
@@ -54,6 +56,17 @@ function getSavedTicketWidth(): number {
     // ignore storage errors
   }
   return 58;
+}
+
+function getSavedTicketFont(): TicketFontStyle {
+  if (typeof window === 'undefined') return 'sans';
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY_FONT);
+    if (raw === 'sans' || raw === 'mono') return raw;
+  } catch {
+    // ignore storage errors
+  }
+  return 'sans';
 }
 
 function clampWidth(val: number): number {
@@ -105,6 +118,7 @@ export function FacturaVentaModal({
   onClose,
 }: FacturaVentaModalProps) {
   const [paperWidthMm, setPaperWidthMm] = useState<number>(getSavedTicketWidth);
+  const [ticketFontStyle, setTicketFontStyle] = useState<TicketFontStyle>(getSavedTicketFont);
   const [clienteNombre, setClienteNombre] = useState('');
   const [clienteDoc, setClienteDoc] = useState('');
   const [telefonoWs, setTelefonoWs] = useState('');
@@ -123,6 +137,14 @@ export function FacturaVentaModal({
       // ignore storage errors
     }
   }, [paperWidthMm]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY_FONT, ticketFontStyle);
+    } catch {
+      // ignore storage errors
+    }
+  }, [ticketFontStyle]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -146,10 +168,15 @@ export function FacturaVentaModal({
   const nombreMesa = getNombreMesa(pedido.mesaNumero, mesas);
   const tipoDocumento = esPagado ? 'FACTURA DE VENTA' : 'PRE-CUENTA / PEDIDO';
 
-  // Escala tipográfica automática según ancho térmico (55mm–80mm)
+  // Escala tipográfica física nítida para cabezal térmico de 203 DPI (55mm–80mm)
   const isNarrow = paperWidthMm <= 60;
-  const receiptFontPx = isNarrow ? 10 : paperWidthMm <= 72 ? 11 : 11.5;
-  const receiptPadMm = isNarrow ? 2.5 : 3.5;
+  const receiptFontPx = isNarrow ? 11.5 : paperWidthMm <= 72 ? 12.5 : 13;
+  const receiptPrintPt = isNarrow ? 8.8 : paperWidthMm <= 72 ? 9.5 : 10;
+  const receiptPadMm = isNarrow ? 2 : 3;
+  const receiptFontFamily =
+    ticketFontStyle === 'mono'
+      ? '"JetBrains Mono", Consolas, "Liberation Mono", "Courier New", monospace'
+      : '"Plus Jakarta Sans", Arial, "Liberation Sans", Helvetica, sans-serif';
 
   // Generar imagen PNG de alta resolución en vivo
   useEffect(() => {
@@ -167,6 +194,7 @@ export function FacturaVentaModal({
         datosNegocio,
         metodoPagoOverride,
         paperWidthMm,
+        fontStyle: ticketFontStyle,
         clienteNombre,
         clienteDoc,
       })
@@ -199,6 +227,7 @@ export function FacturaVentaModal({
     datosNegocio,
     metodoPagoOverride,
     paperWidthMm,
+    ticketFontStyle,
     clienteNombre,
     clienteDoc,
   ]);
@@ -218,6 +247,7 @@ export function FacturaVentaModal({
       datosNegocio,
       metodoPagoOverride,
       paperWidthMm,
+      fontStyle: ticketFontStyle,
       clienteNombre,
       clienteDoc,
     });
@@ -232,6 +262,7 @@ export function FacturaVentaModal({
     datosNegocio,
     metodoPagoOverride,
     paperWidthMm,
+    ticketFontStyle,
     clienteNombre,
     clienteDoc,
   ]);
@@ -423,7 +454,7 @@ export function FacturaVentaModal({
     }
   };
 
-  const dynamicPageStyle = `@media print { @page { size: ${paperWidthMm}mm auto; margin: 0; } body[data-print-mode="receipt"] #thermal-receipt-sheet { width: ${paperWidthMm}mm !important; max-width: ${paperWidthMm}mm !important; padding: ${receiptPadMm}mm !important; font-size: ${receiptFontPx}px !important; } }`;
+  const dynamicPageStyle = `@media print { @page { size: ${paperWidthMm}mm auto; margin: 0; } body[data-print-mode="receipt"] #thermal-receipt-sheet { width: ${paperWidthMm}mm !important; max-width: ${paperWidthMm}mm !important; padding: ${receiptPadMm}mm !important; font-size: ${receiptPrintPt}pt !important; font-family: ${receiptFontFamily} !important; font-weight: 600 !important; } }`;
 
   return (
     <div
@@ -533,9 +564,38 @@ export function FacturaVentaModal({
                   className="w-16 px-2 py-1 text-xs font-mono-tabular text-center rounded-[10px] border border-[#B0DCBD] bg-white text-[#0F291E] dark:border-[#432D26] dark:bg-[#221714] dark:text-[#F8F1E6]"
                 />
               </div>
+              <div className="pt-2 border-t border-[#CBEAD4] flex flex-wrap items-center justify-between gap-2 dark:border-[#432D26]">
+                <span className="text-[11px] font-bold text-[#0F291E] dark:text-[#F8F1E6]">
+                  Nitidez de letra
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setTicketFontStyle('sans')}
+                    className={`px-2.5 py-1 rounded-[10px] text-[11px] font-semibold border transition-colors ${
+                      ticketFontStyle === 'sans'
+                        ? 'bg-[#0E5A40] text-white border-[#0E5A40] dark:bg-[#CE5A11] dark:border-[#CE5A11]'
+                        : 'bg-white text-[#0F291E] border-[#CBEAD4] hover:border-[#0E5A40] dark:bg-[#221714] dark:text-[#D8C3B0] dark:border-[#432D26]'
+                    }`}
+                  >
+                    Térmica nítida
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTicketFontStyle('mono')}
+                    className={`px-2.5 py-1 rounded-[10px] text-[11px] font-semibold border transition-colors ${
+                      ticketFontStyle === 'mono'
+                        ? 'bg-[#0E5A40] text-white border-[#0E5A40] dark:bg-[#CE5A11] dark:border-[#CE5A11]'
+                        : 'bg-white text-[#0F291E] border-[#CBEAD4] hover:border-[#0E5A40] dark:bg-[#221714] dark:text-[#D8C3B0] dark:border-[#432D26]'
+                    }`}
+                  >
+                    Clásico mono
+                  </button>
+                </div>
+              </div>
             </div>
 
-            {/* Papel térmico en vista previa (también se usa para impresión física 55–80mm) */}
+            {/* Papel térmico en vista previa (100% negro puro sobre blanco, sin tonos grises) */}
             <div className="bg-[#D7EFE0] border border-[#CBEAD4] rounded-xl p-4 flex justify-center overflow-x-auto dark:bg-[#160F0D] dark:border-[#432D26]">
               <div
                 id="thermal-receipt-sheet"
@@ -544,20 +604,22 @@ export function FacturaVentaModal({
                   maxWidth: '100%',
                   padding: `${receiptPadMm}mm`,
                   fontSize: `${receiptFontPx}px`,
+                  fontFamily: receiptFontFamily,
+                  fontVariantNumeric: 'tabular-nums',
                 }}
-                className="bg-white text-black font-mono-tabular leading-[1.35] border border-dashed border-neutral-300 shadow-[0_6px_18px_-6px_rgba(15,41,30,0.2)]"
+                className="bg-white text-black font-semibold leading-[1.32] tracking-[0.01em] border border-dashed border-black shadow-[0_6px_18px_-6px_rgba(15,41,30,0.2)]"
               >
-                <div className="text-center space-y-0.5 pb-1.5 border-b border-dashed border-neutral-500">
-                  <p className="font-bold text-[1.2em] uppercase tracking-tight">
+                <div className="text-center space-y-0.5 pb-1.5 border-b-[1.5px] border-dashed border-black">
+                  <p className="font-extrabold text-[1.18em] uppercase tracking-tight">
                     {nombreRestaurante || 'Comanda 360'}
                   </p>
                   {datosNegocio?.rif && (
-                    <p className="text-[0.9em]">RIF: {datosNegocio.rif}</p>
+                    <p className="text-[0.92em] font-bold">RIF: {datosNegocio.rif}</p>
                   )}
-                  <p className="font-bold pt-0.5">{tipoDocumento}</p>
+                  <p className="font-extrabold pt-0.5">{tipoDocumento}</p>
                 </div>
 
-                <div className="py-1.5 space-y-0.5 border-b border-dashed border-neutral-500 text-[0.95em]">
+                <div className="py-1.5 space-y-0.5 border-b-[1.5px] border-dashed border-black text-[0.95em]">
                   <div className="flex justify-between gap-2">
                     <span>N.°:</span>
                     <span className="font-bold">{pedido.codigo}</span>
@@ -598,8 +660,8 @@ export function FacturaVentaModal({
                   )}
                 </div>
 
-                <div className="py-1.5 space-y-1 border-b border-dashed border-neutral-500">
-                  <div className="flex justify-between font-bold text-[0.9em]">
+                <div className="py-1.5 space-y-1 border-b-[1.5px] border-dashed border-black">
+                  <div className="flex justify-between font-extrabold text-[0.92em]">
                     <span>CANT / DESC</span>
                     <span>USD</span>
                   </div>
@@ -613,13 +675,13 @@ export function FacturaVentaModal({
                     const subBs = it.precioUnitarioBs * it.cantidad;
                     return (
                       <div key={`${pedido.id}-tk-${idx}`} className="space-y-0.5">
-                        <div className="flex justify-between items-start gap-2">
+                        <div className="flex justify-between items-start gap-2 font-bold">
                           <span className="break-words">
                             {it.cantidad}x {it.nombre}
                           </span>
-                          <span className="shrink-0 font-semibold">{formatUsd(subUsd)}</span>
+                          <span className="shrink-0 font-extrabold">{formatUsd(subUsd)}</span>
                         </div>
-                        <div className="flex justify-between text-[0.85em] text-neutral-600 pl-2">
+                        <div className="flex justify-between text-[0.9em] text-black font-semibold pl-2">
                           <span>c/u {formatUsd(unitUsd)}</span>
                           <span>{formatBs(subBs)}</span>
                         </div>
@@ -628,32 +690,32 @@ export function FacturaVentaModal({
                   })}
                 </div>
 
-                <div className="py-1.5 space-y-0.5 border-b border-dashed border-neutral-500 text-[0.95em]">
-                  <div className="flex justify-between gap-2">
+                <div className="py-1.5 space-y-0.5 border-b-[1.5px] border-dashed border-black text-[0.95em]">
+                  <div className="flex justify-between gap-2 font-semibold">
                     <span>Base Imp.:</span>
                     <span>{formatUsd(baseUsd)}</span>
                   </div>
-                  <div className="flex justify-between gap-2">
+                  <div className="flex justify-between gap-2 font-semibold">
                     <span>IVA (16%):</span>
                     <span>{formatUsd(ivaUsd)}</span>
                   </div>
-                  <div className="flex justify-between gap-2 font-bold text-[1.15em] pt-0.5">
+                  <div className="flex justify-between gap-2 font-extrabold text-[1.15em] pt-0.5">
                     <span>TOTAL USD:</span>
                     <span>{formatUsd(totalUsd)}</span>
                   </div>
-                  <div className="flex justify-between gap-2 font-bold">
+                  <div className="flex justify-between gap-2 font-extrabold text-[1.02em]">
                     <span>TOTAL Bs.:</span>
                     <span>{formatBs(totalBsExacto)}</span>
                   </div>
-                  <div className="flex justify-between gap-2 text-[0.85em] pt-0.5">
+                  <div className="flex justify-between gap-2 text-[0.9em] font-semibold pt-0.5">
                     <span>Tasa BCV:</span>
                     <span>{formatTasaBcv(tasa)}</span>
                   </div>
                 </div>
 
-                <div className="pt-2 text-center text-[0.9em] space-y-0.5">
-                  <p className="font-semibold">¡Gracias por su visita!</p>
-                  <p className="text-[0.85em] text-neutral-600">
+                <div className="pt-2 text-center text-[0.92em] space-y-0.5">
+                  <p className="font-extrabold">¡Gracias por su visita!</p>
+                  <p className="text-[0.88em] text-black font-semibold">
                     {esPagado ? 'Comprobante de venta' : 'Documento informativo no fiscal'}
                   </p>
                 </div>
@@ -668,6 +730,10 @@ export function FacturaVentaModal({
               <Printer className="w-4 h-4" />
               <span>Imprimir en impresora térmica ({paperWidthMm} mm)</span>
             </button>
+
+            <p className="text-[11px] text-[#3F6250] bg-[#ECF9F0] border border-[#CBEAD4] rounded-xl px-3 py-2 dark:text-[#D8C3B0] dark:bg-[#2E1F1B] dark:border-[#432D26]">
+              Consejo para máxima nitidez: en el diálogo de impresión selecciona <strong>Escala: 100%</strong>, <strong>Márgenes: Ninguno</strong> y desactiva encabezados/pies de página.
+            </p>
           </div>
 
           {/* Columna derecha: Datos del cliente + Envío como IMAGEN PNG */}

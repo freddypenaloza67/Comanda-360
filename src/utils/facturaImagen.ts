@@ -10,6 +10,8 @@ import {
   usdToBs,
 } from './formatters';
 
+export type TicketFontStyle = 'sans' | 'mono';
+
 export interface FacturaImagenParams {
   pedido: Pedido;
   nombreRestaurante: string;
@@ -18,6 +20,7 @@ export interface FacturaImagenParams {
   datosNegocio?: DatosPagoMovil;
   metodoPagoOverride?: MetodoPago;
   paperWidthMm: number;
+  fontStyle?: TicketFontStyle;
   clienteNombre?: string;
   clienteDoc?: string;
 }
@@ -82,7 +85,8 @@ function wrapText(
   return lines.length > 0 ? lines : [''];
 }
 
-const MONO_FONT = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+const SANS_FONT = '"Plus Jakarta Sans", Arial, "Liberation Sans", Helvetica, sans-serif';
+const MONO_FONT = '"JetBrains Mono", Consolas, "Liberation Mono", "Courier New", monospace';
 
 type DrawOp = (ctx: CanvasRenderingContext2D) => void;
 
@@ -97,28 +101,30 @@ export async function renderFacturaToPng(
     datosNegocio,
     metodoPagoOverride,
     paperWidthMm,
+    fontStyle = 'sans',
     clienteNombre = '',
     clienteDoc = '',
   } = params;
 
-  // Esperar fuentes web si están disponibles para máxima nitidez
+  // Esperar fuentes web para máxima nitidez
   if (typeof document !== 'undefined' && document.fonts?.ready) {
     try {
       await document.fonts.ready;
     } catch {
-      // continuar con fuente monoespaciada del sistema
+      // continuar con fuente del sistema
     }
   }
 
+  const activeFont = fontStyle === 'mono' ? MONO_FONT : SANS_FONT;
   const clampedMm = Math.max(55, Math.min(80, Math.round(paperWidthMm || 58)));
   const pxPerMm = 6;
-  const scale = 2; // alta resolución para WhatsApp y correo
+  const scale = 3; // 3x DPI: 1044px (58mm) a 1440px (80mm) — ultra nítido en apps térmicas y WhatsApp
   const logicalWidth = clampedMm * pxPerMm;
   const padX = clampedMm <= 60 ? 18 : 24;
   const padTop = 24;
-  const padBottom = 26;
+  const padBottom = 28;
   const contentWidth = logicalWidth - padX * 2;
-  const baseFont = clampedMm <= 60 ? 13 : clampedMm <= 72 ? 14 : 15;
+  const baseFont = clampedMm <= 60 ? 14.5 : clampedMm <= 72 ? 15.5 : 16.5;
 
   const tasa = pedido.tasaBcvAplicada || tasaBcvFallback || 1;
   const totalUsd = getValorUsdSeguro(pedido.totalUsd, pedido.totalBs, tasa);
@@ -143,24 +149,24 @@ export async function renderFacturaToPng(
   const ops: DrawOp[] = [];
   let y = padTop;
 
-  const setFont = (ctx: CanvasRenderingContext2D, size: number, bold = false) => {
-    ctx.font = `${bold ? '700' : '400'} ${size}px ${MONO_FONT}`;
+  // Todo en negro puro (#000000) y pesos fuertes (600–800) para evitar tramado borroso en térmicas
+  const setFont = (ctx: CanvasRenderingContext2D, size: number, weight: 600 | 700 | 800 = 600) => {
+    ctx.font = `${weight} ${size}px ${activeFont}`;
   };
 
   const addCentered = (
     text: string,
     size: number,
-    bold = false,
-    color = '#000000',
-    lineH = Math.round(size * 1.38)
+    weight: 600 | 700 | 800 = 600,
+    lineH = Math.round(size * 1.35)
   ) => {
-    setFont(mctx, size, bold);
+    setFont(mctx, size, weight);
     const lines = wrapText(mctx, text, contentWidth);
     for (const line of lines) {
       const ly = y + size;
       ops.push((ctx) => {
-        setFont(ctx, size, bold);
-        ctx.fillStyle = color;
+        setFont(ctx, size, weight);
+        ctx.fillStyle = '#000000';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'alphabetic';
         ctx.fillText(line, logicalWidth / 2, ly);
@@ -172,15 +178,13 @@ export async function renderFacturaToPng(
   const addPair = (
     left: string,
     right: string,
-    size = baseFont * 0.94,
-    bold = false,
-    leftColor = '#000000',
-    rightColor = '#000000',
+    size = baseFont * 0.96,
+    weight: 600 | 700 | 800 = 600,
     indentLeft = 0
   ) => {
     const fSize = Math.round(size * 10) / 10;
-    const lineH = Math.round(fSize * 1.42);
-    setFont(mctx, fSize, bold);
+    const lineH = Math.round(fSize * 1.38);
+    setFont(mctx, fSize, weight);
     const rightW = mctx.measureText(right).width;
     const availLeft = Math.max(80, contentWidth - indentLeft - rightW - 10);
     const leftLines = wrapText(mctx, left, availLeft);
@@ -188,14 +192,13 @@ export async function renderFacturaToPng(
     leftLines.forEach((line, idx) => {
       const ly = y + fSize;
       ops.push((ctx) => {
-        setFont(ctx, fSize, bold);
+        setFont(ctx, fSize, weight);
+        ctx.fillStyle = '#000000';
         ctx.textBaseline = 'alphabetic';
         ctx.textAlign = 'left';
-        ctx.fillStyle = leftColor;
         ctx.fillText(line, padX + indentLeft, ly);
         if (idx === 0 && right) {
           ctx.textAlign = 'right';
-          ctx.fillStyle = rightColor;
           ctx.fillText(right, logicalWidth - padX, ly);
         }
       });
@@ -203,14 +206,14 @@ export async function renderFacturaToPng(
     });
   };
 
-  const addDivider = (gapBefore = 7, gapAfter = 9) => {
+  const addDivider = (gapBefore = 8, gapAfter = 10) => {
     y += gapBefore;
-    const dy = y;
+    const dy = Math.round(y) + 0.5;
     ops.push((ctx) => {
       ctx.save();
-      ctx.strokeStyle = '#525252';
-      ctx.lineWidth = 1.25;
-      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([7, 5]);
       ctx.beginPath();
       ctx.moveTo(padX, dy);
       ctx.lineTo(logicalWidth - padX, dy);
@@ -221,70 +224,61 @@ export async function renderFacturaToPng(
   };
 
   // Encabezado
-  addCentered((nombreRestaurante || 'Comanda 360').toUpperCase(), Math.round(baseFont * 1.28), true);
+  addCentered((nombreRestaurante || 'Comanda 360').toUpperCase(), Math.round(baseFont * 1.24), 800);
   if (datosNegocio?.rif) {
-    addCentered(`RIF: ${datosNegocio.rif}`, Math.round(baseFont * 0.9), false, '#333333');
+    addCentered(`RIF: ${datosNegocio.rif}`, Math.round(baseFont * 0.92), 700);
   }
-  y += 3;
-  addCentered(tipoDocumento, Math.round(baseFont * 1.02), true);
-  addDivider(8, 10);
+  y += 4;
+  addCentered(tipoDocumento, Math.round(baseFont * 1.02), 800);
+  addDivider(9, 11);
 
   // Metadatos
-  addPair('N.°:', pedido.codigo, baseFont * 0.94, false, '#000000', '#000000');
-  addPair('Fecha:', `${formatFechaCorta(fechaEmision)} ${formatHora(fechaEmision)}`, baseFont * 0.92);
-  addPair('Mesa:', nombreMesa, baseFont * 0.94);
+  addPair('N.°:', pedido.codigo, baseFont * 0.95, 700);
+  addPair('Fecha:', `${formatFechaCorta(fechaEmision)} ${formatHora(fechaEmision)}`, baseFont * 0.92, 600);
+  addPair('Mesa:', nombreMesa, baseFont * 0.95, 700);
   if (clienteNombre.trim()) {
-    addPair('Cliente:', clienteNombre.trim(), baseFont * 0.92);
+    addPair('Cliente:', clienteNombre.trim(), baseFont * 0.92, 600);
   }
   if (clienteDoc.trim()) {
-    addPair('C.I./RIF:', clienteDoc.trim(), baseFont * 0.92);
+    addPair('C.I./RIF:', clienteDoc.trim(), baseFont * 0.92, 600);
   }
   if (metodoPago) {
-    addPair('Pago:', METODO_PAGO_LABELS[metodoPago], baseFont * 0.92);
+    addPair('Pago:', METODO_PAGO_LABELS[metodoPago], baseFont * 0.92, 600);
   }
   if (pedido.pagoMovilReferencia) {
-    addPair('Ref.:', `#${pedido.pagoMovilReferencia}`, baseFont * 0.92);
+    addPair('Ref.:', `#${pedido.pagoMovilReferencia}`, baseFont * 0.92, 700);
   }
-  addDivider(8, 10);
+  addDivider(9, 11);
 
   // Ítems
-  addPair('CANT / DESCRIPCIÓN', 'USD', baseFont * 0.88, true);
-  y += 3;
+  addPair('CANT / DESCRIPCIÓN', 'USD', baseFont * 0.9, 800);
+  y += 4;
   for (const it of pedido.items) {
     const unitUsd = getValorUsdSeguro(it.precioUnitarioUsd, it.precioUnitarioBs, tasa);
     const subUsd = unitUsd * it.cantidad;
     const subBs = it.precioUnitarioBs * it.cantidad;
-    addPair(`${it.cantidad}x ${it.nombre}`, formatUsd(subUsd), baseFont * 0.95, true);
-    addPair(
-      `c/u ${formatUsd(unitUsd)}`,
-      formatBs(subBs),
-      baseFont * 0.84,
-      false,
-      '#525252',
-      '#525252',
-      10
-    );
-    y += 3;
+    addPair(`${it.cantidad}x ${it.nombre}`, formatUsd(subUsd), baseFont * 0.96, 700);
+    addPair(`c/u ${formatUsd(unitUsd)}`, formatBs(subBs), baseFont * 0.88, 600, 10);
+    y += 4;
   }
-  addDivider(6, 10);
+  addDivider(7, 11);
 
   // Totales
-  addPair('Base Imp.:', formatUsd(baseUsd), baseFont * 0.94);
-  addPair('IVA (16%):', formatUsd(ivaUsd), baseFont * 0.94);
+  addPair('Base Imp.:', formatUsd(baseUsd), baseFont * 0.95, 600);
+  addPair('IVA (16%):', formatUsd(ivaUsd), baseFont * 0.95, 600);
   y += 4;
-  addPair('TOTAL USD:', formatUsd(totalUsd), baseFont * 1.18, true);
-  addPair('TOTAL Bs.:', formatBs(totalBsExacto), baseFont * 1.0, true);
-  y += 2;
-  addPair('Tasa BCV:', formatTasaBcv(tasa), baseFont * 0.86, false, '#404040', '#404040');
-  addDivider(9, 11);
+  addPair('TOTAL USD:', formatUsd(totalUsd), baseFont * 1.18, 800);
+  addPair('TOTAL Bs.:', formatBs(totalBsExacto), baseFont * 1.04, 800);
+  y += 3;
+  addPair('Tasa BCV:', formatTasaBcv(tasa), baseFont * 0.9, 600);
+  addDivider(10, 12);
 
   // Pie
-  addCentered('¡Gracias por su visita!', Math.round(baseFont * 0.96), true);
+  addCentered('¡Gracias por su visita!', Math.round(baseFont * 0.98), 800);
   addCentered(
     esPagado ? 'Comprobante de venta' : 'Documento informativo no fiscal',
-    Math.round(baseFont * 0.84),
-    false,
-    '#525252'
+    Math.round(baseFont * 0.88),
+    600
   );
 
   const logicalHeight = Math.ceil(y + padBottom);
@@ -298,12 +292,9 @@ export async function renderFacturaToPng(
 
   ctx.scale(scale, scale);
 
-  // Fondo blanco puro tipo papel térmico con borde sutil
+  // Fondo blanco puro tipo papel térmico
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, logicalWidth, logicalHeight);
-  ctx.strokeStyle = '#E5E7EB';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(0.5, 0.5, logicalWidth - 1, logicalHeight - 1);
 
   for (const op of ops) {
     op(ctx);
