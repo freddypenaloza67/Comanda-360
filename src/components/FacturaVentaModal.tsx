@@ -11,6 +11,7 @@ import {
   Share2,
   X,
 } from 'lucide-react';
+import { useBusinessConfig } from '../store/businessConfigStore';
 import type { DatosPagoMovil, Mesa, MetodoPago, Pedido } from '../types/restaurant';
 import {
   renderFacturaToPng,
@@ -117,7 +118,16 @@ export function FacturaVentaModal({
   justoDespuesDeCobro = false,
   onClose,
 }: FacturaVentaModalProps) {
+  const { config: businessConfig } = useBusinessConfig();
   const [paperWidthMm, setPaperWidthMm] = useState<number>(getSavedTicketWidth);
+  const tituloNegocio =
+    businessConfig?.nombreComercial?.trim() || nombreRestaurante || 'Comanda 360';
+  const razonSocialNegocio = businessConfig?.razonSocial?.trim() || '';
+  const rifNegocio = businessConfig?.rif?.trim() || datosNegocio?.rif?.trim() || '';
+  const direccionNegocio = businessConfig?.direccion?.trim() || '';
+  const telefonoNegocio = businessConfig?.telefono?.trim() || '';
+  const instagramNegocio = businessConfig?.instagram?.trim() || '';
+  const mensajePieTicket = businessConfig?.mensajePieTicket?.trim() || '¡Gracias por su visita!';
   const [ticketFontStyle, setTicketFontStyle] = useState<TicketFontStyle>(getSavedTicketFont);
   const [clienteNombre, setClienteNombre] = useState('');
   const [clienteDoc, setClienteDoc] = useState('');
@@ -188,10 +198,11 @@ export function FacturaVentaModal({
     const timer = window.setTimeout(() => {
       renderFacturaToPng({
         pedido,
-        nombreRestaurante,
+        nombreRestaurante: tituloNegocio,
         mesas,
         tasaBcvFallback,
         datosNegocio,
+        businessConfig,
         metodoPagoOverride,
         paperWidthMm,
         fontStyle: ticketFontStyle,
@@ -221,10 +232,11 @@ export function FacturaVentaModal({
     };
   }, [
     pedido,
-    nombreRestaurante,
+    tituloNegocio,
     mesas,
     tasaBcvFallback,
     datosNegocio,
+    businessConfig,
     metodoPagoOverride,
     paperWidthMm,
     ticketFontStyle,
@@ -241,10 +253,11 @@ export function FacturaVentaModal({
     if (imagenInfo) return imagenInfo;
     const res = await renderFacturaToPng({
       pedido,
-      nombreRestaurante,
+      nombreRestaurante: tituloNegocio,
       mesas,
       tasaBcvFallback,
       datosNegocio,
+      businessConfig,
       metodoPagoOverride,
       paperWidthMm,
       fontStyle: ticketFontStyle,
@@ -256,10 +269,11 @@ export function FacturaVentaModal({
   }, [
     imagenInfo,
     pedido,
-    nombreRestaurante,
+    tituloNegocio,
     mesas,
     tasaBcvFallback,
     datosNegocio,
+    businessConfig,
     metodoPagoOverride,
     paperWidthMm,
     ticketFontStyle,
@@ -610,11 +624,28 @@ export function FacturaVentaModal({
                 className="bg-white text-black font-semibold leading-[1.32] tracking-[0.01em] border border-dashed border-black shadow-[0_6px_18px_-6px_rgba(15,41,30,0.2)]"
               >
                 <div className="text-center space-y-0.5 pb-1.5 border-b-[1.5px] border-dashed border-black">
+                  {businessConfig?.logoDataUrl && (
+                    <img
+                      src={businessConfig.logoDataUrl}
+                      alt={tituloNegocio}
+                      className="max-w-[52%] max-h-[60px] mx-auto object-contain grayscale contrast-200 mb-1"
+                    />
+                  )}
                   <p className="font-extrabold text-[1.18em] uppercase tracking-tight">
-                    {nombreRestaurante || 'Comanda 360'}
+                    {tituloNegocio}
                   </p>
-                  {datosNegocio?.rif && (
-                    <p className="text-[0.92em] font-bold">RIF: {datosNegocio.rif}</p>
+                  {razonSocialNegocio &&
+                    razonSocialNegocio.toLowerCase() !== tituloNegocio.toLowerCase() && (
+                      <p className="text-[0.86em] font-bold">{razonSocialNegocio}</p>
+                    )}
+                  {rifNegocio && (
+                    <p className="text-[0.92em] font-bold">RIF: {rifNegocio}</p>
+                  )}
+                  {direccionNegocio && (
+                    <p className="text-[0.8em] font-semibold break-words">{direccionNegocio}</p>
+                  )}
+                  {telefonoNegocio && (
+                    <p className="text-[0.82em] font-semibold">Tel: {telefonoNegocio}</p>
                   )}
                   <p className="font-extrabold pt-0.5">{tipoDocumento}</p>
                 </div>
@@ -714,7 +745,10 @@ export function FacturaVentaModal({
                 </div>
 
                 <div className="pt-2 text-center text-[0.92em] space-y-0.5">
-                  <p className="font-extrabold">¡Gracias por su visita!</p>
+                  <p className="font-extrabold break-words">{mensajePieTicket}</p>
+                  {instagramNegocio && (
+                    <p className="text-[0.84em] font-semibold">{instagramNegocio}</p>
+                  )}
                   <p className="text-[0.88em] text-black font-semibold">
                     {esPagado ? 'Comprobante de venta' : 'Documento informativo no fiscal'}
                   </p>

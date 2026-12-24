@@ -1,3 +1,4 @@
+import type { BusinessConfig } from '../types/config';
 import type { DatosPagoMovil, Mesa, MetodoPago, Pedido } from '../types/restaurant';
 import {
   formatBs,
@@ -18,6 +19,7 @@ export interface FacturaImagenParams {
   mesas: Mesa[];
   tasaBcvFallback: number;
   datosNegocio?: DatosPagoMovil;
+  businessConfig?: BusinessConfig | null;
   metodoPagoOverride?: MetodoPago;
   paperWidthMm: number;
   fontStyle?: TicketFontStyle;
@@ -90,6 +92,16 @@ const MONO_FONT = '"JetBrains Mono", Consolas, "Liberation Mono", "Courier New",
 
 type DrawOp = (ctx: CanvasRenderingContext2D) => void;
 
+async function loadThermalLogoImage(dataUrl: string | null | undefined): Promise<HTMLImageElement | null> {
+  if (!dataUrl || typeof Image === 'undefined') return null;
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = dataUrl;
+  });
+}
+
 export async function renderFacturaToPng(
   params: FacturaImagenParams
 ): Promise<FacturaImagenResult> {
@@ -99,6 +111,7 @@ export async function renderFacturaToPng(
     mesas,
     tasaBcvFallback,
     datosNegocio,
+    businessConfig,
     metodoPagoOverride,
     paperWidthMm,
     fontStyle = 'sans',
@@ -223,10 +236,45 @@ export async function renderFacturaToPng(
     y += gapAfter;
   };
 
-  // Encabezado
-  addCentered((nombreRestaurante || 'Comanda 360').toUpperCase(), Math.round(baseFont * 1.24), 800);
-  if (datosNegocio?.rif) {
-    addCentered(`RIF: ${datosNegocio.rif}`, Math.round(baseFont * 0.92), 700);
+  // Encabezado con identidad fiscal y logo opcional
+  const logoImg = await loadThermalLogoImage(businessConfig?.logoDataUrl);
+  if (logoImg && logoImg.naturalWidth > 0 && logoImg.naturalHeight > 0) {
+    const maxLogoW = Math.min(contentWidth * 0.52, 148);
+    const maxLogoH = 92;
+    const ratio = Math.min(maxLogoW / logoImg.naturalWidth, maxLogoH / logoImg.naturalHeight);
+    const drawW = Math.max(24, Math.round(logoImg.naturalWidth * ratio));
+    const drawH = Math.max(24, Math.round(logoImg.naturalHeight * ratio));
+    const drawX = Math.round((logicalWidth - drawW) / 2);
+    const drawY = Math.round(y);
+    ops.push((ctx) => {
+      ctx.save();
+      ctx.filter = 'grayscale(100%) contrast(170%)';
+      ctx.drawImage(logoImg, drawX, drawY, drawW, drawH);
+      ctx.restore();
+    });
+    y += drawH + 10;
+  }
+
+  const tituloNegocio = businessConfig?.nombreComercial?.trim() || nombreRestaurante || 'Comanda 360';
+  const razonSocial = businessConfig?.razonSocial?.trim() || '';
+  const rifNegocio = businessConfig?.rif?.trim() || datosNegocio?.rif?.trim() || '';
+  const direccionNegocio = businessConfig?.direccion?.trim() || '';
+  const telefonoNegocio = businessConfig?.telefono?.trim() || '';
+  const instagramNegocio = businessConfig?.instagram?.trim() || '';
+  const pieMensaje = businessConfig?.mensajePieTicket?.trim() || '¡Gracias por su visita!';
+
+  addCentered(tituloNegocio.toUpperCase(), Math.round(baseFont * 1.24), 800);
+  if (razonSocial && razonSocial.toLowerCase() !== tituloNegocio.toLowerCase()) {
+    addCentered(razonSocial, Math.round(baseFont * 0.86), 700);
+  }
+  if (rifNegocio) {
+    addCentered(`RIF: ${rifNegocio}`, Math.round(baseFont * 0.92), 700);
+  }
+  if (direccionNegocio) {
+    addCentered(direccionNegocio, Math.round(baseFont * 0.8), 600);
+  }
+  if (telefonoNegocio) {
+    addCentered(`Tel: ${telefonoNegocio}`, Math.round(baseFont * 0.82), 600);
   }
   y += 4;
   addCentered(tipoDocumento, Math.round(baseFont * 1.02), 800);
@@ -274,7 +322,10 @@ export async function renderFacturaToPng(
   addDivider(10, 12);
 
   // Pie
-  addCentered('¡Gracias por su visita!', Math.round(baseFont * 0.98), 800);
+  addCentered(pieMensaje, Math.round(baseFont * 0.98), 800);
+  if (instagramNegocio) {
+    addCentered(instagramNegocio, Math.round(baseFont * 0.86), 600);
+  }
   addCentered(
     esPagado ? 'Comprobante de venta' : 'Documento informativo no fiscal',
     Math.round(baseFont * 0.88),

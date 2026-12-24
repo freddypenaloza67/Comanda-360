@@ -3,22 +3,30 @@ import {
   BarChart3,
   ChefHat,
   CreditCard,
-  KeyRound,
   LogOut,
   Package,
   QrCode,
   Search,
+  Settings,
   ShoppingCart,
   Wallet,
   X,
 } from 'lucide-react';
 import { ROL_LABELS, useAuth } from '../store/authStore';
+import { useBusinessConfig } from '../store/businessConfigStore';
 import { useLicense } from '../store/licenseStore';
 import { ThemeToggleButton } from '../store/themeStore';
 import { BrandLogo } from './BrandLogo';
 
 interface OperationalHeaderProps {
-  activePath: '/caja' | '/cocina' | '/compras' | '/inventario' | '/cuentas' | '/resumen';
+  activePath:
+    | '/caja'
+    | '/cocina'
+    | '/compras'
+    | '/inventario'
+    | '/cuentas'
+    | '/resumen'
+    | '/configuracion';
   onNavigate: (path: string) => void;
   primaryActionLabel?: string;
   onPrimaryAction?: () => void;
@@ -32,6 +40,7 @@ const SECTION_LABELS: Record<OperationalHeaderProps['activePath'], string> = {
   '/inventario': 'Inventario',
   '/cuentas': 'Cuentas',
   '/resumen': 'Resumen',
+  '/configuracion': 'Configuración',
 };
 
 export function OperationalHeader({
@@ -41,10 +50,17 @@ export function OperationalHeader({
   onPrimaryAction,
 }: OperationalHeaderProps) {
   const { user, logout } = useAuth();
-  const { license, openModal: openLicenseModal } = useLicense();
+  const { license } = useLicense();
+  const { config: businessConfig } = useBusinessConfig();
   const rol = user?.rol ?? 'cajero';
   const licenseNeedsAttention =
     !license || license.status === 'expiring' || license.status === 'unconfigured' || !license.valid;
+  const businessName = businessConfig?.nombreComercial?.trim() || '';
+  const hasCustomBusinessName =
+    Boolean(businessName) && businessName.toLowerCase() !== 'comanda 360';
+  const hasBusinessLogo = Boolean(businessConfig?.logoDataUrl);
+  const showBusinessBadge = hasCustomBusinessName || hasBusinessLogo;
+  const businessEslogan = businessConfig?.eslogan?.trim() || '';
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -142,10 +158,19 @@ export function OperationalHeader({
   }, [menuOpen, searchOpen]);
 
   const navItems: {
-    path: '/caja' | '/cocina' | '/compras' | '/inventario' | '/cuentas' | '/resumen' | '/mesa/1';
+    path:
+      | '/caja'
+      | '/cocina'
+      | '/compras'
+      | '/inventario'
+      | '/cuentas'
+      | '/resumen'
+      | '/configuracion'
+      | '/mesa/1';
     label: string;
     desc: string;
     icon: typeof CreditCard;
+    attention?: boolean;
   }[] = useMemo(
     () => [
       ...(rol !== 'cocina'
@@ -194,6 +219,13 @@ export function OperationalHeader({
               desc: 'KPIs, cierres, QR y respaldo',
               icon: BarChart3,
             },
+            {
+              path: '/configuracion' as const,
+              label: 'Configuración',
+              desc: 'Negocio, logo y licencia',
+              icon: Settings,
+              attention: licenseNeedsAttention,
+            },
           ]
         : []),
       ...(rol !== 'cocina'
@@ -207,7 +239,7 @@ export function OperationalHeader({
           ]
         : []),
     ],
-    [rol]
+    [rol, licenseNeedsAttention]
   );
 
   const filteredNavItems = useMemo(() => {
@@ -233,7 +265,7 @@ export function OperationalHeader({
     <>
       <header className="sticky top-0 z-40 v60-header text-[#0F291E] dark:text-[#F8F1E6]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-4">
-          {/* Zona 1 (Izquierda): Logo grande de Comanda 360 + sección activa */}
+          {/* Zona 1 (Izquierda): Identidad fija del sistema Comanda 360 + negocio a su derecha + sección activa */}
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -252,7 +284,34 @@ export function OperationalHeader({
               </span>
             </button>
 
-            <span className="hidden sm:inline-flex items-center gap-2 whitespace-nowrap">
+            {showBusinessBadge && (
+              <div className="hidden sm:inline-flex items-center gap-2.5 min-w-0">
+                <span className="w-px h-7 bg-[#D7EFE0] dark:bg-[#432D26] shrink-0" aria-hidden="true" />
+                {hasBusinessLogo && (
+                  <div className="w-10 h-10 rounded-xl bg-white border border-[#CBEAD4] p-1 flex items-center justify-center overflow-hidden shrink-0 dark:border-[#432D26]">
+                    <img
+                      src={businessConfig!.logoDataUrl!}
+                      alt={businessName || 'Logo del negocio'}
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+                )}
+                {hasCustomBusinessName && (
+                  <span className="flex flex-col leading-tight min-w-0 max-w-[190px]">
+                    <span className="font-display text-sm font-bold text-[#0F291E] dark:text-[#F8F1E6] truncate">
+                      {businessName}
+                    </span>
+                    {businessEslogan && (
+                      <span className="text-[10px] font-medium text-[#3F6250] dark:text-[#A78D80] truncate">
+                        {businessEslogan}
+                      </span>
+                    )}
+                  </span>
+                )}
+              </div>
+            )}
+
+            <span className="hidden sm:inline-flex items-center gap-2 whitespace-nowrap shrink-0">
               <span className="w-px h-5 bg-[#D7EFE0] dark:bg-[#432D26]" aria-hidden="true" />
               <span className="px-3 py-1 rounded-[10px] bg-[#E3F6EA] border border-[#A7DFB9] text-[#0E5A40] dark:bg-transparent dark:border-transparent dark:px-0 dark:text-[#E5BE73] text-xs sm:text-sm font-semibold">
                 {SECTION_LABELS[activePath]}
@@ -357,29 +416,6 @@ export function OperationalHeader({
               </button>
             )}
 
-            {rol === 'admin' && (
-              <button
-                type="button"
-                onClick={openLicenseModal}
-                title="Licencia e ID Machine"
-                aria-label="Abrir gestión de licencia e ID Machine"
-                className="relative v60-btn-secondary min-h-[38px] px-2.5 sm:px-3 py-2 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
-              >
-                <KeyRound className="w-3.5 h-3.5 text-[#0E5A40] dark:text-[#E5BE73]" />
-                <span className="hidden sm:inline">Licencia</span>
-                {licenseNeedsAttention && (
-                  <span
-                    className={`w-2 h-2 rounded-full shrink-0 ${
-                      license?.status === 'expiring' || license?.status === 'unconfigured'
-                        ? 'bg-[#F59E0B]'
-                        : 'bg-[#DC2626]'
-                    }`}
-                    aria-hidden="true"
-                  />
-                )}
-              </button>
-            )}
-
             <ThemeToggleButton />
 
             {user && (
@@ -452,7 +488,19 @@ export function OperationalHeader({
                     <Icon className="w-4 h-4" />
                   </span>
                   <span className="min-w-0">
-                    <span className="block truncate leading-tight">{item.label}</span>
+                    <span className="block truncate leading-tight inline-flex items-center gap-1.5">
+                      <span>{item.label}</span>
+                      {item.attention && (
+                        <span
+                          className={`w-2 h-2 rounded-full shrink-0 ${
+                            license?.status === 'expiring' || license?.status === 'unconfigured'
+                              ? 'bg-[#F59E0B]'
+                              : 'bg-[#DC2626]'
+                          }`}
+                          aria-hidden="true"
+                        />
+                      )}
+                    </span>
                     <span className="block truncate text-[11px] text-[#3F6250] dark:text-[#A78D80] font-normal">
                       {item.desc}
                     </span>
@@ -461,31 +509,6 @@ export function OperationalHeader({
               </button>
             );
           })}
-          {rol === 'admin' && (
-            <div className="pt-2 mt-1 border-t border-[#CBEAD4] dark:border-[#432D26]">
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  closeImmediately(true);
-                  openLicenseModal();
-                }}
-                className="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl text-sm text-[#234737] hover:bg-[#E3F6EA] hover:text-[#0E5A40] font-medium dark:text-[#F8F1E6] dark:hover:bg-[#2E1F1B] dark:hover:text-[#E5BE73] transition-all text-left cursor-pointer"
-              >
-                <span className="inline-flex items-center gap-3 pl-1">
-                  <span className="w-8 h-8 rounded-xl bg-[#ECF9F0] text-[#0E5A40] dark:bg-[#2E1F1B] dark:text-[#E5BE73] flex items-center justify-center shrink-0">
-                    <KeyRound className="w-4 h-4" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block truncate leading-tight">Licencia</span>
-                    <span className="block truncate text-[11px] text-[#3F6250] dark:text-[#A78D80] font-normal">
-                      {license?.planLabel ? `Plan ${license.planLabel}` : 'ID Machine y activación'}
-                    </span>
-                  </span>
-                </span>
-              </button>
-            </div>
-          )}
         </div>
       )}
     </>

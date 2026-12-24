@@ -5,12 +5,14 @@ import { LicenseGateView } from './components/LicenseGateView';
 import { LicenseManagerModal } from './components/LicenseManagerModal';
 import { PinLoginGate } from './components/PinLoginGate';
 import { AuthProvider, ROL_LABELS, useAuth } from './store/authStore';
+import { BusinessConfigProvider } from './store/businessConfigStore';
 import { LicenseProvider, useLicense } from './store/licenseStore';
 import { ThemeProvider, ThemeToggleButton } from './store/themeStore';
 import { AdministracionView } from './views/AdministracionView';
 import { CajaView } from './views/CajaView';
 import { ClienteView } from './views/ClienteView';
 import { CocinaView } from './views/CocinaView';
+import { ConfiguracionView } from './views/ConfiguracionView';
 import { ResumenView } from './views/ResumenView';
 
 type RouteMatch =
@@ -20,7 +22,8 @@ type RouteMatch =
   | { view: 'compras' }
   | { view: 'inventario' }
   | { view: 'cuentas'; initialTab?: 'cxp' | 'cxc' }
-  | { view: 'resumen' };
+  | { view: 'resumen' }
+  | { view: 'configuracion'; initialTab?: 'negocio' | 'licencia' };
 
 function parsePathname(pathname: string): RouteMatch {
   const clean = pathname.replace(/\/+$/, '') || '/';
@@ -49,6 +52,14 @@ function parsePathname(pathname: string): RouteMatch {
   }
   if (clean === '/resumen' || clean === '/dueno') {
     return { view: 'resumen' };
+  }
+  if (clean === '/configuracion/licencia' || clean === '/licencia') {
+    return { view: 'configuracion', initialTab: 'licencia' };
+  }
+  if (clean === '/configuracion') {
+    const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const tab = params?.get('tab') === 'licencia' ? 'licencia' : 'negocio';
+    return { view: 'configuracion', initialTab: tab };
   }
   return { view: 'caja' };
 }
@@ -158,13 +169,15 @@ function AppRouter() {
         ? 'Cocina (KDS)'
         : route.view === 'resumen'
           ? 'Resumen del Dueño'
-          : route.view === 'compras'
-            ? 'Compras'
-            : route.view === 'inventario'
-              ? 'Inventario'
-              : route.view === 'cuentas'
-                ? 'Cuentas (CXC y CXP)'
-                : 'Caja';
+          : route.view === 'configuracion'
+            ? 'Configuración'
+            : route.view === 'compras'
+              ? 'Compras'
+              : route.view === 'inventario'
+                ? 'Inventario'
+                : route.view === 'cuentas'
+                  ? 'Cuentas (CXC y CXP)'
+                  : 'Caja';
     return <PinLoginGate destinoLabel={destinoLabel} onNavigate={navigate} />;
   }
 
@@ -217,6 +230,22 @@ function AppRouter() {
     return <ResumenView onNavigate={navigate} />;
   }
 
+  if (route.view === 'configuracion') {
+    if (user.rol !== 'admin') {
+      return (
+        <RestrictedRoleView
+          destino="Configuración"
+          rolActual={ROL_LABELS[user.rol]}
+          rutaPermitida={user.rol === 'cocina' ? '/cocina' : '/caja'}
+          labelPermitida={user.rol === 'cocina' ? 'Ir a Cocina' : 'Volver a Caja'}
+          onNavigate={navigate}
+          onSwitchUser={logout}
+        />
+      );
+    }
+    return <ConfiguracionView initialTab={route.initialTab} onNavigate={navigate} />;
+  }
+
   if (user.rol === 'cocina') {
     return (
       <RestrictedRoleView
@@ -237,10 +266,12 @@ export default function App() {
   return (
     <ThemeProvider>
       <LicenseProvider>
-        <AuthProvider>
-          <AppRouter />
-          <LicenseManagerModal />
-        </AuthProvider>
+        <BusinessConfigProvider>
+          <AuthProvider>
+            <AppRouter />
+            <LicenseManagerModal />
+          </AuthProvider>
+        </BusinessConfigProvider>
       </LicenseProvider>
     </ThemeProvider>
   );

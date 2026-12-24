@@ -70,6 +70,7 @@ import {
   isLicenseEnforcedAndBlocked,
   recordLicenseAttempt,
 } from './server/license.ts';
+import { getBusinessConfig, saveBusinessConfig } from './server/businessConfig.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -305,6 +306,55 @@ async function startServer() {
     }
     return true;
   };
+
+  // --- Configuración del negocio (identidad, razón social, RIF, logo y contacto) ---
+  app.get('/api/config/business', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ ok: true, config: getBusinessConfig(currentSnapshot.state) });
+  });
+
+  app.put('/api/config/business', (req, res) => {
+    if (!requireValidLicense(req, res)) return;
+    const actor = verifySessionFromHeader(req.headers.authorization);
+    if (!actor || actor.rol !== 'admin') {
+      res.status(actor ? 403 : 401).json({
+        ok: false,
+        error: 'Solo un Administrador puede modificar la configuración del negocio.',
+      });
+      return;
+    }
+
+    const result = saveBusinessConfig(req.body);
+    if (!result.ok) {
+      res.status(400).json({ ok: false, error: result.error });
+      return;
+    }
+
+    const { config } = result;
+    const nextState: RestaurantState = {
+      ...currentSnapshot.state,
+      nombreRestaurante: config.nombreComercial,
+      datosPagoMovil: {
+        ...currentSnapshot.state.datosPagoMovil,
+        rif: config.rif || currentSnapshot.state.datosPagoMovil.rif,
+        titular: config.razonSocial || currentSnapshot.state.datosPagoMovil.titular,
+      },
+    };
+    const nextSnapshot: PersistedSnapshot = {
+      version: currentSnapshot.version + 1,
+      state: nextState,
+    };
+    try {
+      saveServerSnapshot(nextSnapshot);
+      currentSnapshot = nextSnapshot;
+      broadcastToClients(currentSnapshot);
+    } catch {
+      // la configuración principal ya quedó guardada en app_meta
+    }
+
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ ok: true, config });
+  });
 
   app.get('/api/network-info', (_req, res) => {
     const interfaces = os.networkInterfaces();
