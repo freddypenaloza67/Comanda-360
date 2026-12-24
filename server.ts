@@ -62,6 +62,14 @@ import {
   verifyPinForUser,
   verifySessionFromHeader,
 } from './server/auth.ts';
+import {
+  activateLicenseKey,
+  checkLicenseRateLimit,
+  clearStoredLicense,
+  getLicenseStatus,
+  isLicenseEnforcedAndBlocked,
+  recordLicenseAttempt,
+} from './server/license.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -236,6 +244,67 @@ async function startServer() {
       envAdminConfigured: Boolean(getEnvAdminPin()),
     });
   });
+
+  // --- Licenciamiento por ID Machine (Demo, Un mes, Semestral, Anual, Vitalicia) ---
+  app.get('/api/license/status', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(getLicenseStatus());
+  });
+
+  app.post('/api/license/activate', (req, res) => {
+    const ipKey = req.ip || 'local';
+    const limit = checkLicenseRateLimit(ipKey);
+    if (!limit.allowed) {
+      res.status(429).json({
+        ok: false,
+        error: `Demasiados intentos de activación. Espera ${limit.retryAfterSec} segundos.`,
+      });
+      return;
+    }
+
+    const licenseKey = typeof req.body?.licenseKey === 'string' ? req.body.licenseKey : '';
+    const result = activateLicenseKey(licenseKey);
+    if (!result.ok) {
+      if (result.statusCode !== 503) {
+        recordLicenseAttempt(ipKey, false);
+      }
+      res.status(result.statusCode).json({
+        ok: false,
+        error: result.error,
+      });
+      return;
+    }
+
+    recordLicenseAttempt(ipKey, true);
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ ok: true, license: result.status });
+  });
+
+  app.post('/api/license/clear', (req, res) => {
+    const actor = verifySessionFromHeader(req.headers.authorization);
+    if (!actor || actor.rol !== 'admin') {
+      res.status(actor ? 403 : 401).json({
+        ok: false,
+        error: 'Solo un Administrador puede retirar la licencia activa.',
+      });
+      return;
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ ok: true, license: clearStoredLicense() });
+  });
+
+  const requireValidLicense = (req: express.Request, res: express.Response): boolean => {
+    if (isLicenseEnforcedAndBlocked()) {
+      const status = getLicenseStatus();
+      res.status(402).json({
+        ok: false,
+        code: 'LICENSE_REQUIRED',
+        error: status.message,
+      });
+      return false;
+    }
+    return true;
+  };
 
   app.get('/api/network-info', (_req, res) => {
     const interfaces = os.networkInterfaces();
@@ -686,6 +755,7 @@ async function startServer() {
   ]);
 
   const requireErpOperator = (req: express.Request, res: express.Response) => {
+    if (!requireValidLicense(req, res)) return null;
     const actor = verifySessionFromHeader(req.headers.authorization);
     if (!actor || (actor.rol !== 'admin' && actor.rol !== 'cajero')) {
       res.status(actor ? 403 : 401).json({
@@ -852,6 +922,7 @@ async function startServer() {
   });
 
   app.delete('/api/erp/inventario/:id', (req, res) => {
+    if (!requireValidLicense(req, res)) return;
     const actor = verifySessionFromHeader(req.headers.authorization);
     if (!actor || actor.rol !== 'admin') {
       res.status(actor ? 403 : 401).json({
@@ -1163,6 +1234,7 @@ async function startServer() {
   });
 
   app.post('/api/bcv/sync', async (req, res) => {
+    if (!requireValidLicense(req, res)) return;
     const actor = verifySessionFromHeader(req.headers.authorization);
     if (!actor || (actor.rol !== 'admin' && actor.rol !== 'cajero')) {
       res.status(actor ? 403 : 401).json({
@@ -1214,6 +1286,7 @@ async function startServer() {
   });
 
   app.post('/api/action', (req, res) => {
+    if (!requireValidLicense(req, res)) return;
     const action = req.body?.action as RestaurantAction | undefined;
     if (!action || typeof action.type !== 'string') {
       res.status(400).json({ ok: false, error: 'Acción inválida.' });

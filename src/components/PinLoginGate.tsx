@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Delete, KeyRound, UtensilsCrossed } from 'lucide-react';
 import { useAuth } from '../store/authStore';
+import { useLicense } from '../store/licenseStore';
 import { ThemeToggleButton } from '../store/themeStore';
 import { BrandLogo } from './BrandLogo';
 
@@ -11,6 +12,7 @@ interface PinLoginGateProps {
 
 export function PinLoginGate({ destinoLabel, onNavigate }: PinLoginGateProps) {
   const { status, loadingStatus, refreshStatus, bootstrapAdmin, loginWithPin } = useAuth();
+  const { openModal: openLicenseModal } = useLicense();
 
   // Estado para login con PIN
   const [pin, setPin] = useState('');
@@ -264,8 +266,15 @@ export function PinLoginGate({ destinoLabel, onNavigate }: PinLoginGateProps) {
           </form>
         )}
 
-        <div className="pt-4 border-t border-[#CBEAD4] dark:border-[#432D26] flex items-center justify-between text-xs text-[#3F6250] dark:text-[#A78D80]">
-          <span>Carta de clientes por QR libre</span>
+        <div className="pt-4 border-t border-[#CBEAD4] dark:border-[#432D26] flex flex-wrap items-center justify-between gap-2 text-xs text-[#3F6250] dark:text-[#A78D80]">
+          <button
+            type="button"
+            onClick={openLicenseModal}
+            className="font-semibold text-[#0E5A40] dark:text-[#E5BE73] hover:underline inline-flex items-center gap-1 whitespace-nowrap"
+          >
+            <KeyRound className="w-3.5 h-3.5" />
+            <span>Licencia / ID Machine</span>
+          </button>
           {onNavigate && (
             <button
               type="button"

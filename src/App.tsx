@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Lock } from 'lucide-react';
 import { BrandLogo } from './components/BrandLogo';
+import { LicenseGateView } from './components/LicenseGateView';
+import { LicenseManagerModal } from './components/LicenseManagerModal';
 import { PinLoginGate } from './components/PinLoginGate';
 import { AuthProvider, ROL_LABELS, useAuth } from './store/authStore';
+import { LicenseProvider, useLicense } from './store/licenseStore';
 import { ThemeProvider, ThemeToggleButton } from './store/themeStore';
 import { AdministracionView } from './views/AdministracionView';
 import { CajaView } from './views/CajaView';
@@ -111,6 +114,7 @@ function AppRouter() {
   const [pathname, setPathname] = useState<string>(() => window.location.pathname || '/caja');
   const [fromCajaDemo, setFromCajaDemo] = useState(false);
   const { user, logout } = useAuth();
+  const { license } = useLicense();
 
   useEffect(() => {
     const handlePopState = () => {
@@ -140,6 +144,11 @@ function AppRouter() {
         origenDemo={fromCajaDemo}
       />
     );
+  }
+
+  // Bloqueo operativo si el licenciamiento está configurado y la licencia no es válida
+  if (license?.enforced && !license.valid) {
+    return <LicenseGateView onNavigate={navigate} />;
   }
 
   // Las vistas operativas requieren acceso con PIN
@@ -227,9 +236,12 @@ function AppRouter() {
 export default function App() {
   return (
     <ThemeProvider>
-      <AuthProvider>
-        <AppRouter />
-      </AuthProvider>
+      <LicenseProvider>
+        <AuthProvider>
+          <AppRouter />
+          <LicenseManagerModal />
+        </AuthProvider>
+      </LicenseProvider>
     </ThemeProvider>
   );
 }

@@ -3,6 +3,7 @@ import {
   BarChart3,
   ChefHat,
   CreditCard,
+  KeyRound,
   LogOut,
   Package,
   QrCode,
@@ -12,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { ROL_LABELS, useAuth } from '../store/authStore';
+import { useLicense } from '../store/licenseStore';
 import { ThemeToggleButton } from '../store/themeStore';
 import { BrandLogo } from './BrandLogo';
 
@@ -39,7 +41,10 @@ export function OperationalHeader({
   onPrimaryAction,
 }: OperationalHeaderProps) {
   const { user, logout } = useAuth();
+  const { license, openModal: openLicenseModal } = useLicense();
   const rol = user?.rol ?? 'cajero';
+  const licenseNeedsAttention =
+    !license || license.status === 'expiring' || license.status === 'unconfigured' || !license.valid;
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -352,6 +357,29 @@ export function OperationalHeader({
               </button>
             )}
 
+            {rol === 'admin' && (
+              <button
+                type="button"
+                onClick={openLicenseModal}
+                title="Licencia e ID Machine"
+                aria-label="Abrir gestión de licencia e ID Machine"
+                className="relative v60-btn-secondary min-h-[38px] px-2.5 sm:px-3 py-2 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
+              >
+                <KeyRound className="w-3.5 h-3.5 text-[#0E5A40] dark:text-[#E5BE73]" />
+                <span className="hidden sm:inline">Licencia</span>
+                {licenseNeedsAttention && (
+                  <span
+                    className={`w-2 h-2 rounded-full shrink-0 ${
+                      license?.status === 'expiring' || license?.status === 'unconfigured'
+                        ? 'bg-[#F59E0B]'
+                        : 'bg-[#DC2626]'
+                    }`}
+                    aria-hidden="true"
+                  />
+                )}
+              </button>
+            )}
+
             <ThemeToggleButton />
 
             {user && (
@@ -433,6 +461,31 @@ export function OperationalHeader({
               </button>
             );
           })}
+          {rol === 'admin' && (
+            <div className="pt-2 mt-1 border-t border-[#CBEAD4] dark:border-[#432D26]">
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  closeImmediately(true);
+                  openLicenseModal();
+                }}
+                className="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl text-sm text-[#234737] hover:bg-[#E3F6EA] hover:text-[#0E5A40] font-medium dark:text-[#F8F1E6] dark:hover:bg-[#2E1F1B] dark:hover:text-[#E5BE73] transition-all text-left cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-3 pl-1">
+                  <span className="w-8 h-8 rounded-xl bg-[#ECF9F0] text-[#0E5A40] dark:bg-[#2E1F1B] dark:text-[#E5BE73] flex items-center justify-center shrink-0">
+                    <KeyRound className="w-4 h-4" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate leading-tight">Licencia</span>
+                    <span className="block truncate text-[11px] text-[#3F6250] dark:text-[#A78D80] font-normal">
+                      {license?.planLabel ? `Plan ${license.planLabel}` : 'ID Machine y activación'}
+                    </span>
+                  </span>
+                </span>
+              </button>
+            </div>
+          )}
         </div>
       )}
     </>
